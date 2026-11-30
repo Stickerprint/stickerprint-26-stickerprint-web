@@ -92,3 +92,13 @@ export function centesimiDaRimborsare(o: { importoEur: number; pagatoEur: number
 	if (tutto) cents = restano;
 	return { cents, tutto };
 }
+
+/** Quanto di un ordine e' tornato al cliente e con quali note di credito (colonna Stato di Ordini, scheda ordine) */
+export interface RimborsoOrdine { importo: number; pagato: number; note: { id: string; number: string }[] }
+/** l'ordine e' rimborsato per intero? Conta l'incassato sulle scadenze dell'ordine; se non ce n'e', il totale dell'ordine */
+export const rimborsatoDelTutto = (r: RimborsoOrdine | null | undefined, lordo: number): boolean => {
+	if (!r || !(r.importo > 0)) return false;
+	const dovuto = r.pagato > 0 ? r.pagato : r2(lordo);
+	return dovuto > 0 && r.importo >= dovuto - 0.005;
+};
+export const ORDINE_RIMBORSATO = 'Ordine rimborsato: lo stato non si cambia più.';

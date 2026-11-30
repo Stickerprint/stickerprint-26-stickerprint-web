@@ -71,7 +71,7 @@ const litCol = (k: string, v: unknown): string => (JSONB_LISTA.has(k) && Array.i
 
 /** query builder minimo, compatibile con l'uso che ne fa src/lib/server/produzione.ts */
 class Q implements PromiseLike<{ data: unknown; error: { message: string; code?: string } | null; count: number | null }> {
-	private where: string[] = []; private orderBy: string[] = []; private lim: number | null = null; private one: 'single' | 'maybe' | null = null;
+	private where: string[] = []; private orderBy: string[] = []; private lim: number | null = null; private off = 0; private paged = false; private one: 'single' | 'maybe' | null = null;
 	private mode: 'select' | 'insert' | 'update' | 'upsert' | 'delete' = 'select'; private cols = '*'; private payload: unknown = null; private countMode = false; private headOnly = false; private conflict = ''; private ignoreDup = false; private returning = false;
 	constructor(private db: PGlite, private table: string) {}
 	select(cols = '*', opts: { count?: string; head?: boolean } = {}) { if (this.mode === 'select') { this.cols = cols; if (opts.count) this.countMode = true; if (opts.head) this.headOnly = true; } else this.returning = true; return this; }
@@ -109,12 +109,14 @@ class Q implements PromiseLike<{ data: unknown; error: { message: string; code?:
 	lt(c: string, v: unknown) { this.where.push(`${q(c)} < ${lit(v)}`); return this; }
 	order(c: string, o: { ascending?: boolean; nullsFirst?: boolean } = {}) { this.orderBy.push(`${q(c)} ${o.ascending === false ? 'desc' : 'asc'}${o.nullsFirst === false ? ' nulls last' : ''}`); return this; }
 	limit(n: number) { this.lim = n; return this; }
+	/** pagina di righe, come Supabase: estremi compresi */
+	range(da: number, a: number) { this.off = da; this.lim = a - da + 1; this.paged = true; return this; }
 	maybeSingle() { this.one = 'maybe'; return this; }
 	single() { this.one = 'single'; return this; }
 	private sql(): string {
 		const w = this.where.length ? ` where ${this.where.join(' and ')}` : '';
 		const cols = this.cols === '*' ? '*' : this.cols.split(',').map((c) => c.trim()).filter((c) => !c.includes('(')).map(q).join(', ');
-		if (this.mode === 'select') { if (this.countMode) return `select count(*)::int as n from public.${this.table}${w}`; return `select ${cols} from public.${this.table}${w}${this.orderBy.length ? ' order by ' + this.orderBy.join(', ') : ''}${this.lim ? ' limit ' + this.lim : ''}`; }
+		if (this.mode === 'select') { if (this.countMode && (this.headOnly || !this.paged)) return `select count(*)::int as n from public.${this.table}${w}`; return `select ${cols} from public.${this.table}${w}${this.orderBy.length ? ' order by ' + this.orderBy.join(', ') : ''}${this.lim ? ' limit ' + this.lim : ''}${this.off ? ' offset ' + this.off : ''}`; }
 		if (this.mode === 'delete') return `delete from public.${this.table}${w} returning *`;
 		if (this.mode === 'update') { const p = this.payload as Record<string, unknown>; const set = Object.entries(p).filter(([, v]) => v !== undefined).map(([k, v]) => `${q(k)} = ${litCol(k, v)}`).join(', '); return `update public.${this.table} set ${set}${w} returning *`; }
 		const rows = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Record<string, unknown>[];
@@ -127,6 +129,8 @@ class Q implements PromiseLike<{ data: unknown; error: { message: string; code?:
 	async exec() {
 		try {
 			const r = await this.db.query<Record<string, unknown>>(this.sql());
+			/* lettura a pagine con il totale (leggiTutto): righe e conteggio insieme, come il vero Supabase */
+			if (this.countMode && this.paged && !this.headOnly) { const w = this.where.length ? ` where ${this.where.join(' and ')}` : ''; const n = await this.db.query<{ n: number }>(`select count(*)::int as n from public.${this.table}${w}`); return { data: r.rows, error: null, count: Number(n.rows[0]?.n ?? 0) }; }
 			if (this.countMode) return { data: null, error: null, count: Number(r.rows[0]?.n ?? 0) };
 			let data: unknown = r.rows;
 			if (this.one) { data = r.rows[0] ?? null; if (this.one === 'single' && !data) return { data: null, error: { message: 'no rows', code: 'PGRST116' }, count: null }; }

@@ -26,7 +26,7 @@
 	const addr = (a: Record<string, string> | null) => a ? [a.company, [a.first_name, a.last_name].filter(Boolean).join(' '), [a.street, a.street2].filter(Boolean).join(', '), [a.zip, a.city, a.province ? `(${a.province})` : ''].filter(Boolean).join(' '), COUNTRIES[a.country]?.name ?? a.country].filter(Boolean) : [];
 	const first = $derived(g.items[0]);
 	/* "Inizia produzione": ordine non ancora in coda (manuale appena creato, in attesa dell'anticipo, o del vecchio flusso) */
-	const canStart = $derived(['attesa_pagamento', 'in_attesa', 'attesa_file', 'attesa_prova', 'modifiche_richieste', 'approvazione'].includes(g.status) || (g.status === 'in_produzione' && !first.prod_stage));
+	const canStart = $derived(!data.rimborso.chiuso && ['attesa_pagamento', 'in_attesa', 'attesa_file', 'attesa_prova', 'modifiche_richieste', 'approvazione'].includes(g.status) || (g.status === 'in_produzione' && !first.prod_stage));
 	const vat = $derived(g.gross - g.net);
 	const terms = $derived(first.payment_terms ?? []);
 	// dopo un salvataggio dall'editor si torna alla vista
@@ -129,6 +129,14 @@
 			{#if data.quote}<p class="lead" style="margin-top:4px">📄 Collegato al preventivo <a class="link" href="/dashboard/aziende/preventivi/{data.quote.id}">{data.quote.number}{#if data.quote.version > 1} rev. {data.quote.version}{/if}</a></p>{/if}
 		</div>
 		<!-- stato: lo porta avanti la produzione (reparti) e la pagina Spedizioni; da qui si cambia solo nei casi eccezionali -->
+		{#if data.rimborso.chiuso}
+		<!-- rimborsato per intero: lo stato non si cambia piu' (Mattia, 30/11/2026) -->
+		<div class="ostate" style="background:#dc2626;color:#fff;border-color:#dc2626">
+			<small>Stato attuale</small>
+			<b>Rimborsato{#each data.rimborso.note as n (n.id)}{' '}<a href="/dashboard/fatturazione/note-di-credito/{n.id}" style="color:#fff">{n.number}</a>{/each}</b>
+			<span style="font-size:12px;opacity:.9">Non più modificabile · prima del rimborso: {st(g.status).label}</span>
+		</div>
+		{:else}
 		<div class="ostate" style="background:{st(g.status).soft};color:{st(g.status).color};border-color:{st(g.status).color}">
 			<small>Stato attuale</small>
 			<b>{st(g.status).label}{#if g.status === 'in_produzione' && first.prod_stage} · {PROD_STAGES[first.prod_stage] ?? first.prod_stage}{/if}</b>
@@ -141,6 +149,7 @@
 				</form>
 			</details>
 		</div>
+		{/if}
 	</div>
 	<!-- tutti i comandi dell'ordine: solo qui, mai in fondo alla pagina -->
 	<div class="obar">
@@ -243,7 +252,7 @@
 								{#each data.fileLists[it.id] as f, k (f.name)}<a class="btn btn--ghost btn--xs" href={f.url} target="_blank" rel="noopener" download={f.name}>⬇ {f.name.startsWith('cavallotto') ? 'Cavallotto' : f.name.startsWith('foglio') ? 'Foglio composto (anteprima)' : f.name.startsWith('layout') ? 'Disposizione' : f.name.startsWith('sfondo') ? 'Sfondo' : f.name.startsWith('design') ? 'Design ' + f.name.replace(/\D/g, '') : 'Adesivo ' + f.name.replace(/\D/g, '')} ({f.name.split('.').pop()?.toUpperCase()})</a>{/each}
 							{:else if data.files[it.id]}<a class="btn btn--ghost btn--xs" href={data.files[it.id]} target="_blank" rel="noopener" download>⬇ Scarica file cliente</a>{:else}<span class="btn btn--ghost btn--xs is-off">File cliente non presente</span>{/if}
 						</div>
-						{#if g.items.length > 1}
+						{#if g.items.length > 1 && !data.rimborso.chiuso}
 							<form method="POST" action="?/status" use:enhance class="oitem__status">
 								<input type="hidden" name="item" value={it.id} />
 								<label>Stato<select name="status" value={it.status} class="sel-sm">{#each statusOptions(it.status) as k (k)}<option value={k}>{ORDER_STATUS[k]?.label ?? k}</option>{/each}</select></label>

@@ -10,7 +10,9 @@ import { nomeArticolo, thumbOf } from '$lib/dashboard/orders';
 import { localizePath } from '$lib/i18n';
 import { dataCliente, linguaOrdine } from '$lib/lingua-cliente';
 import { creaDdt } from '$lib/server/ddt';
-import { pagamentiRimborsabili } from '$lib/server/rimborsi';
+import { pagamentiRimborsabili, rimborsiPerOrdine } from '$lib/server/rimborsi';
+import { righeDelGruppo, rimborsato } from '$lib/server/ordini-gruppo';
+import { ORDINE_RIMBORSATO, rimborsatoDelTutto } from '$lib/dashboard/note-credito';
 import { stornatoFinora, tabellaMancante } from '$lib/server/note-credito';
 import { isAdmin } from '$lib/server/produzione';
 import type { Actions, PageServerLoad } from './$types';
@@ -74,7 +76,9 @@ export const load: PageServerLoad = async ({ params, url, locals: { supabase, us
 	/* rimborsi (30/11/2026): incassi rimborsabili dell'ordine, rimborsi gia' fatti, quanto e' gia' stornato di ogni fattura */
 	const [{ error: mancaRimborsi }, rimb, admin] = await Promise.all([supabase.from('refunds').select('id').limit(1), pagamentiRimborsabili(supabase, { group: group.key }), isAdmin(supabase, user)]);
 	const fattureRimborso = await Promise.all((invoices ?? []).map(async (i) => ({ id: i.id as string, number: i.number as string, amount_gross: Number(i.amount_gross), stornato: await stornatoFinora(supabase, i.id as string) })));
-	const rimborso = { pronta: !tabellaMancante(mancaRimborsi), admin, pagamenti: rimb.pagamenti, rimborsi: rimb.rimborsi, fatture: fattureRimborso };
+	/* rimborsato per intero: al posto dello stato compare «Rimborsato NDC…» e lo stato non si cambia piu' */
+	const perOrdine = (await rimborsiPerOrdine(supabase, [group.key]))[group.key] ?? null;
+	const rimborso = { pronta: !tabellaMancante(mancaRimborsi), admin, pagamenti: rimb.pagamenti, rimborsi: rimb.rimborsi, fatture: fattureRimborso, chiuso: rimborsatoDelTutto(perOrdine, group.gross), note: perOrdine?.note ?? [] };
 	return { rimborso, quote: quote ?? null, group, files, fileLists, invoices: invoices ?? [], ddts: ddts ?? [], created: url.searchParams.get('creato'), mail: url.searchParams.get('mail'), openSend: url.searchParams.get('invia') === '1', conf, payments, messages, sender, ...editor };
 };
 
@@ -185,6 +189,7 @@ export const actions: Actions = {
 	},
 	produzione: async ({ params, locals }) => {
 		const { supabase } = locals;
+		if (await rimborsato(supabase, params.group, await righeDelGruppo(supabase, params.group))) return fail(400, { error: ORDINE_RIMBORSATO });
 		const { error: e } = await supabase.from('orders').update({ status: 'in_produzione', prod_stage: 'stampa' }).eq('checkout_group', params.group).neq('status', 'annullato');
 		if (e) return fail(400, { error: e.message });
 		const { data: rows } = await supabase.from('orders').select('*').eq('checkout_group', params.group);
@@ -196,6 +201,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const status = String(f.get('status'));
 		if (!ORDER_STATUS[status]) return fail(400, { error: 'Stato non valido.' });
+		if (await rimborsato(supabase, params.group, await righeDelGruppo(supabase, params.group))) return fail(400, { error: ORDINE_RIMBORSATO });
 		const stage = String(f.get('prod_stage') ?? '') || null;
 		const patch: Record<string, unknown> = { status, prod_stage: stage };
 		if (status === 'consegnato') patch.delivered_at = new Date().toISOString();

@@ -3,6 +3,7 @@
 	import { ORDER_STATUS, ACTIVE_STATUSES, statiPerTendina, LEGACY_STATUSES, PROD_STAGES, CATS, COUNTRIES, MONTHS, money, dmy, itemMeta, thumbOf, PRODUCTION_STATUSES, SHIPPING_STATUSES, DEVICE_ICON, CHANNEL_ICON, arretrati, giornoFra, partenzaDi, partonoIl, type OrderGroup } from '$lib/dashboard/orders';
 	import { chiaveClienteOrdine, fatturabile, nonFatturabile } from '$lib/dashboard/fattura-ordini';
 	import { paymentIcon, paymentLabel } from '$lib/dashboard/payments';
+	import { rimborsatoDelTutto } from '$lib/dashboard/note-credito';
 	import ItemsCell from '$lib/components/dashboard/ItemsCell.svelte';
 	let { data, form } = $props();
 	let search = $state('');
@@ -31,7 +32,9 @@
 	let starting = $state<string | null>(null);
 	/* richiesta di recensione mandata a mano da qui */
 	let chiedo = $state<string | null>(null);
-	const canStart = (g: (typeof data.groups)[number]) => ['attesa_pagamento', 'in_attesa', 'attesa_file', 'attesa_prova', 'modifiche_richieste', 'approvazione'].includes(g.status) || (g.status === 'in_produzione' && !g.items[0].prod_stage);
+	/* ordine rimborsato per intero: bollino rosso «Rimborsato NDC…» al posto dello stato, che non si cambia piu' (Mattia, 30/11/2026) */
+	const chiuso = (g: (typeof data.groups)[number]) => rimborsatoDelTutto(data.rimborsi[g.key], g.gross);
+	const canStart = (g: (typeof data.groups)[number]) => !chiuso(g) && ['attesa_pagamento', 'in_attesa', 'attesa_file', 'attesa_prova', 'modifiche_richieste', 'approvazione'].includes(g.status) || (g.status === 'in_produzione' && !g.items[0].prod_stage);
 	let expanded = $state<Set<string>>(new Set());
 	const year = $derived(data.year);
 	/* cambiando anno si riparte dal mese giusto: l'anno in corso sul mese in corso, gli anni passati
@@ -58,7 +61,8 @@
 		if (q && !(g.number.toLowerCase().includes(q) || g.numbers.some((n) => n.toLowerCase().includes(q)) || g.customer.toLowerCase().includes(q) || g.email.toLowerCase().includes(q))) return false;
 		if (cat !== 'all' && !g.items.some((i) => i.product_slug === cat)) return false;
 		if (channel !== 'all' && g.channel !== channel) return false;
-		if (status === 'vecchi') { if (!LEGACY_STATUSES.includes(g.status)) return false; }
+		if (status === 'rimborsati') { if (!chiuso(g)) return false; }
+		else if (status === 'vecchi') { if (!LEGACY_STATUSES.includes(g.status)) return false; }
 		else if (status !== 'all' && g.status !== status) return false;
 		if (star === 'starred' && !g.starred) return false;
 		if (star === 'unstarred' && g.starred) return false;
@@ -181,7 +185,7 @@
 	<input type="text" placeholder="Cerca ordine, cliente o email…" bind:value={search} />
 	<select bind:value={cat}><option value="all">Tutte le categorie</option>{#each Object.entries(CATS) as [slug, c] (slug)}<option value={slug}>{c.name}</option>{/each}</select>
 	<select bind:value={channel}><option value="all">Tutti i canali</option><option value="ecommerce">🛒 E-commerce</option><option value="manuale">✍️ Manuale</option></select>
-	<select bind:value={status}><option value="all">Tutti gli stati</option>{#each ACTIVE_STATUSES as k (k)}<option value={k}>{ORDER_STATUS[k].label}</option>{/each}<option value="vecchi">Vecchio flusso (prove)</option></select>
+	<select bind:value={status}><option value="all">Tutti gli stati</option>{#each ACTIVE_STATUSES as k (k)}<option value={k}>{ORDER_STATUS[k].label}</option>{/each}<option value="rimborsati">Rimborsati</option><option value="vecchi">Vecchio flusso (prove)</option></select>
 	<select bind:value={partenza} aria-label="Data partenza" class:is-on={partenza !== 'all'}><option value="all">🚚 Data partenza: tutte</option>{#each GIORNI_PARTENZA as p (p.k)}<option value={p.k}>{p.nome} · {p.quando} ({p.n})</option>{/each}<option value="arretrati">⚠ Ordini arretrati ({ARRETRATI.size})</option></select>
 	<select bind:value={star}><option value="entrambi">⭐ Tutti</option><option value="starred">Segnati</option><option value="unstarred">Non segnati</option></select>
 </div>
@@ -227,7 +231,13 @@
 					<td class="oc-cat"><span class="cat" style="background:{CATS[first.product_slug]?.soft};color:{CATS[first.product_slug]?.color}">{CATS[first.product_slug]?.name ?? first.product_slug}</span></td>
 					<td class="oc-qty">{g.qty.toLocaleString('it-IT')} pz</td>
 					<td class="oc-stato">
-						{#if canStart(g)}
+						{#if chiuso(g)}
+							{@const note = data.rimborsi[g.key].note}
+							<!-- rimborsato per intero: lo stato non si cambia piu'; il bollino porta alla nota di credito -->
+							{#if note.length}<a class="st" style="background:#dc2626;color:#fff;text-decoration:none" href="/dashboard/fatturazione/note-di-credito/{note[0].id}" title="Ordine rimborsato: lo stato non si cambia più. Apri la nota di credito">Rimborsato {note.map((n) => n.number).join(', ')}</a>
+							{:else}<span class="st" style="background:#dc2626;color:#fff" title="Ordine rimborsato: lo stato non si cambia più. Nessuna nota di credito collegata">Rimborsato</span>{/if}
+							<div class="osub">era: {st(g.status).label}</div>
+						{:else if canStart(g)}
 							<form method="POST" action="?/produzione" use:enhance={() => { starting = g.key; return async ({ update }) => { starting = null; await update(); }; }}><input type="hidden" name="group" value={g.key} /><button class="btn btn--green btn--xs" type="submit" disabled={starting === g.key} title="L'ordine va in produzione e compare subito nel reparto Stampa">{starting === g.key ? '…' : '▶ Metti in stampa'}</button></form>
 							{#if g.status === 'attesa_pagamento'}<div class="osub" style="margin-top:4px">in attesa dell'anticipo</div>{/if}
 						{:else}
@@ -238,6 +248,7 @@
 								</select>
 							</form>
 							{#if g.status === 'in_produzione' && first.prod_stage}<div class="osub">{PROD_STAGES[first.prod_stage] ?? first.prod_stage}</div>{/if}
+							{#if data.rimborsi[g.key]}<div class="osub" style="color:#b91c1c" title="Rimborso parziale: lo stato resta modificabile">rimborsati {money(data.rimborsi[g.key].importo)}{#if data.rimborsi[g.key].note.length}{' '}· {data.rimborsi[g.key].note.map((n) => n.number).join(', ')}{/if}</div>{/if}
 							{#if g.status === 'consegnato'}
 								{#if g.review_asked_at}
 									<div class="osub" title="Richiesta di recensione inviata">⭐ chiesta il {dmy(g.review_asked_at)}</div>

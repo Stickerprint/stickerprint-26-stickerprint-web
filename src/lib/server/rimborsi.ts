@@ -9,7 +9,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { formatoValuta } from '$lib/lingua-cliente';
-import { centesimiDaRimborsare, inCorsoVivo, r2, rimborsoVale, type CreditNoteRow, type PagamentoRimborsabile, type RefundRow } from '$lib/dashboard/note-credito';
+import { centesimiDaRimborsare, inCorsoVivo, r2, rimborsoVale, rimborsatoDelTutto, type CreditNoteRow, type PagamentoRimborsabile, type RefundRow, type RimborsoOrdine } from '$lib/dashboard/note-credito';
+import { leggiTutto } from './leggi-tutto';
 import { sendEmail } from './email';
 import { refundEmail } from './email-templates';
 import { getInvoice, linguaFattura, type InvoiceRow } from './fatture';
@@ -197,4 +198,41 @@ export async function avvisaCliente(db: DB, o: { refund?: RefundRow | null; nota
 	if (refund) await db.from('refunds').update({ notified_at: ora }).eq('id', refund.id);
 	if (nota) await db.from('credit_notes').update({ sent_at: ora }).eq('id', nota.id);
 	return { ok: true, message: r.skipped ? 'Postmark non configurato: email simulata.' : `Email inviata a ${email}.` };
+}
+
+/**
+ * I rimborsi andati a buon fine, per ordine: chiave = `checkout_group` dell'ordine (o id della riga per gli ordini senza
+ * gruppo, che e' quello che la scheda ordine passa al rimborso). Serve alla colonna Stato di Ordini: un ordine rimborsato
+ * per intero mostra «Rimborsato NDC…» e il suo stato non si cambia piu' (Mattia, 30/11/2026).
+ * Senza `chiavi` legge tutti i rimborsi; se la tabella non c'e' ancora risponde vuoto.
+ */
+export async function rimborsiPerOrdine(db: DB, chiavi?: string[]): Promise<Record<string, RimborsoOrdine>> {
+	type R = { checkout_group: string | null; amount: number; status: string; credit_note_id: string | null };
+	const { data, error } = await leggiTutto<R>((i, f) => {
+		let q = db.from('refunds').select('checkout_group, amount, status, credit_note_id', { count: 'exact' }).in('status', ['eseguito', 'in_attesa']).not('checkout_group', 'is', null);
+		if (chiavi?.length) q = q.in('checkout_group', chiavi);
+		return q.order('created_at', { ascending: true }).order('id').range(i, f);
+	});
+	if (error || !data.length) return {};
+	const out: Record<string, RimborsoOrdine> = {};
+	const notaDi: Record<string, string[]> = {};
+	for (const r of data) {
+		const k = r.checkout_group as string;
+		(out[k] ??= { importo: 0, pagato: 0, note: [] }).importo = r2(out[k].importo + Number(r.amount));
+		if (r.credit_note_id) (notaDi[r.credit_note_id] ??= []).push(k);
+	}
+	const gruppi = Object.keys(out);
+	const [note, pagati] = await Promise.all([
+		Object.keys(notaDi).length ? db.from('credit_notes').select('id, number').in('id', Object.keys(notaDi)) : Promise.resolve({ data: [] as { id: string; number: string }[] }),
+		db.from('order_payments').select('checkout_group, amount').in('checkout_group', gruppi).eq('status', 'pagato')
+	]);
+	for (const n of (note.data ?? []) as { id: string; number: string }[]) for (const k of notaDi[n.id] ?? []) if (!out[k].note.some((x) => x.id === n.id)) out[k].note.push({ id: n.id, number: n.number });
+	for (const p of (pagati.data ?? []) as { checkout_group: string; amount: number }[]) if (out[p.checkout_group]) out[p.checkout_group].pagato = r2(out[p.checkout_group].pagato + Number(p.amount));
+	for (const k of gruppi) out[k].note.sort((a, b) => a.number.localeCompare(b.number));
+	return out;
+}
+/** l'ordine (chiave e totale IVA inclusa) e' rimborsato per intero? Lo chiedono le azioni che cambiano lo stato */
+export async function ordineRimborsato(db: DB, chiave: string, lordo: number): Promise<boolean> {
+	if (!chiave) return false;
+	return rimborsatoDelTutto((await rimborsiPerOrdine(db, [chiave]))[chiave], lordo);
 }
