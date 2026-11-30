@@ -52,6 +52,14 @@
 			// costo di produzione e guadagno di ogni ordine (src/lib/margini/costi.ts)
 			{ label: 'Margini', href: '/dashboard/analisi-margini', exact: true }
 		] },
+		{ id: 'finanza', title: 'Finanza', items: [
+			// conti, movimenti, scadenzario e fatture dei fornitori: al posto di Sibill (src/lib/server/finanza.ts)
+			{ label: 'Panoramica', href: '/dashboard/finanza', exact: true },
+			{ label: 'Movimenti della banca', href: '/dashboard/finanza/movimenti' },
+			{ label: 'Scadenzario', href: '/dashboard/finanza/scadenzario' },
+			{ label: 'Fatture fornitori', href: '/dashboard/finanza/fornitori' },
+			{ label: 'Conti', href: '/dashboard/finanza/conti' }
+		] },
 		{ id: 'anagrafica', title: 'Anagrafica', items: [
 			{ label: 'Clienti', href: '/dashboard/anagrafica/clienti' },
 			{ label: 'Firma email', href: '/dashboard/firma' }
