@@ -40,6 +40,11 @@
 	let materiale = $state('');
 	/* base di bianco sotto la grafica (materiali speciali): la sceglie il cliente sul sito, arriva con l'ordine */
 	let baseBianco = $state(false);
+	/* VERNICIATURA UV (Mattia, 30/11/2026): opzione nostra, a discrezione, con o senza base di bianco. Nel PDF
+	   aggiunge la maschera RDG_GLOSS = sagoma di taglio allargata di 1 mm per lato (vernice.ts). Non sul rilievo,
+	   che ha gia' il suo RDG_GLOSS sulle zone in rilievo. */
+	let verniceUv = $state(false);
+	const conVerniceUv = $derived(verniceUv && !P.rilievo);
 	const conBase = $derived(offreBaseBianco(materiale, P.engineSlug));
 	/* come sul sito: con la base di bianco (non sui resinati) niente lamina opaca, la lucida e' "Vernice lucida" */
 	const vernice = $derived(conBase && baseBianco && P.engineSlug !== 'adesivi_resinati');
@@ -665,7 +670,19 @@
 		engine?.post('biancoStudio', { rientro: VETRO_RIENTRO });
 	});
 
+	/* la grafica di stampa, piu' la verniciatura UV se e' accesa: copre tutta la sagoma di taglio (anche quella
+	   specchiata delle vetrofanie, e ogni adesivo di un foglio) e ne esce di 1 mm per lato */
 	async function artwork() {
+		const art: Awaited<ReturnType<typeof artworkBase>> & { glossD?: string } = await artworkBase();
+		if (!conVerniceUv) return art;
+		const { verniceUV, VERNICE_UV_MM } = await import('$lib/studio/vernice');
+		const v = verniceUV(art.pathD);
+		if (!v.d) throw new Error('Non riesco a ricavare la verniciatura UV dal tracciato di taglio.');
+		traceInfo += ` · verniciatura UV RDG_GLOSS: sagoma di taglio + ${String(VERNICE_UV_MM).replace('.', ',')} mm per lato, ${v.nodes} punti`;
+		return { ...art, glossD: v.d };
+	}
+
+	async function artworkBase() {
 		if (MULTI) return artworkFoglio();
 		if (fonte === 'pronto') {
 			/* file pronto: grafica vettoriale del cliente 1:1, il suo tracciato diventa la tinta di taglio */
@@ -992,7 +1009,7 @@
 	let vwMappa = $state<Partial<Record<VwRuolo, string>>>({});
 	let vwErr = $state('');
 	let vwInviato = $state('');
-	const vwRuolo = $derived<VwRuolo>(P.id === 'adesivi-resinati' ? 'resinati' : P.rilievo ? 'uv' : showFinish && finitura && finitura !== 'nessuna' ? 'laminati' : 'uv');
+	const vwRuolo = $derived<VwRuolo>(P.rilievo || conVerniceUv ? 'uv' : P.id === 'adesivi-resinati' ? 'resinati' : showFinish && finitura && finitura !== 'nessuna' ? 'laminati' : 'uv');
 	const vwStampante = $derived(vwMappa[vwRuolo] ?? '');
 
 	onMount(async () => {
@@ -1419,6 +1436,15 @@
 								<button type="button" class="st-chip" class:is-on={finitura === f.id} onclick={() => (finitura = f.id)}>{vernice && f.id === 'lucida' ? 'Vernice lucida' : f.label}</button>
 							{/each}
 						</div>
+					</div>
+				{/if}
+				{#if !P.rilievo}
+					<div class="st-block">
+						<p class="st-label">Verniciatura UV</p>
+						<div class="st-chips">
+							<button type="button" class="st-chip" class:is-on={verniceUv} onclick={() => (verniceUv = !verniceUv)}>{verniceUv ? '✓ ' : ''}Inserisci verniciatura UV</button>
+						</div>
+						{#if verniceUv}<p class="st-note">Nel PDF c’è il livello <b>RDG_GLOSS</b> vettoriale (vernice lucida UV): copre tutta la sagoma di taglio e ne esce di 1 mm per lato. Il lavoro va sulla stampante UV.</p>{/if}
 					</div>
 				{/if}
 				<p class="st-note">Bordo piccolo / medio / grande, angoli e zoom si regolano sotto l’anteprima, come sul sito.</p>

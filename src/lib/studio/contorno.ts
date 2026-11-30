@@ -67,7 +67,7 @@ function pezzoPiuGrande(bin: Uint8Array, w: number, h: number): Uint8Array {
 }
 
 /** i bordi fra celle piene e vuote, percorsi in senso orario (y verso il basso), uniti in anelli chiusi */
-function anelli(bin: Uint8Array, w: number, h: number): [number, number][][] {
+export function anelli(bin: Uint8Array, w: number, h: number): [number, number][][] {
 	const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : bin[y * w + x]);
 	const key = (x: number, y: number) => y * (w + 1) + x;
 	/* da ogni vertice di partenza, i tratti che ne escono */
@@ -103,14 +103,14 @@ function anelli(bin: Uint8Array, w: number, h: number): [number, number][][] {
 	return out;
 }
 
-const area = (p: [number, number][]) => {
+export const area = (p: [number, number][]) => {
 	let a = 0;
 	for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; }
 	return a / 2;
 };
 
 /** toglie i punti allineati e le scalette piu' piccole di `tol` (Ramer-Douglas-Peucker su un anello) */
-function semplifica(p: P[], tol: number): P[] {
+export function semplifica(p: P[], tol: number): P[] {
 	if (p.length < 5) return p;
 	/* si parte dai due punti piu' lontani, cosi' l'anello si spezza in due tratti aperti */
 	let i0 = 0, i1 = 0, dmax = -1;
