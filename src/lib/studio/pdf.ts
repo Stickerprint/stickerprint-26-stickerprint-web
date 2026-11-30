@@ -67,6 +67,10 @@ export interface Artwork {
 	glossD?: string;
 	/** vetrofanie: la base di bianco sotto la grafica, in tracciato, tinta RDG_WHITE (mm, come pathD) */
 	whiteD?: string;
+	/** verniciatura UV lucida (Studio, «Inserisci verniciatura UV»): la sagoma di taglio allargata di
+	    `verniceMm` per lato, tinta RDG_GLOSS piena (mm, come pathD). Vedi vernice.ts */
+	verniceD?: string;
+	verniceMm?: number;
 	/** tinta di taglio di QUESTO soggetto: serve quando sulla striscia ce n'e' piu' d'uno
 	    (un foglio di etichette mezzo-tagliate accanto a sagome passanti). Senza, vale quella del lavoro. */
 	pieceCut?: CutSpot;
@@ -188,6 +192,23 @@ function drawPage(page: PDFPage, job: PdfJob, strip: Strip, res: Res, pageIndex:
 		whiteForm = ctx.register(ctx.formXObject(wOps, { BBox: [0, 0, W, H], Resources: { ColorSpace: { [WHITE.name]: res.white }, ExtGState: { GS: res.gs } } }));
 	}
 
+	/* 1-quater. gruppo VERNICE UV: la vernice lucida RDG_GLOSS su tutto il pezzo e oltre il taglio.
+	   Come il bianco sta SOPRA la grafica IN SOVRASTAMPA (non buca i colori ne' il bianco): l'ordine in
+	   macchina lo decide VersaWorks, che stende le tinte RDG_GLOSS per ultime, sopra l'inchiostro */
+	let verniceForm: PDFRef | null = null;
+	if (job.arts.some((a) => a.verniceD)) {
+		const vOps: PDFOperator[] = [mm(), op(Op.SetGraphicsStateParams, PDFName.of('GS')), op(Op.NonStrokingColorspace, PDFName.of(GLOSS.name)), op(Op.NonStrokingColorN, 1)];
+		job.arts.forEach((art, i) => {
+			if (!art.verniceD) return;
+			const vsegs = parsePath(art.verniceD);
+			for (const p of perSoggetto[i]) {
+				vOps.push(op(Op.PushGraphicsState), op(Op.ConcatTransformationMatrix, ...pieceMatrix(p, art.cutW, art.cutH)));
+				vOps.push(...pathOps(vsegs), op(Op.FillEvenOdd), op(Op.PopGraphicsState));
+			}
+		});
+		verniceForm = ctx.register(ctx.formXObject(vOps, { BBox: [0, 0, W, H], Resources: { ColorSpace: { [GLOSS.name]: res.gloss }, ExtGState: { GS: res.gs } } }));
+	}
+
 	// 2. gruppo TAGLIO, in sovrastampa: una passata per tinta, cosi' il file resta ordinato
 	const cs: Record<string, PDFRef> = {};
 	for (const n of Object.keys(res.cs) as CutSpot[]) cs[n] = res.cs[n];
@@ -263,6 +284,7 @@ function drawPage(page: PDFPage, job: PdfJob, strip: Strip, res: Res, pageIndex:
 	if (nGloss) page.pushOperators(op(Op.PushGraphicsState), op(Op.DrawObject, nGloss), op(Op.PopGraphicsState));
 	page.pushOperators(op(Op.PushGraphicsState), op(Op.DrawObject, nArt), op(Op.PopGraphicsState));
 	if (whiteForm) page.pushOperators(op(Op.PushGraphicsState), op(Op.DrawObject, node.newXObject('Bianco', whiteForm)), op(Op.PopGraphicsState));
+	if (verniceForm) page.pushOperators(op(Op.PushGraphicsState), op(Op.DrawObject, node.newXObject('VerniceUV', verniceForm)), op(Op.PopGraphicsState));
 	if (nMarks) page.pushOperators(op(Op.PushGraphicsState), op(Op.DrawObject, nMarks), op(Op.PopGraphicsState));
 	/* striscia con crocini Graphtec: il taglio va al plotter da Data Link Server, nel PDF da stampare
 	   restano solo grafica, crocini e codici a barre */
@@ -300,5 +322,7 @@ export async function buildPdf(job: PdfJob): Promise<Uint8Array> {
 
 /** file singolo: un pezzo, pagina grande quanto il taglio piu' l'abbondanza */
 export function singleStrip(art: Artwork): Strip {
-	return { w: art.cutW + 2 * art.bleed, h: art.cutH + 2 * art.bleed, pieces: [{ x: art.bleed, y: art.bleed, rot: false }] };
+	/* con la vernice UV la pagina si allarga quanto la vernice (piu' mezzo millimetro), che esce oltre l'abbondanza */
+	const m = art.verniceD ? Math.max(art.bleed, (art.verniceMm ?? 0) + 0.5) : art.bleed;
+	return { w: art.cutW + 2 * m, h: art.cutH + 2 * m, pieces: [{ x: m, y: m, rot: false }] };
 }
