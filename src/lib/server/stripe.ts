@@ -12,8 +12,8 @@ const API = 'https://api.stripe.com/v1';
 function form(obj: Record<string, string | number | undefined>): string {
 	return Object.entries(obj).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&');
 }
-async function call(path: string, body?: Record<string, string | number | undefined>): Promise<Record<string, unknown>> {
-	const r = await fetch(`${API}${path}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: body ? form(body) : undefined });
+async function call(path: string, body?: Record<string, string | number | undefined>, headers: Record<string, string> = {}): Promise<Record<string, unknown>> {
+	const r = await fetch(`${API}${path}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: body ? form(body) : undefined });
 	const j = (await r.json()) as Record<string, unknown>;
 	if (!r.ok) throw new Error((j.error as { message?: string })?.message ?? `Stripe ${r.status}`);
 	return j;
@@ -101,4 +101,29 @@ export async function listCardsRaw(customerId: string): Promise<(SavedCard & { f
 }
 export async function detachCard(paymentMethodId: string): Promise<void> {
 	await call(`/payment_methods/${encodeURIComponent(paymentMethodId)}/detach`, {});
+}
+
+/* ---------- rimborsi (30/11/2026): il denaro torna sulla carta con cui il cliente ha pagato ---------- */
+export interface StripePagamento { paymentIntent: string; currency: string; amountCents: number; refundedCents: number; card: string | null }
+/** Il pagamento da rimborsare, riletto da Stripe: quanto e' stato incassato, in che valuta e quanto e' gia' tornato indietro.
+ *  Accetta il PaymentIntent (pi_…) o la sessione della cassa (cs_…): sono i due riferimenti che salviamo sulle scadenze. */
+export async function pagamentoStripe(ref: string): Promise<StripePagamento> {
+	let pi = ref;
+	if (ref.startsWith('cs_')) {
+		const s = await call(`/checkout/sessions/${encodeURIComponent(ref)}`);
+		if (typeof s.payment_intent !== 'string') throw new Error('La sessione di pagamento di Stripe non ha un incasso collegato.');
+		pi = s.payment_intent;
+	}
+	if (!pi.startsWith('pi_')) throw new Error('Riferimento del pagamento Stripe non riconosciuto.');
+	const p = await call(`/payment_intents/${encodeURIComponent(pi)}?expand%5B%5D=latest_charge`);
+	const ch = (p.latest_charge && typeof p.latest_charge === 'object' ? p.latest_charge : {}) as { amount_refunded?: number; payment_method_details?: { type?: string; card?: { brand?: string; last4?: string } } };
+	const d = ch.payment_method_details;
+	const card = d?.card?.last4 ? `${d.card.brand ?? 'carta'} •••• ${d.card.last4}` : (d?.type ?? null);
+	return { paymentIntent: pi, currency: String(p.currency ?? 'eur').toLowerCase(), amountCents: Number(p.amount_received ?? p.amount ?? 0), refundedCents: Number(ch.amount_refunded ?? 0), card };
+}
+/** Rimborso su Stripe. Senza importo torna tutto quello che resta. La chiave di idempotenza e' l'id della nostra riga in
+ *  `refunds`: se la stessa richiesta arriva due volte a Stripe (rete, doppio invio) il rimborso parte una volta sola. */
+export async function rimborsoStripe(o: { paymentIntent: string; amountCents?: number; chiave: string; ordine?: string | null }): Promise<{ id: string; status: string; amountCents: number; currency: string }> {
+	const r = await call('/refunds', { payment_intent: o.paymentIntent, amount: o.amountCents, reason: 'requested_by_customer', 'metadata[order]': o.ordine ?? undefined, 'metadata[rimborso]': o.chiave }, { 'Idempotency-Key': `rimborso-${o.chiave}` });
+	return { id: String(r.id), status: String(r.status ?? ''), amountCents: Number(r.amount ?? 0), currency: String(r.currency ?? 'eur').toLowerCase() };
 }

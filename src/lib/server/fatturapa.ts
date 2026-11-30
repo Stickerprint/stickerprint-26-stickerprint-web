@@ -10,6 +10,12 @@ export interface FpaInvoice {
 	vat_rate?: number | null; natura?: string | null;
 	/** nota visibile scritta dallo staff sulla fattura (es. il numero d'ordine del cliente): entra nella Causale */
 	notes?: string | null;
+	/** TD04 = nota di credito: importi positivi, riferimento alla fattura stornata (DatiFattureCollegate), niente DDT e niente pagamento */
+	tipo?: 'TD01' | 'TD04';
+	/** fatture stornate dalla nota di credito: numero e data */
+	collegate?: { number: string; date: string }[] | null;
+	/** motivo dello storno scritto dallo staff: va nella Causale dopo il riferimento alla fattura */
+	motivo?: string | null;
 }
 /** riferimento normativo per le operazioni senza IVA */
 const RIFERIMENTO: Record<string, string> = { 'N3.1': 'Non imponibile art. 8 DPR 633/72', 'N3.2': 'Non imponibile art. 41 DL 331/93', 'N2.1': 'Non soggetta art. 7-ter DPR 633/72' };
@@ -108,8 +114,18 @@ export function buildFatturaPaXml(inv: FpaInvoice, progressivo: string): { xml: 
 	// Causale, che ogni programma mostra in testa alla fattura elettronica, PRIMA delle altre voci: una Causale per riga
 	// della nota. I caratteri si normalizzano prima di spezzare, perche' latin() puo' allungare il testo («…» diventa «...»)
 	const nota = String(inv.notes ?? '').split(/\r?\n/).map((r) => latin(r)).filter(Boolean);
-	const causale = [...nota, ...(voci.length ? voci : nota.length ? [] : ['Vendita'])].flatMap((v) => spezza200(v)).map((c) => `<Causale>${esc(c)}</Causale>`).join('');
+	/* Nota di credito (TD04, 30/11/2026): la Causale dice quale fattura storna e perche'. Il legame vero e proprio sta in
+	   DatiFattureCollegate (numero e data della fattura), che lo schema vuole DOPO DatiGeneraliDocumento e prima dei DDT.
+	   Gli importi restano positivi: e' il tipo di documento a dire che e' uno storno. Niente DDT e niente DatiPagamento
+	   (facoltativo nello schema): il rimborso si fa sul metodo con cui il cliente ha pagato, non c'e' una scadenza da incassare. */
+	const nc = inv.tipo === 'TD04';
+	const collegate = nc ? (inv.collegate ?? []).filter((c) => c.number && c.date) : [];
+	const dataIt = (d: string) => d.split('-').reverse().join('/');
+	const vociNc = nc ? [collegate.length ? `Nota di credito a storno della fattura ${collegate.map((c) => `${c.number} del ${dataIt(c.date)}`).join(', ')}` : 'Nota di credito', ...String(inv.motivo ?? '').split(/\r?\n/).map((r) => latin(r)).filter(Boolean), inv.order_numbers?.length ? `Ordine ${inv.order_numbers.join(', ')}` : ''].filter(Boolean) : [];
+	const causale = (nc ? vociNc : [...nota, ...(voci.length ? voci : nota.length ? [] : ['Vendita'])]).flatMap((v) => spezza200(v)).map((c) => `<Causale>${esc(c)}</Causale>`).join('');
+	const fattureCollegate = collegate.map((c) => `<DatiFattureCollegate><IdDocumento>${esc(c.number).slice(0, 20)}</IdDocumento><Data>${esc(c.date)}</Data></DatiFattureCollegate>`).join('');
 	const terms = inv.payment_terms?.length ? inv.payment_terms : [{ due: inv.issued_at, amount: 0, method: payText, xml_code: payMode }];
+	const pagamento = nc ? '' : `<DatiPagamento><CondizioniPagamento>${terms.length > 1 ? 'TP01' : 'TP02'}</CondizioniPagamento>${terms.map((t, i) => `<DettaglioPagamento><ModalitaPagamento>${esc(t.xml_code || payMode)}</ModalitaPagamento><DataScadenzaPagamento>${esc(t.due)}</DataScadenzaPagamento><ImportoPagamento>${n2(terms.length === 1 ? totale : i === terms.length - 1 ? totale - terms.slice(0, -1).reduce((s, x) => s + x.amount, 0) : t.amount)}</ImportoPagamento></DettaglioPagamento>`).join('')}</DatiPagamento>`;
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <p:FatturaElettronica versione="FPR12" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2 http://www.fatturapa.gov.it/export/fatturazione/sdi/fatturapa/v1.2/Schema_del_file_xml_FatturaPA_versione_1.2.xsd">
 <FatturaElettronicaHeader>
@@ -118,9 +134,9 @@ export function buildFatturaPaXml(inv: FpaInvoice, progressivo: string): { xml: 
 <CessionarioCommittente><DatiAnagrafici>${fiscal}<Anagrafica>${anagrafica}</Anagrafica></DatiAnagrafici><Sede><Indirizzo>${esc(indirizzo60(b.street, b.street2))}</Indirizzo><CAP>${estero ? '00000' : esc((b.zip ?? '00000').padStart(5, '0'))}</CAP><Comune>${esc(latin(b.city ?? '').slice(0, 60) || '-')}</Comune>${!estero && b.province ? `<Provincia>${esc(b.province.toUpperCase().slice(0, 2))}</Provincia>` : ''}<Nazione>${esc(paese)}</Nazione></Sede></CessionarioCommittente>
 </FatturaElettronicaHeader>
 <FatturaElettronicaBody>
-<DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa><Data>${inv.issued_at}</Data><Numero>${esc(inv.number)}</Numero><ImportoTotaleDocumento>${n2(totale)}</ImportoTotaleDocumento>${causale}</DatiGeneraliDocumento>${ddt}</DatiGenerali>
+<DatiGenerali><DatiGeneraliDocumento><TipoDocumento>${nc ? 'TD04' : 'TD01'}</TipoDocumento><Divisa>EUR</Divisa><Data>${inv.issued_at}</Data><Numero>${esc(inv.number)}</Numero><ImportoTotaleDocumento>${n2(totale)}</ImportoTotaleDocumento>${causale}</DatiGeneraliDocumento>${fattureCollegate}${nc ? '' : ddt}</DatiGenerali>
 <DatiBeniServizi>${dettaglio}<DatiRiepilogo><AliquotaIVA>${n2(rate * 100)}</AliquotaIVA>${natura ? `<Natura>${natura}</Natura>` : ''}<ImponibileImporto>${n2(imponibile)}</ImponibileImporto><Imposta>${n2(imposta)}</Imposta>${natura ? `<RiferimentoNormativo>${esc(RIFERIMENTO[natura] ?? natura)}</RiferimentoNormativo>` : '<EsigibilitaIVA>I</EsigibilitaIVA>'}</DatiRiepilogo></DatiBeniServizi>
-<DatiPagamento><CondizioniPagamento>${terms.length > 1 ? 'TP01' : 'TP02'}</CondizioniPagamento>${terms.map((t, i) => `<DettaglioPagamento><ModalitaPagamento>${esc(t.xml_code || payMode)}</ModalitaPagamento><DataScadenzaPagamento>${esc(t.due)}</DataScadenzaPagamento><ImportoPagamento>${n2(terms.length === 1 ? totale : i === terms.length - 1 ? totale - terms.slice(0, -1).reduce((s, x) => s + x.amount, 0) : t.amount)}</ImportoPagamento></DettaglioPagamento>`).join('')}</DatiPagamento>
+${pagamento}
 </FatturaElettronicaBody>
 </p:FatturaElettronica>`;
 	return { xml, filename: `IT${COMPANY.vat}_${progressivo.replace(/[^A-Za-z0-9]/g, '').slice(-5).padStart(5, '0')}.xml` };

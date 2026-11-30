@@ -44,7 +44,9 @@
 			{ label: 'Ordini', href: '/dashboard/fatturazione/ordini', count: data.counts?.prove },
 			{ label: 'Preventivi', href: '/dashboard/aziende/preventivi', count: data.counts?.preventivi },
 			{ label: 'DDT', href: '/dashboard/fatturazione/ddt' },
-			{ label: 'Fatture', href: '/dashboard/fatturazione/fatture', count: data.counts?.fatture }
+			{ label: 'Fatture', href: '/dashboard/fatturazione/fatture', count: data.counts?.fatture },
+			// storni di fatture gia' emesse (TD04 per lo SDI) e registro dei rimborsi (30/11/2026)
+			{ label: 'Note di credito', href: '/dashboard/fatturazione/note-di-credito' }
 		] },
 		{ id: 'margini', title: 'Analisi margini', items: [
 			// costo di produzione e guadagno di ogni ordine (src/lib/margini/costi.ts)

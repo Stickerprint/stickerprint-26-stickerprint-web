@@ -10,6 +10,9 @@ import { nomeArticolo, thumbOf } from '$lib/dashboard/orders';
 import { localizePath } from '$lib/i18n';
 import { dataCliente, linguaOrdine } from '$lib/lingua-cliente';
 import { creaDdt } from '$lib/server/ddt';
+import { pagamentiRimborsabili } from '$lib/server/rimborsi';
+import { stornatoFinora, tabellaMancante } from '$lib/server/note-credito';
+import { isAdmin } from '$lib/server/produzione';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Nome del corriere dal link di tracking, per l'email e la scheda (solo quando l'ordine non ne ha già uno). */
@@ -68,7 +71,11 @@ export const load: PageServerLoad = async ({ params, url, locals: { supabase, us
 	const [conf, payments, messages, sender] = await Promise.all([getConfirmation(supabase, group.key), syncPayments(supabase, group.key), loadMessages(supabase, group.key), operatorName(supabase, user)]);
 	/* l'ordine nato da un preventivo: il collegamento sta sul preventivo (quotes.order_group) */
 	const { data: quote } = await supabase.from('quotes').select('id, number, version').eq('order_group', group.key).order('version', { ascending: false }).limit(1).maybeSingle();
-	return { quote: quote ?? null, group, files, fileLists, invoices: invoices ?? [], ddts: ddts ?? [], created: url.searchParams.get('creato'), mail: url.searchParams.get('mail'), openSend: url.searchParams.get('invia') === '1', conf, payments, messages, sender, ...editor };
+	/* rimborsi (30/11/2026): incassi rimborsabili dell'ordine, rimborsi gia' fatti, quanto e' gia' stornato di ogni fattura */
+	const [{ error: mancaRimborsi }, rimb, admin] = await Promise.all([supabase.from('refunds').select('id').limit(1), pagamentiRimborsabili(supabase, { group: group.key }), isAdmin(supabase, user)]);
+	const fattureRimborso = await Promise.all((invoices ?? []).map(async (i) => ({ id: i.id as string, number: i.number as string, amount_gross: Number(i.amount_gross), stornato: await stornatoFinora(supabase, i.id as string) })));
+	const rimborso = { pronta: !tabellaMancante(mancaRimborsi), admin, pagamenti: rimb.pagamenti, rimborsi: rimb.rimborsi, fatture: fattureRimborso };
+	return { rimborso, quote: quote ?? null, group, files, fileLists, invoices: invoices ?? [], ddts: ddts ?? [], created: url.searchParams.get('creato'), mail: url.searchParams.get('mail'), openSend: url.searchParams.get('invia') === '1', conf, payments, messages, sender, ...editor };
 };
 
 export const actions: Actions = {

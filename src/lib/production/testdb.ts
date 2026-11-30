@@ -64,6 +64,10 @@ const lit = (v: unknown): string => {
 	return `'${String(v).replace(/'/g, "''")}'`;
 };
 const q = (c: string) => `"${c}"`;
+/* colonne jsonb che contengono una lista (righe di fattura e di nota di credito, scadenze): un array JavaScript li' e' un
+   valore jsonb, non un array SQL */
+const JSONB_LISTA = new Set(['lines', 'payment_terms', 'changes']);
+const litCol = (k: string, v: unknown): string => (JSONB_LISTA.has(k) && Array.isArray(v) ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : lit(v));
 
 /** query builder minimo, compatibile con l'uso che ne fa src/lib/server/produzione.ts */
 class Q implements PromiseLike<{ data: unknown; error: { message: string; code?: string } | null; count: number | null }> {
@@ -78,6 +82,25 @@ class Q implements PromiseLike<{ data: unknown; error: { message: string; code?:
 	eq(c: string, v: unknown) { this.where.push(`${q(c)} = ${lit(v)}`); return this; }
 	neq(c: string, v: unknown) { this.where.push(`${q(c)} <> ${lit(v)}`); return this; }
 	in(c: string, v: unknown[]) { this.where.push(v.length ? `${q(c)} in (${v.map(lit).join(',')})` : 'false'); return this; }
+	/** `.or('a.eq.1,b.in.(x,y),c.cs.{k}')` come PostgREST: condizioni separate da virgole fuori da parentesi e graffe */
+	or(expr: string) {
+		const parti: string[] = []; let cur = ''; let depth = 0;
+		for (const ch of expr) { if (ch === '(' || ch === '{') depth++; if (ch === ')' || ch === '}') depth--; if (ch === ',' && depth === 0) { parti.push(cur); cur = ''; } else cur += ch; }
+		if (cur) parti.push(cur);
+		const val = (v: string) => lit(v.replace(/^"|"$/g, ''));
+		const sql = parti.map((p) => {
+			const m = p.match(/^([a-z_]+)\.(eq|in|cs|is)\.(.*)$/s);
+			if (!m) throw new Error(`or() non gestito nel finto client: ${p}`);
+			const [, c, op, v] = m;
+			if (op === 'eq') return `${q(c)} = ${val(v)}`;
+			if (op === 'is') return `${q(c)} is ${v === 'null' ? 'null' : val(v)}`;
+			const lista = v.replace(/^[({]|[)}]$/g, '').split(',').filter(Boolean).map(val);
+			if (op === 'in') return lista.length ? `${q(c)} in (${lista.join(',')})` : 'false';
+			return `${q(c)} @> ARRAY[${lista.join(',')}]::text[]`;
+		});
+		this.where.push(`(${sql.join(' or ')})`);
+		return this;
+	}
 	is(c: string, v: unknown) { this.where.push(`${q(c)} is ${v === null ? 'null' : lit(v)}`); return this; }
 	not(c: string, op: string, v: unknown) { this.where.push(`not (${q(c)} ${op} ${v === null ? 'null' : lit(v)})`); return this; }
 	gte(c: string, v: unknown) { this.where.push(`${q(c)} >= ${lit(v)}`); return this; }
@@ -93,10 +116,10 @@ class Q implements PromiseLike<{ data: unknown; error: { message: string; code?:
 		const cols = this.cols === '*' ? '*' : this.cols.split(',').map((c) => c.trim()).filter((c) => !c.includes('(')).map(q).join(', ');
 		if (this.mode === 'select') { if (this.countMode) return `select count(*)::int as n from public.${this.table}${w}`; return `select ${cols} from public.${this.table}${w}${this.orderBy.length ? ' order by ' + this.orderBy.join(', ') : ''}${this.lim ? ' limit ' + this.lim : ''}`; }
 		if (this.mode === 'delete') return `delete from public.${this.table}${w} returning *`;
-		if (this.mode === 'update') { const p = this.payload as Record<string, unknown>; const set = Object.entries(p).filter(([, v]) => v !== undefined).map(([k, v]) => `${q(k)} = ${lit(v)}`).join(', '); return `update public.${this.table} set ${set}${w} returning *`; }
+		if (this.mode === 'update') { const p = this.payload as Record<string, unknown>; const set = Object.entries(p).filter(([, v]) => v !== undefined).map(([k, v]) => `${q(k)} = ${litCol(k, v)}`).join(', '); return `update public.${this.table} set ${set}${w} returning *`; }
 		const rows = (Array.isArray(this.payload) ? this.payload : [this.payload]) as Record<string, unknown>[];
 		const keys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => r[k] !== undefined)))];
-		const vals = rows.map((r) => `(${keys.map((k) => lit(r[k])).join(', ')})`).join(', ');
+		const vals = rows.map((r) => `(${keys.map((k) => litCol(k, r[k])).join(', ')})`).join(', ');
 		let s = `insert into public.${this.table} (${keys.map(q).join(', ')}) values ${vals}`;
 		if (this.mode === 'upsert' && this.conflict) s += this.ignoreDup ? ` on conflict (${this.conflict.split(',').map((c) => q(c.trim())).join(',')}) do nothing` : ` on conflict (${this.conflict.split(',').map((c) => q(c.trim())).join(',')}) do update set ${keys.filter((k) => !this.conflict.split(',').map((c) => c.trim()).includes(k)).map((k) => `${q(k)} = excluded.${q(k)}`).join(', ')}`;
 		return s + ' returning *';
@@ -121,7 +144,7 @@ export function fakeClient(db: PGlite) {
 	const client = {
 		from: (t: string) => new Q(db, t),
 		rpc: async (fn: string, args: Record<string, unknown> = {}) => {
-			try { await db.query(`select public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')})`); return { data: null, error: null }; }
+			try { const r = await db.query<{ v: unknown }>(`select public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}) as v`); return { data: r.rows[0]?.v ?? null, error: null }; }
 			catch (e) { return { data: null, error: { message: String((e as Error).message) } }; }
 		}
 	};

@@ -376,6 +376,23 @@ export function integrationInvoiceEmail(o: { name?: string | null; number: strin
 	return { subject: T('integrazioneRicevuta.oggetto', { n: o.number, fattura: o.invoice }), tag: 'order-integration-paid', html: layoutHtml(T('integrazioneRicevuta.titolo', { parola: hl(T('integrazioneRicevuta.parola')) }), body, null, lang) };
 }
 
+/**
+ * Rimborso e/o nota di credito (30/11/2026). Con `refund` dice quanto torna al cliente e su quale metodo; con `note` dice
+ * che in allegato c'e' la nota di credito. Le due parti sono indipendenti: rimborso senza nota, nota senza rimborso, o tutte e due.
+ */
+export function refundEmail(o: { name?: string | null; order?: string | null; invoice?: string | null; refund?: { amount: string; method: 'carta' | 'paypal' | 'bonifico' } | null; note?: { number: string; invoice: string } | null }, lang: Lang = 'it') {
+	const T = tt(lang);
+	const rif = o.order ? T('rimborso.rifOrdine', { n: esc(o.order) }) : T('rimborso.rifFattura', { n: esc(o.invoice ?? o.note?.invoice ?? '') });
+	const rifOggetto = o.order ? T('rimborso.rifOrdineOggetto', { n: o.order }) : T('rimborso.rifFatturaOggetto', { n: o.invoice ?? o.note?.invoice ?? '' });
+	const body = hi(T, o.name)
+		+ (o.refund ? T('rimborso.corpo', { importo: esc(o.refund.amount), rif, metodo: T(`rimborso.${o.refund.method}`) }) + (o.refund.method === 'bonifico' ? '' : T('rimborso.tempi')) : '')
+		+ (o.note ? T('rimborso.nota', { nota: esc(o.note.number), fattura: esc(o.note.invoice) }) : '')
+		+ firma(T, null, 'comune.firma');
+	return o.refund
+		? { subject: T('rimborso.oggetto', { importo: o.refund.amount, rif: rifOggetto }), tag: 'refund', html: layoutHtml(T('rimborso.titolo', { parola: hl(T('rimborso.parola')) }), body, null, lang) }
+		: { subject: T('rimborso.oggettoNota', { nota: o.note?.number ?? '', fattura: o.note?.invoice ?? '' }), tag: 'credit-note', html: layoutHtml(T('rimborso.titoloNota', { parola: hl(T('rimborso.parolaNota')) }), body, null, lang) };
+}
+
 /** Area personale creata dallo staff (dashboard, scheda cliente): il link porta a scegliere la password. */
 export function areaPersonaleEmail(o: { name?: string | null; email: string; href: string; orders: number }, lang: Lang = 'it') {
 	const T = tt(lang);

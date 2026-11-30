@@ -40,6 +40,7 @@ const it = {
 		prova: 'Prova automatica immediata inviata via email. Spedizione con corriere espresso tracciato.', generato: 'Documento generato automaticamente da stickerprint.it',
 		carta: 'Carta di credito (Stripe)', bonifico: 'Bonifico bancario'
 	},
+	notaCredito: { titolo: 'NOTA DI CREDITO', riferimento: 'A storno della fattura {n} del {data}', motivo: 'Motivo: {motivo}', rimborso: 'Rimborso', file: 'Nota-di-credito-{n}.pdf' },
 	colonne: { codice: 'Codice', descrizione: 'Descrizione', qta: 'Q.tà', prezzoUnit: 'Prezzo unit.', imponibile: 'Imponibile' }
 };
 export type Documenti = typeof it;
@@ -59,6 +60,7 @@ const en: Documenti = {
 		prova: 'Automatic proof sent by email right away. Shipped by tracked express courier.', generato: 'Document generated automatically by stickerprint.it',
 		carta: 'Credit card (Stripe)', bonifico: 'Bank transfer'
 	},
+	notaCredito: { titolo: 'CREDIT NOTE', riferimento: 'Credit against invoice {n} dated {data}', motivo: 'Reason: {motivo}', rimborso: 'Refund', file: 'Credit-note-{n}.pdf' },
 	colonne: { codice: 'Code', descrizione: 'Description', qta: 'Qty', prezzoUnit: 'Unit price', imponibile: 'Net amount' }
 };
 const es: Documenti = {
@@ -77,6 +79,7 @@ const es: Documenti = {
 		prova: 'Prueba automática enviada por correo al instante. Envío con mensajería exprés con seguimiento.', generato: 'Documento generado automáticamente por stickerprint.it',
 		carta: 'Tarjeta de crédito (Stripe)', bonifico: 'Transferencia bancaria'
 	},
+	notaCredito: { titolo: 'NOTA DE CRÉDITO', riferimento: 'Rectifica la factura {n} del {data}', motivo: 'Motivo: {motivo}', rimborso: 'Reembolso', file: 'Nota-de-credito-{n}.pdf' },
 	colonne: { codice: 'Código', descrizione: 'Descripción', qta: 'Cant.', prezzoUnit: 'Precio unit.', imponibile: 'Base imponible' }
 };
 const fr: Documenti = {
@@ -95,6 +98,7 @@ const fr: Documenti = {
 		prova: 'Épreuve automatique envoyée immédiatement par e-mail. Expédition par transporteur express avec suivi.', generato: 'Document généré automatiquement par stickerprint.it',
 		carta: 'Carte bancaire (Stripe)', bonifico: 'Virement bancaire'
 	},
+	notaCredito: { titolo: 'AVOIR', riferimento: 'Avoir sur la facture {n} du {data}', motivo: 'Motif : {motivo}', rimborso: 'Remboursement', file: 'Avoir-{n}.pdf' },
 	colonne: { codice: 'Code', descrizione: 'Description', qta: 'Qté', prezzoUnit: 'Prix unit.', imponibile: 'Montant HT' }
 };
 const de: Documenti = {
@@ -113,6 +117,7 @@ const de: Documenti = {
 		prova: 'Automatischer Korrekturabzug sofort per E-Mail. Versand per Express-Kurier mit Sendungsverfolgung.', generato: 'Dokument automatisch erstellt von stickerprint.it',
 		carta: 'Kreditkarte (Stripe)', bonifico: 'Banküberweisung'
 	},
+	notaCredito: { titolo: 'RECHNUNGSKORREKTUR', riferimento: 'Korrektur zur Rechnung {n} vom {data}', motivo: 'Grund: {motivo}', rimborso: 'Erstattung', file: 'Rechnungskorrektur-{n}.pdf' },
 	colonne: { codice: 'Code', descrizione: 'Beschreibung', qta: 'Menge', prezzoUnit: 'Einzelpreis', imponibile: 'Netto' }
 };
 const nl: Documenti = {
@@ -131,6 +136,7 @@ const nl: Documenti = {
 		prova: 'Automatische drukproef direct per e-mail verstuurd. Verzending met expreskoerier met track & trace.', generato: 'Document automatisch gegenereerd door stickerprint.it',
 		carta: 'Creditcard (Stripe)', bonifico: 'Bankoverschrijving'
 	},
+	notaCredito: { titolo: 'CREDITNOTA', riferimento: 'Creditnota bij factuur {n} van {data}', motivo: 'Reden: {motivo}', rimborso: 'Terugbetaling', file: 'Creditnota-{n}.pdf' },
 	colonne: { codice: 'Code', descrizione: 'Omschrijving', qta: 'Aantal', prezzoUnit: 'Stukprijs', imponibile: 'Excl. btw' }
 };
 export const documenti: Record<Lang, Documenti> = { it, en, es, fr, de, nl };

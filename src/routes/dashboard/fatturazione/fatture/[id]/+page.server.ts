@@ -3,6 +3,7 @@ import { aliquotaFattura, type InvoiceLine } from '$lib/server/invoice';
 import type { PaymentMethod } from '$lib/dashboard/payments';
 import { getInvoice, linguaFattura, pdfFattura, loadInvoiceMessages, markInvoiceRead, replyInvoice, sendInvoice, setInvoicePaymentStatus, syncInvoicePayments, type InvoiceRow } from '$lib/server/fatture';
 import { operatorName } from '$lib/server/produzione';
+import { noteDellaFattura } from '$lib/server/note-credito';
 import type { Actions, PageServerLoad } from './$types';
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -25,7 +26,9 @@ export const load: PageServerLoad = async ({ params, url, locals: { supabase, us
 	if (!pdf && inv.pdf_path) { const { data: s } = await supabase.storage.from('invoices').createSignedUrl(inv.pdf_path, 3600); pdf = s?.signedUrl ?? null; }
 	await markInvoiceRead(supabase, inv.id);
 	const [payments, messages, sender] = await Promise.all([syncInvoicePayments(supabase, inv as InvoiceRow), loadInvoiceMessages(supabase, inv.id), operatorName(supabase, user)]);
-	return { inv, ddts: ddts ?? [], methods: (methods ?? []) as PaymentMethod[], pdf, copiaCliente, locked: !!inv.xml_generated_at, payments, messages, sender, openSend: url.searchParams.get('invia') === '1' };
+	/* note di credito gia' emesse su questa fattura (senza la tabella: nessuna) */
+	const noteCredito = (await noteDellaFattura(supabase, inv.id)).map((n) => ({ id: n.id, number: n.number, issued_at: n.issued_at, amount_gross: Number(n.amount_gross) }));
+	return { noteCredito, inv, ddts: ddts ?? [], methods: (methods ?? []) as PaymentMethod[], pdf, copiaCliente, locked: !!inv.xml_generated_at, payments, messages, sender, openSend: url.searchParams.get('invia') === '1' };
 };
 
 export const actions: Actions = {

@@ -37,6 +37,11 @@
 	import { NOME_LINGUA, linguaOrdine } from '$lib/lingua-cliente';
 	/* lingua in cui il cliente riceve email e documenti: il sito da cui ha ordinato o, per gli ordini inseriti da noi, il paese di fatturazione */
 	const linguaCliente = $derived(linguaOrdine(data.group.items[0]).lang);
+	/* rimborso: il denaro torna al cliente sul metodo con cui ha pagato (popup, solo amministratori) */
+	import RimborsoPopup from '$lib/components/dashboard/RimborsoPopup.svelte';
+	import { PROVIDER_LABEL, REFUND_STATUS } from '$lib/dashboard/note-credito';
+	let rimborsoOpen = $state(false);
+	const rimborsato = $derived(data.rimborso.rimborsi.filter((r) => r.status === 'eseguito' || r.status === 'in_attesa').reduce((t, r) => t + Number(r.amount), 0));
 	import { fmtAgo, fmtWhen } from '$lib/dashboard/produzione';
 	let sendOpen = $state(false);
 	let to = $state(''); let cc = $state(''); let subject = $state(''); let message = $state(''); let sender = $state('');
@@ -267,6 +272,14 @@
 				{:else}
 					<div class="sumrow"><span>Metodo di pagamento</span><b>{#if paymentIcon(g.payment_method)}<img src={paymentIcon(g.payment_method)} alt="" style="height:18px;vertical-align:middle;margin-right:6px" />{/if}{paymentLabel(g.payment_method)}</b></div>
 				{/if}
+				{#if data.rimborso.pagamenti.length || data.rimborso.rimborsi.length}
+					<div class="h4">Rimborsi{#if rimborsato > 0} <span class="pr-chip" style="background:#dcfce7;color:#15803d">rimborsati {money(rimborsato)}</span>{/if}</div>
+					{#if data.rimborso.rimborsi.length}
+						<table class="dtable"><thead><tr><th>Quando</th><th>Metodo</th><th style="text-align:right">Importo</th><th>Stato</th></tr></thead>
+							<tbody>{#each data.rimborso.rimborsi as r (r.id)}{@const rs = REFUND_STATUS[r.status]}<tr><td>{fmtWhen(r.created_at)}{#if r.operator}<div class="osub">{r.operator}</div>{/if}</td><td>{PROVIDER_LABEL[r.provider] ?? r.provider}{#if r.reason}<div class="osub">{r.reason}</div>{/if}</td><td style="text-align:right"><b>{money(Number(r.amount))}</b>{#if r.currency !== 'EUR' && r.amount_currency != null}<div class="osub">{Number(r.amount_currency).toFixed(2)} {r.currency}</div>{/if}</td><td><span class="pill" style="background:{rs.soft};color:{rs.color}">{rs.label}</span>{#if r.error}<div class="osub" style="color:#b3261e">{r.error}</div>{/if}{#if r.credit_note_id}<div class="osub"><a class="link" href="/dashboard/fatturazione/note-di-credito/{r.credit_note_id}">nota di credito</a></div>{/if}{#if r.notified_at}<div class="osub">✉️ cliente avvisato</div>{/if}</td></tr>{/each}</tbody></table>
+					{/if}
+					{#if data.rimborso.pagamenti.some((p) => p.residuo > 0)}<button type="button" class="btn btn--ghost btn--xs" style="margin-top:8px" onclick={() => (rimborsoOpen = true)} title="Rimanda il denaro al cliente sul metodo con cui ha pagato">↩️ Rimborsa</button>{/if}
+				{/if}
 			</div>
 			<div class="tot-box">
 				{#if g.discount > 0}
@@ -368,3 +381,7 @@
 <style>
 	.disc-badge { display:inline-block; vertical-align:middle; margin-left:10px; padding:4px 10px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:13px; font-weight:800; }
 </style>
+
+{#if rimborsoOpen}
+	<RimborsoPopup pagamenti={data.rimborso.pagamenti} fatture={data.rimborso.fatture} group={g.key} cliente={g.customer} lingua={NOME_LINGUA[linguaCliente]} admin={data.rimborso.admin} pronta={data.rimborso.pronta} onclose={() => (rimborsoOpen = false)} />
+{/if}

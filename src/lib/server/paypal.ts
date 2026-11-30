@@ -27,8 +27,8 @@ async function token(): Promise<string> {
 	cached = { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 };
 	return cached.token;
 }
-async function call(path: string, body?: unknown, method = body ? 'POST' : 'GET'): Promise<Record<string, unknown>> {
-	const r = await fetch(`${base()}${path}`, { method, headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
+async function call(path: string, body?: unknown, method = body ? 'POST' : 'GET', headers: Record<string, string> = {}): Promise<Record<string, unknown>> {
+	const r = await fetch(`${base()}${path}`, { method, headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...headers }, body: body ? JSON.stringify(body) : undefined });
 	const text = await r.text();
 	const j = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
 	if (!r.ok) {
@@ -98,4 +98,30 @@ export async function settlePayPalReturn(db: SupabaseClient, orderId: string, ex
 	} catch (e) {
 		return { ok: false, error: e instanceof Error ? e.message : msg(lingua, 'errore'), customId: null };
 	}
+}
+
+/* ---------- rimborsi (30/11/2026): il denaro torna sul conto PayPal del cliente ---------- */
+export interface PayPalIncasso { captureId: string; currency: string; amount: number; status: string }
+/** L'incasso da rimborsare, riletto da PayPal. Sulle scadenze salviamo l'id dell'incasso; se manca (ordini vecchi) c'e'
+ *  l'id dell'ordine PayPal, da cui si risale all'incasso. */
+export async function incassoPayPal(ref: string): Promise<PayPalIncasso> {
+	const leggi = async (id: string): Promise<PayPalIncasso> => {
+		const c = await call(`/v2/payments/captures/${encodeURIComponent(id)}`);
+		const a = (c.amount ?? {}) as { value?: string; currency_code?: string };
+		return { captureId: String(c.id ?? id), currency: String(a.currency_code ?? 'EUR').toUpperCase(), amount: Number(a.value ?? 0), status: String(c.status ?? '') };
+	};
+	try { return await leggi(ref); } catch (e) {
+		const o = await getPayPalOrder(ref).catch(() => null);
+		if (!o?.captureId) throw e;
+		return leggi(o.captureId);
+	}
+}
+/** Rimborso su PayPal. Senza importo torna tutto l'incasso. `chiave` (id della nostra riga in `refunds`) fa da
+ *  PayPal-Request-Id: la stessa richiesta ripetuta non rimborsa due volte. */
+export async function rimborsoPayPal(o: { captureId: string; amount?: number; currency?: string; chiave: string; nota?: string | null }): Promise<{ id: string; status: string }> {
+	const body: Record<string, unknown> = {};
+	if (o.amount != null) body.amount = { value: o.amount.toFixed(2), currency_code: (o.currency ?? 'EUR').toUpperCase() };
+	if (o.nota) body.note_to_payer = o.nota.slice(0, 255);
+	const r = await call(`/v2/payments/captures/${encodeURIComponent(o.captureId)}/refund`, body, 'POST', { 'PayPal-Request-Id': `rimborso-${o.chiave}` });
+	return { id: String(r.id ?? ''), status: String(r.status ?? '') };
 }

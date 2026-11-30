@@ -36,6 +36,9 @@ export interface InvoiceData {
 	payment_terms?: { due: string; amount: number; method: string }[] | null;
 	ddt_numbers?: string[] | null;
 	notes?: string | null;
+	/** Nota di credito (30/11/2026): stesso documento della fattura con un altro titolo, il riferimento alla fattura stornata
+	 *  e il motivo; al posto di pagamento e scadenze dice come e' stato rimborsato il cliente (se lo e' stato). */
+	credit_note?: { invoice: string; invoice_date: string; reason?: string | null; refund?: string | null } | null;
 }
 
 /** Gli sconti (codice o credito Stickerprint) non compaiono in fattura: si riducono i prezzi delle righe in proporzione, così l'imponibile dice già tutto. */
@@ -123,7 +126,8 @@ export async function buildInvoicePdf(inv: InvoiceData): Promise<Uint8Array> {
 	y -= 62;
 	page.drawLine({ start: { x: M, y }, end: { x: 547, y }, thickness: 1, color: rgb(0.85, 0.87, 0.92) });
 	y -= 24;
-	text(D('fattura.titolo'), M, y, 16, bold);
+	const nc = inv.credit_note ?? null;
+	text(D(nc ? 'notaCredito.titolo' : 'fattura.titolo'), M, y, 16, bold);
 	right(`${D('numero')} ${inv.number} · ${data(inv.issued_at)}`, 547, y, 11, bold);
 	y -= 26;
 
@@ -140,6 +144,12 @@ export async function buildInvoicePdf(inv: InvoiceData): Promise<Uint8Array> {
 	const fisc = [b.vat ? D('piva', { v: b.vat }) : '', b.fiscal_code ? D('cf', { v: b.fiscal_code }) : '', b.sdi ? D('fattura.sdi', { v: b.sdi }) : '', inv.email].filter(Boolean).join(' · ');
 	if (fisc) { text(fisc, M, y, 9, font, gray); y -= 13; }
 	y -= 12;
+	/* nota di credito: quale fattura storna e perche', prima delle righe */
+	if (nc) {
+		text(D('notaCredito.riferimento', { n: nc.invoice, data: data(nc.invoice_date) }), M, y, 10.5, bold); y -= 14;
+		if (nc.reason) for (const riga of wrapText(font, winAnsi(D('notaCredito.motivo', { motivo: nc.reason.replace(/\s*\n+\s*/g, ' · ') })), 9.5, 499, 4)) { text(riga, M, y, 9.5); y -= 13; }
+		y -= 10;
+	}
 
 	// tabella righe (colonne fisse, testo a capo, righe centrate)
 	const rows: [string, string, string, string, string, string | null][] = inv.lines.map((l, i) => [l.code ?? '', (!ita && l.description_c) || l.description, qty(l.qty), moneyUnit(I.righe[i].unit), money(I.righe[i].total), l.ddt ? `${D('fattura.ddtRiga', { n: l.ddt })}${l.ddt_date ? D('fattura.ddtDel', { data: data(l.ddt_date) }) : ''}` : null]);
@@ -162,17 +172,18 @@ export async function buildInvoicePdf(inv: InvoiceData): Promise<Uint8Array> {
 	// blocco sinistro largo al massimo 340 pt (i totali stanno a destra): testi lunghi vanno a capo, mai sovrapposti
 	const LEFT_W = 340;
 	const para = (label: string, value: string) => { for (const line of wrapText(bold, winAnsi(`${label}: ${value}`), 9, LEFT_W, 4)) { text(line, M, yl, 9, bold); yl -= 12; } yl -= 2; };
-	para(D('fattura.pagamento'), `${metodo(pm)}${inv.payment_method === 'paypal' || inv.payment_method === 'stripe' ? D('fattura.pagato') : ''}`);
+	if (nc) { if (nc.refund) para(D('notaCredito.rimborso'), metodo(nc.refund)); }
+	else para(D('fattura.pagamento'), `${metodo(pm)}${inv.payment_method === 'paypal' || inv.payment_method === 'stripe' ? D('fattura.pagato') : ''}`);
 	if (inv.orders.length) para(D('fattura.ordini'), inv.orders.join(', '));
-	if (inv.ddt_numbers?.length) para(D('fattura.ddt'), inv.ddt_numbers.join(', '));
-	if (inv.payment_terms?.length) {
+	if (!nc && inv.ddt_numbers?.length) para(D('fattura.ddt'), inv.ddt_numbers.join(', '));
+	if (!nc && inv.payment_terms?.length) {
 		yl = drawTable({ page, x: M, y: yl - 2, cols: [{ label: D('colScadenza'), width: 70 }, { label: D('colImporto'), width: 70, align: 'right' }, { label: D('colMetodo'), width: 200, maxLines: 2 }], rows: inv.payment_terms.map((t, i) => [data(t.due), money(I.scadenze[i] ?? t.amount), winAnsi(metodo(t.method))]), font, bold, size: 9, headSize: 8, minRowH: 18 });
 		yl -= 12;
 		if (COMPANY.iban) { text(`IBAN ${COMPANY.iban} · ${COMPANY.name}`, M, yl, 9, font, gray); yl -= 12; }
 	}
 	/* documento in valuta (sito USA): si riporta l'importo registrato in euro, che e' quello della fattura elettronica */
 	if (I.estera) { text(D('fattura.controvalore', { importo: eurIn(lang, I.euro.totale) }), M, yl, 9, font, gray); yl -= 12; }
-	if (['paypal', 'stripe', 'test'].includes(inv.payment_method)) text(D('fattura.prova'), M, 56, 8.5, font, gray);
+	if (!nc && ['paypal', 'stripe', 'test'].includes(inv.payment_method)) text(D('fattura.prova'), M, 56, 8.5, font, gray);
 	drawTotals(page, font, bold, base - 4, [[D('imponibile'), money(I.imponibile)], [rate === 0 ? D('fattura.ivaZero', { natura }) : D('fattura.ivaAliquota', { p: Math.round(rate * 100) }), money(I.iva)], [D('fattura.totale'), money(I.totale), true]]);
 	/* nota di non imponibilita' sopra la riga della prova: una o due righe secondo la lingua */
 	if (rate === 0) {

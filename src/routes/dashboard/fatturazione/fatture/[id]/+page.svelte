@@ -40,6 +40,8 @@
 	let to = $state(''); let cc = $state(''); let subject = $state(''); let message = $state(''); let sender = $state('');
 	let sending = $state(false);
 	const due = $derived(dueNow(data.payments));
+	/* quanto di questa fattura e' gia' stato stornato con note di credito */
+	const stornato = $derived(data.noteCredito.reduce((t: number, n: { amount_gross: number }) => t + n.amount_gross, 0));
 	function openSend() {
 		const def = defaultInvoiceEmail(inv, data.payments, data.sender, data.copiaCliente ?? { lang: 'it' });
 		to = inv.email ?? ''; subject = inv.sent_subject ?? def.subject; message = inv.sent_message ?? def.body; sender = inv.sender_name ?? data.sender ?? '';
@@ -67,7 +69,9 @@
 			{#if data.copiaCliente}<a class="btn btn--ghost btn--xs" href="/dashboard/fatturazione/fatture/{inv.id}/pdf?cliente=1" target="_blank" rel="noopener" title="Quella che riceve il cliente: nella sua lingua{data.copiaCliente.valuta !== 'EUR' ? ' e in ' + data.copiaCliente.valuta : ''}">⬇ PDF del cliente ({data.copiaCliente.lang.toUpperCase()}{data.copiaCliente.valuta !== 'EUR' ? ' · ' + data.copiaCliente.valuta : ''})</a>{/if}
 			{#if !editing}<button type="button" class="btn btn--blue btn--xs" onclick={openSend}>✉️ {inv.sent_at ? 'Reinvia al cliente' : 'Invia al cliente'}</button><a class="btn btn--ghost btn--xs" href="/fattura/{inv.token}?anteprima=1" target="_blank" rel="noopener">🔗 Pagina del cliente</a>{/if}
 			{#if !data.locked}<a class="btn btn--ghost btn--xs" href="/dashboard/fatturazione/fatture/xml?ids={inv.id}" target="_blank" rel="noopener" onclick={() => setTimeout(invalidateAll, 1500)}>📤 Genera XML</a>{/if}
+			{#if !editing && stornato < Number(inv.amount_gross) - 0.005}<a class="btn btn--ghost btn--xs" href="/dashboard/fatturazione/note-di-credito/nuova?fattura={inv.id}" title="Storna questa fattura in tutto o in parte: il numero viene assegnato solo quando salvi la nota">↩️ Nota di credito</a>{/if}
 		</div>
+		{#if data.noteCredito.length}<p class="osub" style="margin-top:6px">↩️ Stornata {stornato >= Number(inv.amount_gross) - 0.005 ? 'per intero' : `per ${money(stornato)} su ${money(Number(inv.amount_gross))}`} con {#each data.noteCredito as n, i (n.id)}{i ? ', ' : ''}<a class="link" href="/dashboard/fatturazione/note-di-credito/{n.id}">{n.number}</a> del {dmy(n.issued_at)} ({money(n.amount_gross)}){/each}.</p>{/if}
 	</div>
 	{#if !data.locked && !editing}<form method="POST" action="?/delete" use:enhance onsubmit={(ev) => { if (!confirm(`Eliminare la fattura ${inv.number}? I DDT collegati tornano da fatturare.`)) ev.preventDefault(); }}><button class="link-btn" type="submit" style="color:#b3261e">🗑️ Elimina fattura</button></form>{/if}
 </div>
