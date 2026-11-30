@@ -55,6 +55,7 @@
 		{ id: 'finanza', title: 'Finanza', items: [
 			// conti, movimenti, scadenzario e fatture dei fornitori: al posto di Sibill (src/lib/server/finanza.ts)
 			{ label: 'Panoramica', href: '/dashboard/finanza', exact: true },
+			{ label: 'Fatture elettroniche (SDI)', href: '/dashboard/finanza/sdi' },
 			{ label: 'Movimenti della banca', href: '/dashboard/finanza/movimenti' },
 			{ label: 'Scadenzario', href: '/dashboard/finanza/scadenzario' },
 			{ label: 'Fatture fornitori', href: '/dashboard/finanza/fornitori' },

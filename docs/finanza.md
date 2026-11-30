@@ -6,18 +6,36 @@ Sezione `/dashboard/finanza`, nata il 30/11/2026. Obiettivo: fare dentro la dash
 
 | Pagina | Cosa fa |
 |---|---|
+| Fatture elettroniche (SDI) | Invio di fatture e note di credito, esiti, fatture ricevute dai fornitori |
 | Panoramica | Liquidità sui conti, da incassare, da pagare, scadute e in scadenza a 14 giorni |
 | Movimenti della banca | Carica l'estratto dell'home banking (CSV o .xlsx), propone gli abbinamenti, riconcilia, archivia i movimenti senza documento |
 | Scadenzario | Incassi (scadenze delle nostre fatture) e pagamenti (scadenze dei fornitori), divisi in scadute / 7 giorni / 30 giorni / più avanti |
 | Fatture fornitori | Carica XML, .p7m o zip di fatture ricevute: fornitore, totali e scadenze si leggono dal file |
 | Conti | Conti bancari con saldo iniziale e data |
 
-## Cosa manca (dipende da contratti esterni)
+## Fatture elettroniche (SDI)
 
-1. **Invio allo SDI e ricezione automatica delle fatture dei fornitori.** Serve un intermediario accreditato. La tabella `sdi_documents` è già pronta.
-   Attenzione: il codice destinatario registrato su «Fatture e Corrispettivi» decide dove arrivano le fatture passive. Cambiarlo le toglie a Sibill / Fatture in Cloud: si fa in un giorno concordato, anche con il commercialista.
-2. **Movimenti letti da soli dalla banca (PSD2).** Serve un fornitore di open banking con contratto. I campi `provider*` di `bank_accounts` sono già pronti; i movimenti arriveranno nella stessa tabella con `source = 'psd2'`.
-3. Conservazione a norma: non la fa il sito. O quella gratuita dell'Agenzia delle Entrate, o quella dell'intermediario.
+Pagina `/dashboard/finanza/sdi`, intermediario **Invoicetronic** (`src/lib/server/sdi.ts`, client in `src/lib/server/sdi/invoicetronic.ts`).
+
+- **Invio**: si scelgono fatture e note di credito senza XML e partono con lo stesso XML del bottone «Genera XML». Ogni invio è una riga di `sdi_documents`; il documento si blocca. Una fattura in viaggio o consegnata non riparte.
+- **Esiti**: consegnata / emessa ma non recapitata / scartata. Con lo scarto il documento torna modificabile e ricompare tra quelli da inviare (stesso numero, entro 5 giorni).
+- **Ricevute**: gli XML dei fornitori entrano in `supplier_invoices` (`source = 'sdi'`) con le scadenze lette dal file, quindi nello scadenzario.
+- Esiti e ricevute arrivano con il webhook `/api/sdi/webhook` (firma HMAC) e, come rete di sicurezza, con il cron orario `/api/sdi/sync`.
+
+### Per accenderlo
+
+1. Account su invoicetronic.com. Con la chiave di prova (`ik_test_…`) niente arriva allo SDI vero: la pagina lo scrive in giallo.
+2. Su Vercel: `INVOICETRONIC_API_KEY`. Serve anche `SUPABASE_SERVICE_ROLE_KEY` (c'è già) e `CRON_SECRET`.
+3. Nel pannello Invoicetronic un webhook verso `https://stickerprint.it/api/sdi/webhook` con gli eventi `update.add` e `receive.add`; il segreto che mostra (una volta sola) va in `INVOICETRONIC_WEBHOOK_SECRET`.
+4. Chiave reale (`ik_live_…`) e crediti.
+5. **Per ricevere**: registrare il codice destinatario di Invoicetronic su «Fatture e Corrispettivi» dell'Agenzia delle Entrate. Da quel momento le fatture dei fornitori non arrivano più a Sibill: giorno da concordare con il commercialista.
+
+Non verificato sul servizio vero (da qui i loro siti non sono raggiungibili; endpoint e campi vengono dal loro SDK pubblico): l'indirizzo base `https://api.invoicetronic.com/v1` (si cambia con `INVOICETRONIC_API_URL`), il costo della validazione all'invio, il comportamento della firma automatica. Il primo collaudo va fatto con la chiave di prova.
+
+## Cosa manca
+
+1. **Movimenti letti da soli dalla banca (PSD2).** Serve un fornitore di open banking con contratto. I campi `provider*` di `bank_accounts` sono già pronti; i movimenti arriveranno nella stessa tabella con `source = 'psd2'`.
+2. Conservazione a norma: non la fa il sito e Invoicetronic non la include. Va attivata quella gratuita dell'Agenzia delle Entrate.
 
 ## Regole
 

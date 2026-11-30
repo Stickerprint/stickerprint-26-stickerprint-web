@@ -4,6 +4,7 @@
 	let { children } = $props();
 	const schede = [
 		{ href: '/dashboard/finanza', label: 'Panoramica', exact: true },
+		{ href: '/dashboard/finanza/sdi', label: 'Fatture elettroniche (SDI)' },
 		{ href: '/dashboard/finanza/movimenti', label: 'Movimenti' },
 		{ href: '/dashboard/finanza/scadenzario', label: 'Scadenzario' },
 		{ href: '/dashboard/finanza/fornitori', label: 'Fatture fornitori' },

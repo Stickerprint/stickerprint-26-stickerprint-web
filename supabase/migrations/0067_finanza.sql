@@ -149,3 +149,7 @@ select a.id as account_id,
 from public.bank_accounts a
 left join public.bank_transactions t on t.account_id = a.id
 group by a.id;
+
+-- lo stesso invio presso l'intermediario non si registra due volte
+create unique index if not exists sdi_documents_provider_unique_idx on public.sdi_documents (provider, provider_id) where provider_id is not null;
+create index if not exists supplier_invoices_sdi_idx on public.supplier_invoices(sdi_id);
