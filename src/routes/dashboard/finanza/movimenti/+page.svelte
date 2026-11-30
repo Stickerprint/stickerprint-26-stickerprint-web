@@ -6,6 +6,8 @@
 	const nomeConto = (id: string) => data.conti.find((c) => c.id === id)?.name ?? '';
 	const link = (over: Record<string, string>) => { const p = new URLSearchParams({ ...data.filtri, ...over }); for (const [k, v] of [...p]) if (!v) p.delete(k); return `?${p}`; };
 	const perChiave = $derived(new Map(data.scadenze.map((s) => [s.key, s])));
+	/* quante scadenze aperte ha la stessa fattura: con piu' rate il bottone dice quale */
+	const rate = (k: string) => { const s = perChiave.get(k); return s ? data.scadenze.filter((x) => x.kind === s.kind && x.number === s.number && x.name === s.name).length : 1; };
 	const nSicure = $derived(Object.values(data.proposte).filter((p) => p.proposte.some((x) => x.sicura)).length);
 	/* una riga aperta alla volta: scelta a mano delle scadenze oppure categoria senza documento */
 	let aperto = $state<{ id: string; modo: 'mano' | 'categoria' } | null>(null);
@@ -97,11 +99,11 @@
 									{#each p?.proposte ?? [] as pr (pr.keys.join())}
 										<form method="POST" action="?/riconcilia" use:enhance={invio} class="fz-proposta">
 											<input type="hidden" name="tx" value={m.id} />{#each pr.keys as k (k)}<input type="hidden" name="key" value={k} />{/each}
-											<button class="btn btn--xs {pr.sicura ? 'btn--green' : 'btn--ghost'}" disabled={inCorso}>✓ {pr.keys.map((k) => perChiave.get(k)?.number).join(' + ')}</button>
+											<button class="btn btn--xs {pr.sicura ? 'btn--green' : 'btn--ghost'}" disabled={inCorso}>✓ {pr.keys.map((k) => perChiave.get(k)?.number).join(' + ')}{#if pr.keys.length === 1 && rate(pr.keys[0]) > 1} · rata del {dmy(perChiave.get(pr.keys[0])?.due ?? null)}{/if}</button>
 											<span><b>{perChiave.get(pr.keys[0])?.name}</b> · {money(pr.total)}{#if Math.abs(pr.total - Math.abs(m.amount)) > 0.005} <span class="fz-rosso">(differenza {money(Math.abs(m.amount) - pr.total)})</span>{/if}<div class="osub">{pr.perche.join(', ')}</div></span>
 										</form>
 									{:else}
-										<span class="osub">Nessuna scadenza aperta combacia.{#if p?.categoria} Sembra: <b>{p.categoria}</b>.{/if}</span>
+										<span class="osub">Nessuna scadenza aperta combacia.{#if p?.categoria}&nbsp;Sembra: <b>{p.categoria}</b>.{/if}</span>
 									{/each}
 									<div class="toolbar">
 										<button type="button" class="btn btn--ghost btn--xs" onclick={() => apri(m.id, 'mano')}>🔎 Scegli a mano</button>

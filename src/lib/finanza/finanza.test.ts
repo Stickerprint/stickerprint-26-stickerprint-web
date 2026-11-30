@@ -78,6 +78,10 @@ describe('riconciliazione', () => {
 		expect(tutte.get('m1')![0].sicura).toBe(false);
 		expect(tutte.get('m2')![0].sicura).toBe(false);
 	});
+	it('due rate uguali della stessa fattura: sicura la prima che scade', () => {
+		const p = proponi({ id: 'm', amount: 100, booked_on: '2026-11-28', description: 'ROSSI MARIO SRL RATA FATT 123' }, [sc({ key: 'r2', due: '2026-12-31' }), sc({ key: 'r1', due: '2026-11-30' })]);
+		expect(p.map((x) => [x.keys[0], x.sicura])).toEqual([['r1', true], ['r2', false]]);
+	});
 	it('categorie proposte dalla causale', () => {
 		expect(categoriaProposta({ description: 'ACCREDITO STRIPE TECHNOLOGY' })).toBe('Accredito Stripe');
 		expect(categoriaProposta({ description: 'DELEGA F24 TELEMATICA' })).toBe('Imposte e contributi (F24)');

@@ -82,7 +82,13 @@ export function proponi(m: MovimentoBanca, scadenze: Scadenza[]): Proposta[] {
 	}
 	/* due proposte «sicure» per lo stesso movimento non sono sicure: sceglie una persona */
 	const sicure = out.filter((p) => p.sicura);
-	if (sicure.length > 1) for (const p of sicure) p.sicura = false;
+	if (sicure.length > 1) {
+		/* fanno eccezione le rate uguali della STESSA fattura: si chiude la prima che scade, le altre restano proposte */
+		const rate = sicure.map((p) => aperte.find((s) => s.key === p.keys[0])!);
+		const stessa = rate.every((s) => s.number === rate[0].number && s.name === rate[0].name);
+		const prima = stessa ? [...rate].sort((a, b) => a.due.localeCompare(b.due))[0].key : null;
+		for (const p of sicure) if (p.keys[0] !== prima) p.sicura = false; else p.score += 1;
+	}
 	return out.sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
