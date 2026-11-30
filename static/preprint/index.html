@@ -8410,7 +8410,11 @@ function ppGeoUI(){
        proposta scelta fra le alternative. Senza, lo Studio rifaceva la scelta automatica e su SP00500 (foto di
        pelle con scritta rossa, rettangolo) tirava via lo sfondo che il cliente aveva voluto tenere. */
     const cand=(S.chosen>=0&&S.cands&&S.cands[S.chosen])?S.cands[S.chosen]:null;
-    return {v:1,prod:S.prod,shape:CL.shape,bord:CL.bord,corner:CL.corner,rrad:CL.rrad,arad:CL.arad,inp,lamina:S.lamina,palIdx:S.palIdx,custom,
+    /* [30/11/2026, SP00715] anche il COLORE del fondo scelto, non solo la sua posizione nella tavolozza: la tavolozza
+       si ricalcola a ogni versione del motore e l'ordine dei colori puo' cambiare (il cliente aveva scelto il blu
+       notte, n. 1 allora; riaperto nello Studio il n. 1 era il crema e il file di stampa usciva col bordo crema) */
+    let palCol=null; try{ if(S.palette&&S.palette[S.palIdx])palCol=hexOf(S.palette[S.palIdx]); }catch(e){}
+    return {v:1,prod:S.prod,shape:CL.shape,bord:CL.bord,corner:CL.corner,rrad:CL.rrad,arad:CL.arad,inp,lamina:S.lamina,palIdx:S.palIdx,palCol,custom,
       rimuovi:!!S.rimuoviSfondo,senzaResina:!!S.senzaResina,autoBordFrac:S.autoBordFrac||null,baseBianco:!!S.baseBianco,
       chosen:S.chosen,chosenKind:cand?cand.st.kind:null,chosenLabel:cand?cand.label:null,sceltaUtente:!!S.sceltaUtente,
       cutW:S.cutW,cutH:S.cutH,pathD:S.pathD};
@@ -8443,6 +8447,14 @@ function ppGeoUI(){
     }
     computeMask();
     if(st.custom&&window.__ppColore)window.__ppColore(st.custom);
+    else if(st.palCol&&S.palette&&S.palette.length){
+      /* il colore salvato comanda: si sceglie quello della tavolozza piu' vicino; se nessuno gli somiglia si usa il
+         colore esatto come colore scelto a mano */
+      const h=String(st.palCol).replace('#',''),c=[0,2,4].map(k=>parseInt(h.substr(k,2),16));
+      let bi=-1,bd=1e9;S.palette.forEach((q,i)=>{const dd=Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2]);if(dd<bd){bd=dd;bi=i;}});
+      if(bi>=0&&bd<=30){S.palIdx=bi;try{paintPalette();paintSwatch();}catch(e){}}
+      else if(window.__ppColore)window.__ppColore('#'+h);
+    }
     else if(st.palIdx!=null&&S.palette&&st.palIdx<S.palette.length){S.palIdx=+st.palIdx;try{paintPalette();paintSwatch();}catch(e){}}
     try{ppGeoUI();}catch(e){}
     buildCut();draw();try{computeLayout();}catch(e){}
