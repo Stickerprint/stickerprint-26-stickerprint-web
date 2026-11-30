@@ -87,7 +87,7 @@
 					{#each aperti as x (x.chiave)}
 						<label class="rmb__riga" class:is-on={x.chiave === chiave}>
 							<input type="radio" name="chiave" value={x.chiave} bind:group={chiave} onchange={() => (conferma = false)} />
-							<span><b>{PROVIDER_LABEL[x.provider]}</b> · {paymentLabel(x.metodo)}<br /><span class="osub">Pagati {money(x.pagato)}{#if x.pagatoIl} il {dmy(x.pagatoIl)}{/if}{#if x.rimborsato > 0} · già rimborsati {money(x.rimborsato)}{/if} · rimborsabili <b>{money(x.residuo)}</b></span></span>
+							<span><b>{PROVIDER_LABEL[x.provider]}</b> · {paymentLabel(x.metodo)}<br /><span class="osub">Pagati {money(x.pagato)}{#if x.pagatoIl}{' '}il {dmy(x.pagatoIl)}{/if}{#if x.rimborsato > 0}{' '}· già rimborsati {money(x.rimborsato)}{/if}{' '}· rimborsabili <b>{money(x.residuo)}</b></span></span>
 						</label>
 					{/each}
 				</div>
@@ -103,7 +103,7 @@
 						<input type="hidden" name="fattura" value={nota.invoice_id ?? ''} />
 						<p class="osub" style="margin:0">Il rimborso resta collegato alla nota di credito <b>{nota.number}</b>.</p>
 					{:else if fatture.length}
-						<label class="rmb__check"><input type="checkbox" name="nota" value="si" bind:checked={conNota} /> <span>Emetti anche la <b>nota di credito</b>{#if fatture.length === 1} sulla fattura <b>{fatture[0].number}</b>{/if} per lo stesso importo{parziale ? ' (storno parziale, una riga)' : ''}</span></label>
+						<label class="rmb__check"><input type="checkbox" name="nota" value="si" bind:checked={conNota} /> <span>Emetti anche la <b>nota di credito</b>{#if fatture.length === 1}{' '}sulla fattura <b>{fatture[0].number}</b>{/if}{' '}per lo stesso importo{parziale ? ' (storno parziale, una riga)' : ''}</span></label>
 						{#if fatture.length > 1}<label class="osub" style="display:grid;gap:4px">Fattura da stornare<select name="fattura" bind:value={fatturaId}>{#each fatture as f (f.id)}<option value={f.id}>{f.number} · {money(Number(f.amount_gross))}</option>{/each}</select></label>{:else}<input type="hidden" name="fattura" value={fatturaId} />{/if}
 						{#if conNota && fattura && (fattura.stornato ?? 0) > 0}<p class="osub" style="margin:0">Su {fattura.number} sono già stati stornati {money(fattura.stornato ?? 0)}.</p>{/if}
 					{:else}

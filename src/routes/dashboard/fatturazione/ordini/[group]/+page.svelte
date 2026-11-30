@@ -273,7 +273,7 @@
 					<div class="sumrow"><span>Metodo di pagamento</span><b>{#if paymentIcon(g.payment_method)}<img src={paymentIcon(g.payment_method)} alt="" style="height:18px;vertical-align:middle;margin-right:6px" />{/if}{paymentLabel(g.payment_method)}</b></div>
 				{/if}
 				{#if data.rimborso.pagamenti.length || data.rimborso.rimborsi.length}
-					<div class="h4">Rimborsi{#if rimborsato > 0} <span class="pr-chip" style="background:#dcfce7;color:#15803d">rimborsati {money(rimborsato)}</span>{/if}</div>
+					<div class="h4">Rimborsi{#if rimborsato > 0}{' '}<span class="pr-chip" style="background:#dcfce7;color:#15803d">rimborsati {money(rimborsato)}</span>{/if}</div>
 					{#if data.rimborso.rimborsi.length}
 						<table class="dtable"><thead><tr><th>Quando</th><th>Metodo</th><th style="text-align:right">Importo</th><th>Stato</th></tr></thead>
 							<tbody>{#each data.rimborso.rimborsi as r (r.id)}{@const rs = REFUND_STATUS[r.status]}<tr><td>{fmtWhen(r.created_at)}{#if r.operator}<div class="osub">{r.operator}</div>{/if}</td><td>{PROVIDER_LABEL[r.provider] ?? r.provider}{#if r.reason}<div class="osub">{r.reason}</div>{/if}</td><td style="text-align:right"><b>{money(Number(r.amount))}</b>{#if r.currency !== 'EUR' && r.amount_currency != null}<div class="osub">{Number(r.amount_currency).toFixed(2)} {r.currency}</div>{/if}</td><td><span class="pill" style="background:{rs.soft};color:{rs.color}">{rs.label}</span>{#if r.error}<div class="osub" style="color:#b3261e">{r.error}</div>{/if}{#if r.credit_note_id}<div class="osub"><a class="link" href="/dashboard/fatturazione/note-di-credito/{r.credit_note_id}">nota di credito</a></div>{/if}{#if r.notified_at}<div class="osub">✉️ cliente avvisato</div>{/if}</td></tr>{/each}</tbody></table>

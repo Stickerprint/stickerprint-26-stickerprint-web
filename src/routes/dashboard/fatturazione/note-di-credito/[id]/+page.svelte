@@ -98,7 +98,7 @@
 					<h3>📄 Documento</h3>
 					<div class="dform dform--1">
 						<div class="sumrow"><span>Numero</span><b>{nuova ? 'alla creazione (NDC…)' : nota.number}</b></div>
-						<div class="sumrow"><span>Fattura stornata</span><b>{nota.invoice_number} del {dmy(nota.invoice_date)}{#if inv} · {money(inv.amount_gross)}{/if}</b></div>
+						<div class="sumrow"><span>Fattura stornata</span><b>{nota.invoice_number} del {dmy(nota.invoice_date)}{#if inv}{' '}· {money(inv.amount_gross)}{/if}</b></div>
 						{#if data.stornato > 0}<div class="sumrow"><span>Già stornati con altre note</span><b>{money(data.stornato)}</b></div>{/if}
 						<label>Data della nota<input type="date" bind:value={e.issued_at} min={nota.invoice_date} /></label>
 						<label>Motivo dello storno<textarea bind:value={e.reason} rows="2" maxlength="400" placeholder="Es. rimborso richiesto dal cliente · errore di fatturazione"></textarea>
@@ -161,7 +161,7 @@
 			<div class="dcard">
 				<h3>📄 Documento</h3>
 				<div class="sumrow"><span>Numero · data</span><b>{nota.number} · {dmy(nota.issued_at)}</b></div>
-				<div class="sumrow"><span>Fattura stornata</span><b>{#if nota.invoice_id}<a class="link" href="/dashboard/fatturazione/fatture/{nota.invoice_id}">{nota.invoice_number}</a>{:else}{nota.invoice_number}{/if} del {dmy(nota.invoice_date)}{#if inv} · {money(inv.amount_gross)}{/if}</b></div>
+				<div class="sumrow"><span>Fattura stornata</span><b>{#if nota.invoice_id}<a class="link" href="/dashboard/fatturazione/fatture/{nota.invoice_id}">{nota.invoice_number}</a>{:else}{nota.invoice_number}{/if} del {dmy(nota.invoice_date)}{#if inv}{' '}· {money(inv.amount_gross)}{/if}</b></div>
 				{#if nota.order_numbers?.length}<div class="sumrow"><span>Ordini</span><b>{#if nota.checkout_group}<a class="link" href="/dashboard/fatturazione/ordini/{nota.checkout_group}">{nota.order_numbers.join(', ')}</a>{:else}{nota.order_numbers.join(', ')}{/if}</b></div>{/if}
 				{#if data.stornato > 0}<div class="sumrow"><span>Altre note sulla stessa fattura</span><b>{money(data.stornato)}</b></div>{/if}
 				{#if nota.created_by}<div class="sumrow"><span>Creata da</span><b>{nota.created_by}</b></div>{/if}
