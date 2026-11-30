@@ -385,7 +385,7 @@ export function refundEmail(o: { name?: string | null; order?: string | null; in
 	const rif = o.order ? T('rimborso.rifOrdine', { n: esc(o.order) }) : T('rimborso.rifFattura', { n: esc(o.invoice ?? o.note?.invoice ?? '') });
 	const rifOggetto = o.order ? T('rimborso.rifOrdineOggetto', { n: o.order }) : T('rimborso.rifFatturaOggetto', { n: o.invoice ?? o.note?.invoice ?? '' });
 	const body = hi(T, o.name)
-		+ (o.refund ? T('rimborso.corpo', { importo: esc(o.refund.amount), rif, metodo: T(`rimborso.${o.refund.method}`) }) + (o.refund.method === 'bonifico' ? '' : T('rimborso.tempi')) : '')
+		+ (o.refund ? T('rimborso.corpo', { importo: esc(o.refund.amount), rif, dove: T(o.refund.method === 'bonifico' ? 'rimborso.suBonifico' : 'rimborso.suMetodo') }) + (o.refund.method === 'bonifico' ? '' : T('rimborso.tempi')) : '')
 		+ (o.note ? T('rimborso.nota', { nota: esc(o.note.number), fattura: esc(o.note.invoice) }) : '')
 		+ firma(T, null, 'comune.firma');
 	return o.refund
