@@ -1,7 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import { groupOrders, ORDER_STATUS, type OrderRow } from '$lib/dashboard/orders';
 import { ensurePlan, operatorName } from '$lib/server/produzione';
-import { righeDelGruppo, aggiornaGruppo, cambiaStato } from '$lib/server/ordini-gruppo';
+import { righeDelGruppo, aggiornaGruppo, cambiaStato, rimborsato } from '$lib/server/ordini-gruppo';
+import { rimborsiPerOrdine } from '$lib/server/rimborsi';
+import { ORDINE_RIMBORSATO } from '$lib/dashboard/note-credito';
 import { inviaRichiestaRecensione } from '$lib/server/recensioni';
 import { leggiTutto } from '$lib/server/leggi-tutto';
 import { fatturaDaOrdini, fatturaDi, ordiniFatturati } from '$lib/server/fattura-da-ordini';
@@ -20,7 +22,11 @@ export const load: PageServerLoad = async ({ url, locals: { supabase } }) => {
 	const fatt = await ordiniFatturati(supabase);
 	const fatturati: Record<string, string> = {};
 	for (const g of groups) { const n = fatturaDi(g, fatt); if (n) fatturati[g.key] = n; }
-	return { groups, fatturati, year, years: Array.from({ length: Math.max(1, new Date().getFullYear() - Math.min(firstYear, new Date().getFullYear() - 2) + 1) }, (_, i) => new Date().getFullYear() - i) };
+	/* rimborsi: l'ordine rimborsato per intero mostra «Rimborsato NDC…» al posto dello stato */
+	const tutti = await rimborsiPerOrdine(supabase);
+	const rimborsi: typeof tutti = {};
+	for (const g of groups) if (tutti[g.key]) rimborsi[g.key] = tutti[g.key];
+	return { groups, fatturati, rimborsi, year, years: Array.from({ length: Math.max(1, new Date().getFullYear() - Math.min(firstYear, new Date().getFullYear() - 2) + 1) }, (_, i) => new Date().getFullYear() - i) };
 };
 
 /* La "chiave" di un ordine e' il checkout_group, ma gli ordini che non ce l'hanno (manuali e quelli
@@ -40,6 +46,7 @@ export const actions: Actions = {
 		const key = String(f.get('group') ?? '');
 		const rows = await righeDelGruppo(supabase, key);
 		if (!rows.length) return fail(404, { error: 'Ordine non trovato.' });
+		if (await rimborsato(supabase, key, rows)) return fail(400, { error: ORDINE_RIMBORSATO });
 		const daFare = rows.filter((r) => r.status !== 'annullato');
 		const { error } = await aggiornaGruppo(supabase, key, { status: 'in_produzione', prod_stage: 'stampa' }, daFare);
 		if (error) return fail(400, { error: error.message });

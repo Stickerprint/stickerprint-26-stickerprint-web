@@ -9,7 +9,9 @@ import { fakeClient, freshDb, setUser } from '$lib/production/testdb';
 import { centesimiDaRimborsare, rigaParziale, type RefundRow } from '$lib/dashboard/note-credito';
 import { getInvoice, type InvoiceRow } from './fatture';
 import { componiNota, creaNotaDiCredito, getNota, noteDellaFattura, pdfNota, salvaNota, xmlNota } from './note-credito';
-import { avvisaCliente, eseguiRimborso, notaPerRimborso, pagamentiRimborsabili } from './rimborsi';
+import { avvisaCliente, eseguiRimborso, notaPerRimborso, ordineRimborsato, pagamentiRimborsabili, rimborsiPerOrdine } from './rimborsi';
+import { cambiaStato } from './ordini-gruppo';
+import { rimborsatoDelTutto } from '$lib/dashboard/note-credito';
 
 let pg: PGlite; let db: ReturnType<typeof fakeClient>;
 const ADMIN = '11111111-1111-1111-1111-111111111111';
@@ -297,5 +299,61 @@ describe('note di credito senza rimborso', () => {
 		expect(await getNota(db, r.nota!.id)).toMatchObject({ subtotal_net: 4.1, vat_amount: 0.9, amount_gross: 5, reason: 'Metà spedizione' });
 		await pg.query(`update public.credit_notes set xml_generated_at = now() where id = '${r.nota!.id}'`);
 		expect(await salvaNota(db, (await getNota(db, r.nota!.id))!, inv, { lines: r.nota!.lines, reason: '', issued_at: r.nota!.issued_at })).toContain('non si può più modificare');
+	});
+});
+
+describe('colonna Stato: «Rimborsato NDC…» e stato bloccato', () => {
+	const stato = async (group: string) => (await pg.query<{ status: string }>(`select status from public.orders where checkout_group = '${group}'`)).rows[0].status;
+	it('rimborso totale: l’ordine risulta rimborsato con il numero della nota e lo stato non si cambia più', async () => {
+		const o = await ordine();
+		fornitori();
+		const chiave = (await pagamentiRimborsabili(db, { group: o.group })).pagamenti[0].chiave;
+		expect(await rimborsiPerOrdine(db, [o.group])).toEqual({});
+		expect(await ordineRimborsato(db, o.group, 35.84)).toBe(false);
+
+		const esito = await eseguiRimborso(db, { group: o.group, invoiceId: o.fattura, chiave, importo: 35.84, operator: 'Admin' });
+		const inv = (await getInvoice(db, o.fattura)) as InvoiceRow;
+		const r = await notaPerRimborso(db, esito.refund!, inv, { operator: 'Admin' });
+		const per = await rimborsiPerOrdine(db, [o.group]);
+		expect(per[o.group]).toMatchObject({ importo: 35.84, pagato: 35.84, note: [{ id: r.nota!.id, number: r.nota!.number }] });
+		expect(rimborsatoDelTutto(per[o.group], 35.84)).toBe(true);
+		/* anche la lettura di tutti i rimborsi (elenco Ordini) lo trova */
+		expect((await rimborsiPerOrdine(db))[o.group]?.note[0].number).toBe(r.nota!.number);
+
+		const prima = await stato(o.group);
+		const cambio = await cambiaStato(db as never, null, o.group, 'spedito');
+		expect(cambio).toMatchObject({ ok: false, code: 400 });
+		expect(await stato(o.group)).toBe(prima);
+	});
+	it('rimborso parziale: lo stato resta modificabile; si blocca quando arriva il resto', async () => {
+		const o = await ordine();
+		fornitori();
+		const chiave = (await pagamentiRimborsabili(db, { group: o.group })).pagamenti[0].chiave;
+		await eseguiRimborso(db, { group: o.group, invoiceId: o.fattura, chiave, importo: 10, operator: 'Admin' });
+		const per = await rimborsiPerOrdine(db, [o.group]);
+		expect(per[o.group]).toMatchObject({ importo: 10, pagato: 35.84, note: [] });
+		expect(rimborsatoDelTutto(per[o.group], 35.84)).toBe(false);
+		expect(await cambiaStato(db as never, null, o.group, 'in_spedizione')).toMatchObject({ ok: true });
+		expect(await stato(o.group)).toBe('in_spedizione');
+
+		vi.unstubAllGlobals();
+		fornitori({ rimborsatoCents: 1000 });
+		expect((await eseguiRimborso(db, { group: o.group, invoiceId: o.fattura, chiave, importo: 25.84, operator: 'Admin' })).ok).toBe(true);
+		expect(await ordineRimborsato(db, o.group, 35.84)).toBe(true);
+		expect(await cambiaStato(db as never, null, o.group, 'spedito')).toMatchObject({ ok: false });
+		expect(await stato(o.group)).toBe('in_spedizione');
+	});
+	it('un rimborso non riuscito non blocca niente', async () => {
+		const o = await ordine();
+		fornitori({ stripeErrore: 'card declined' });
+		const chiave = (await pagamentiRimborsabili(db, { group: o.group })).pagamenti[0].chiave;
+		expect((await eseguiRimborso(db, { group: o.group, chiave, importo: 35.84, operator: 'Admin' })).ok).toBe(false);
+		expect(await ordineRimborsato(db, o.group, 35.84)).toBe(false);
+	});
+	it('senza incassi registrati sull’ordine vale il totale dell’ordine', () => {
+		expect(rimborsatoDelTutto({ importo: 35.84, pagato: 0, note: [] }, 35.84)).toBe(true);
+		expect(rimborsatoDelTutto({ importo: 35.83, pagato: 0, note: [] }, 35.84)).toBe(false);
+		expect(rimborsatoDelTutto({ importo: 0, pagato: 0, note: [] }, 0)).toBe(false);
+		expect(rimborsatoDelTutto(undefined, 35.84)).toBe(false);
 	});
 });

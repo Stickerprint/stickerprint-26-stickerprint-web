@@ -14,8 +14,6 @@
 	import { pickVersaworks, savedVersaworks, grantVersaworks, stampanti, mappaSalvata, salvaMappa, inviaAStampante, RUOLO_LABEL, type VwDir, type Ruolo as VwRuolo } from '$lib/studio/versaworks';
 	import { SPOTS, WHITE } from '$lib/studio/spots';
 	import { parsePath, perimetroPath, puntiPer10cm, PUNTI_FITTI } from '$lib/studio/path';
-	import { VERNICE_MM, VERNICE_MIN } from '$lib/studio/vernice';
-	import type { Artwork } from '$lib/studio/pdf';
 
 	let { data } = $props();
 	const P = $derived(data.product);
@@ -42,19 +40,16 @@
 	let materiale = $state('');
 	/* base di bianco sotto la grafica (materiali speciali): la sceglie il cliente sul sito, arriva con l'ordine */
 	let baseBianco = $state(false);
+	/* VERNICIATURA UV (Mattia, 30/11/2026): opzione nostra, a discrezione, con o senza base di bianco. Nel PDF
+	   aggiunge la maschera RDG_GLOSS = sagoma di taglio allargata di 1 mm per lato (vernice.ts). Non sul rilievo,
+	   che ha gia' il suo RDG_GLOSS sulle zone in rilievo. */
+	let verniceUv = $state(false);
+	const conVerniceUv = $derived(verniceUv && !P.rilievo);
 	const conBase = $derived(offreBaseBianco(materiale, P.engineSlug));
 	/* come sul sito: con la base di bianco (non sui resinati) niente lamina opaca, la lucida e' "Vernice lucida" */
 	const vernice = $derived(conBase && baseBianco && P.engineSlug !== 'adesivi_resinati');
 	const FIN_VIS = $derived(vernice ? FINISHES.filter((f) => f.id !== 'opaca') : FINISHES);
 	let finitura = $state('');
-	/* verniciatura UV lucida (Mattia, 30/11/2026): RDG_GLOSS su tutto il pezzo, oltre il taglio di
-	   `verniceMm` per lato (vernice.ts). Solo nello Studio, anche sul file pronto del cliente e sui fogli.
-	   Non sul rilievo (ha gia' il suo RDG_GLOSS), sui resinati (sopra c'e' la resina) e sulle vetrofanie
-	   (stampate al contrario: la faccia stampata va contro il vetro) */
-	let verniceUV = $state(false);
-	let verniceMm = $state<number | ''>(VERNICE_MM);
-	const offreVernice = $derived(!P.rilievo && !P.vetro && P.id !== 'adesivi-resinati');
-	const conVernice = $derived(offreVernice && verniceUV);
 	/* misura: STESSE regole del configuratore del sito (partenza dal minimo della sagoma, proposte,
 	   minimi e massimi del listino, mezzo millimetro), cosi' lo stesso file da' lo stesso pezzo */
 	// svelte-ignore state_referenced_locally
@@ -675,18 +670,19 @@
 		engine?.post('biancoStudio', { rientro: VETRO_RIENTRO });
 	});
 
-	/** la grafica di stampa e, con «Inserisci verniciatura UV», il livello RDG_GLOSS attorno al taglio */
-	async function artwork(): Promise<Artwork> {
-		const art: Artwork = await artworkBase();
-		if (!conVernice) return art;
-		const { verniceUV: allarga } = await import('$lib/studio/vernice');
-		const v = allarga(art.pathD, Number(verniceMm) || VERNICE_MM);
-		if (!v) throw new Error('Non riesco a costruire la vernice UV dal tracciato di taglio.');
-		traceInfo += ` · vernice UV RDG_GLOSS: ${String(v.mm).replace('.', ',')} mm oltre il taglio, ${v.nodi} punti`;
-		return { ...art, verniceD: v.d, verniceMm: v.mm };
+	/* la grafica di stampa, piu' la verniciatura UV se e' accesa: copre tutta la sagoma di taglio (anche quella
+	   specchiata delle vetrofanie, e ogni adesivo di un foglio) e ne esce di 1 mm per lato */
+	async function artwork() {
+		const art: Awaited<ReturnType<typeof artworkBase>> & { glossD?: string } = await artworkBase();
+		if (!conVerniceUv) return art;
+		const { verniceUV, VERNICE_UV_MM } = await import('$lib/studio/vernice');
+		const v = verniceUV(art.pathD);
+		if (!v.d) throw new Error('Non riesco a ricavare la verniciatura UV dal tracciato di taglio.');
+		traceInfo += ` · verniciatura UV RDG_GLOSS: sagoma di taglio + ${String(VERNICE_UV_MM).replace('.', ',')} mm per lato, ${v.nodes} punti`;
+		return { ...art, glossD: v.d };
 	}
 
-	async function artworkBase(): Promise<Artwork> {
+	async function artworkBase() {
 		if (MULTI) return artworkFoglio();
 		if (fonte === 'pronto') {
 			/* file pronto: grafica vettoriale del cliente 1:1, il suo tracciato diventa la tinta di taglio */
@@ -740,7 +736,7 @@
 		const art = await artwork();
 		const pagina = singleStrip(art);
 		/* foglio di adesivi: attorno al foglio ci va il passante */
-		if (MULTI) pagina.sheets = [{ x: pagina.pieces[0].x, y: pagina.pieces[0].y, w: art.cutW, h: art.cutH, rot: false, pathD: sheetPathD || undefined }];
+		if (MULTI) pagina.sheets = [{ x: art.bleed, y: art.bleed, w: art.cutW, h: art.cutH, rot: false, pathD: sheetPathD || undefined }];
 		const bytes = await buildPdf({ title: `${jobName} — stampa e taglio`, arts: [art], pages: [pagina], pieceCut: P.pieceCut, sheetCut: MULTI ? P.sheetCut : undefined });
 		/* il PDF del pezzo singolo: con l'ordine si chiama come lui, con la parola che lo distingue
 		   dall'impaginato che va in macchina */
@@ -1013,7 +1009,7 @@
 	let vwMappa = $state<Partial<Record<VwRuolo, string>>>({});
 	let vwErr = $state('');
 	let vwInviato = $state('');
-	const vwRuolo = $derived<VwRuolo>(P.id === 'adesivi-resinati' ? 'resinati' : P.rilievo || conVernice ? 'uv' : showFinish && finitura && finitura !== 'nessuna' ? 'laminati' : 'uv');
+	const vwRuolo = $derived<VwRuolo>(P.rilievo || conVerniceUv ? 'uv' : P.id === 'adesivi-resinati' ? 'resinati' : showFinish && finitura && finitura !== 'nessuna' ? 'laminati' : 'uv');
 	const vwStampante = $derived(vwMappa[vwRuolo] ?? '');
 
 	onMount(async () => {
@@ -1148,21 +1144,6 @@
 
 <svelte:head><title>{P.name} · Stickerprint Studio</title></svelte:head>
 
-{#snippet bloccoVernice()}
-	{#if offreVernice}
-		<div class="st-block">
-			<p class="st-label">Vernice UV</p>
-			<div class="st-chips">
-				<button type="button" class="st-chip" class:is-on={verniceUV} onclick={() => (verniceUV = !verniceUV)}>{verniceUV ? '✓ ' : ''}Inserisci verniciatura UV</button>
-			</div>
-			{#if verniceUV}
-				<label class="st-field" style="margin-top:8px"><span>Quanto esce oltre il taglio, per lato (mm)</span><input class="input" type="number" min={VERNICE_MIN} max="10" step="0.1" bind:value={verniceMm} /></label>
-				<p class="st-note">Livello <b>RDG_GLOSS</b> pieno: la sagoma di taglio allargata di {String(Math.max(VERNICE_MIN, Number(verniceMm) || VERNICE_MM)).replace('.', ',')} mm per lato (mai meno di {VERNICE_MIN} mm), sopra la grafica in sovrastampa{#if conBase && baseBianco}, insieme alla base di bianco{/if}. La striscia va sulla stampante <b>UV</b>, senza laminazione.{#if showFinish && finitura && finitura !== 'nessuna'} <b style="color:#b3261e">Hai anche una lamina scelta: con la vernice UV non si lamina.</b>{/if}</p>
-			{/if}
-		</div>
-	{/if}
-{/snippet}
-
 <svelte:window ondragover={(e) => { e.preventDefault(); dragging = true; }} ondragleave={(e) => { if (!e.relatedTarget) dragging = false; }} ondrop={onDrop} />
 
 <input bind:this={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" hidden onchange={(e) => pick((e.currentTarget as HTMLInputElement).files?.[0])} />
@@ -1280,7 +1261,6 @@
 							</p>
 						</div>
 					{/if}
-					{@render bloccoVernice()}
 					<div class="st-actions">
 						<button type="button" class="btn btn--pink st-act" disabled={!!busy} onclick={scaricaStampaTaglio}>{busy === 'print' ? 'Preparo il file…' : 'Scarica file di stampa e taglio'}<small>PDF vettoriale: grafica + tracciato {P.pieceCut}</small></button>
 						<button type="button" class="btn btn--green st-act" disabled={!!busy} onclick={() => (stripOpen = !stripOpen)} aria-expanded={stripOpen}>Genera file di stampa<small>{P.mode === 'fogli' ? 'fogli impaginati sulla striscia' : 'striscia piena di sagome'}, crocini e codice a barre Graphtec</small></button>
@@ -1355,7 +1335,6 @@
 					{#if sogg.length === 1 && !soggErr}<p class="st-warn">Ho trovato un solo adesivo: se nel foglio ce ne sono di più, abbassa l’unione delle parti (per esempio {(unioneUsata / 2).toFixed(1)} mm) e premi Rileggi.</p>{/if}
 				</div>
 				{/if}
-				{@render bloccoVernice()}
 				<div class="st-actions">
 					<button type="button" class="btn btn--pink st-act" disabled={!sogg.length || !!busy} onclick={scaricaStampaTaglio}>{busy === 'print' ? 'Preparo il file…' : 'Scarica file di stampa e taglio'}<small>PDF del foglio: grafica + {P.pieceCut} su ogni adesivo + {P.sheetCut} sul foglio</small></button>
 					<button type="button" class="btn btn--green st-act" disabled={!sogg.length || !!busy} onclick={() => (stripOpen = !stripOpen)} aria-expanded={stripOpen}>Genera file di stampa<small>fogli interi sulla striscia, crocini e codice a barre Graphtec</small></button>
@@ -1459,7 +1438,15 @@
 						</div>
 					</div>
 				{/if}
-				{@render bloccoVernice()}
+				{#if !P.rilievo}
+					<div class="st-block">
+						<p class="st-label">Verniciatura UV</p>
+						<div class="st-chips">
+							<button type="button" class="st-chip" class:is-on={verniceUv} onclick={() => (verniceUv = !verniceUv)}>{verniceUv ? '✓ ' : ''}Inserisci verniciatura UV</button>
+						</div>
+						{#if verniceUv}<p class="st-note">Nel PDF c’è il livello <b>RDG_GLOSS</b> vettoriale (vernice lucida UV): copre tutta la sagoma di taglio e ne esce di 1 mm per lato. Il lavoro va sulla stampante UV.</p>{/if}
+					</div>
+				{/if}
 				<p class="st-note">Bordo piccolo / medio / grande, angoli e zoom si regolano sotto l’anteprima, come sul sito.</p>
 
 				<div class="st-actions">
