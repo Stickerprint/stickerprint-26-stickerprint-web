@@ -65,6 +65,9 @@ export interface Artwork {
 	pathD: string;
 	/** adesivi in rilievo: le zone in rilievo, in tracciato, tinta RDG_GLOSS (mm, come pathD) */
 	glossD?: string;
+	/** verniciatura UV: quanto il livello RDG_GLOSS esce oltre il taglio (mm). Serve al file singolo per
+	    allargare la pagina, altrimenti la vernice resterebbe tagliata al bordo dell'abbondanza */
+	verniceMm?: number;
 	/** vetrofanie: la base di bianco sotto la grafica, in tracciato, tinta RDG_WHITE (mm, come pathD) */
 	whiteD?: string;
 	/** tinta di taglio di QUESTO soggetto: serve quando sulla striscia ce n'e' piu' d'uno
@@ -300,5 +303,7 @@ export async function buildPdf(job: PdfJob): Promise<Uint8Array> {
 
 /** file singolo: un pezzo, pagina grande quanto il taglio piu' l'abbondanza */
 export function singleStrip(art: Artwork): Strip {
-	return { w: art.cutW + 2 * art.bleed, h: art.cutH + 2 * art.bleed, pieces: [{ x: art.bleed, y: art.bleed, rot: false }] };
+	/* con la verniciatura UV la pagina si allarga quanto la vernice, piu' mezzo millimetro */
+	const m = art.verniceMm ? Math.max(art.bleed, art.verniceMm + 0.5) : art.bleed;
+	return { w: art.cutW + 2 * m, h: art.cutH + 2 * m, pieces: [{ x: m, y: m, rot: false }] };
 }
