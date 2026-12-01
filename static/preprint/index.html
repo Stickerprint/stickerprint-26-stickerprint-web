@@ -3978,6 +3978,7 @@ function buildArtHi(){
     const BANDA2=12*12;
     const dist=(q,C)=>{const r=dd[q]-C[0],g=dd[q+1]-C[1],b=dd[q+2]-C[2];return Math.sqrt(r*r+g*g+b*b);};
     if(opaco){
+      const orig=dd.slice();
       const fuori=new Uint8Array(W*H); for(let i=0,q=3;i<W*H;i++,q+=4)fuori[i]=uu[q]===0?1:0;
       const gIn=edt2d(fuori,W,H);
       const cand=[]; for(let i=0;i<W*H;i++)if(!fuori[i]&&gIn[i]<=BANDA2)cand.push(i);
@@ -4008,6 +4009,40 @@ function buildArtHi(){
         const scarto=dist(q,B); const a=(scarto>=26)?Math.min(1,scarto/dF):0;
         if(scarto>=dFvero)continue;   /* disegno vero, non una miscela con il vecchio sfondo: resta com'e' */
         dd[q]=F[0];dd[q+1]=F[1];dd[q+2]=F[2];dd[q+3]=Math.round(255*(a>=0.05?a:0));}
+      /* FILO NERO APPENA DENTRO IL TAGLIO (Mattia, 1/12/2026, file SIS su cromo: "quel sottile profilo nero appena
+         dentro la linea del taglio non ci deve essere minimamente"). Sticker fotografato su un fondo scuro: il fondo
+         del disegno e' il suo bordo bianco (B), fuori c'e' il grigio scuro della foto. I pixel del filo esterno che
+         stanno A META' fra B e il colore di fuori li' accanto (la sfumatura fra i due) non sono disegno: prendono il
+         colore di B, come il bordo bianco che hanno dietro. Solo nei primi 6 px dal fuori, solo se fra B e il fuori
+         c'e' contrasto vero, solo col bordo bianco e tutto senza tinta, solo pixel che stanno sulla retta fra i due colori (o appena oltre, verso lo scuro dell'ombra): un contorno nero o colorato del
+         disegno ne e' lontano e resta com'e'. */
+      {const R2=6*6,O=new Float32Array(W*H*3),haO=new Uint8Array(W*H),q0=[];
+       for(const i of cand){if(gIn[i]>R2)continue;const x=i%W;
+         for(const j of [i-1,i+1,i-W,i+W]){if(j<0||j>=W*H||!fuori[j])continue;if(Math.abs((j%W)-x)>1)continue;
+           O[i*3]=orig[j*4];O[i*3+1]=orig[j*4+1];O[i*3+2]=orig[j*4+2];haO[i]=1;q0.push(i);break;}}
+       for(let t=0;t<q0.length;t++){const i=q0[t],x=i%W;
+         for(const j of [i-1,i+1,i-W,i+W]){if(j<0||j>=W*H||haO[j]||fuori[j]||gIn[j]>R2)continue;if(Math.abs((j%W)-x)>1)continue;
+           O[j*3]=O[i*3];O[j*3+1]=O[i*3+1];O[j*3+2]=O[i*3+2];haO[j]=1;q0.push(j);}}
+       let filo=0;
+       /* tutti e tre senza tinta: il bordo bianco (B), il fondo della foto e il pixel di passaggio. Una foto, un
+          disegno colorato o un fondo di colore non c'entrano: li' non si tocca niente */
+       const neutro=(r,g,b)=>Math.max(r,g,b)-Math.min(r,g,b)<=24;
+       let bChiaro=neutro(B[0],B[1],B[2])&&(B[0]+B[1]+B[2])/3>=200;
+       /* e solo se il disegno e' davvero circondato dal bordo bianco (uno sticker): quasi tutto il filo esterno ha il
+          bianco B entro 4 px. Su una foto (il culturista in bianco e nero dell'archivio) il filo e' il soggetto stesso */
+       let dB=null;
+       if(bChiaro){const nb=new Uint8Array(W*H);for(const i of cand){const q=i*4;const r=orig[q]-B[0],g=orig[q+1]-B[1],b=orig[q+2]-B[2];if(r*r+g*g+b*b<=20*20)nb[i]=1;}
+         dB=edt2d(nb,W,H);let filoTot=0,filoB=0;for(const i of cand){if(gIn[i]>4)continue;filoTot++;if(dB[i]<=16)filoB++;}
+         if(!filoTot||filoB<filoTot*0.85)bChiaro=false;}
+       if(bChiaro)
+       for(const i of cand){if(gIn[i]>R2||!haO[i]||dB[i]>16)continue;const q=i*4;
+         if(!neutro(O[i*3],O[i*3+1],O[i*3+2])||!neutro(orig[q],orig[q+1],orig[q+2]))continue;
+         const ox=O[i*3]-B[0],oy=O[i*3+1]-B[1],oz=O[i*3+2]-B[2],L2=ox*ox+oy*oy+oz*oz;if(L2<60*60)continue;
+         const px=orig[q]-B[0],py=orig[q+1]-B[1],pz=orig[q+2]-B[2];
+         const t=Math.max(0,Math.min(1.6,(px*ox+py*oy+pz*oz)/L2));   /* oltre 1: l'ombra, piu' scura del fondo accanto */
+         const ex=px-t*ox,ey=py-t*oy,ez=pz-t*oz;if(ex*ex+ey*ey+ez*ez>22*22)continue;
+         dd[q]=B[0];dd[q+1]=B[1];dd[q+2]=B[2];filo++;}
+       S.filoBordo=filo;}
       /* il resto: dentro com'e'; sul filo della maschera vale la copertura della maschera */
       for(let i=0,q=0;i<W*H;i++,q+=4){ if(peel[i])continue; const au=uu[q+3];
         if(au===0){dd[q+3]=0;continue;} if(au>=250)continue;
