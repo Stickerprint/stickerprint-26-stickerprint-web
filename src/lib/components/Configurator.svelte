@@ -572,7 +572,7 @@
 	<div class="pv__buy" class:is-off={barraOff} role="region" aria-label={t('configuratore.riepilogo.barraPrezzo')}>
 		<div class="pv__buyin">
 			<div class="buy__sum"><b>{numero(qty)} × {productName.replace(/^(i tuoi|le tue) /, '')}</b><span>{riga}</span></div>
-			<div class="buy__ship"><b>🚀 {shipDate}</b>{gratis ? t('configuratore.nuovo.gratisInclusa') : t('configuratore.nuovo.gratisDa', { soglia: formatAmount(locale.freeShipping, locale, 0) })}</div>
+			<div class="buy__ship"><b>🚀 {t('configuratore.nuovo.pronto', { data: shipDate })}</b>{gratis ? t('configuratore.nuovo.gratisInclusa') : t('configuratore.nuovo.gratisDa', { soglia: formatAmount(locale.freeShipping, locale, 0) })}</div>
 			<div class="buy__price"><b>{eurT(tot(q))}</b><span>{promoOk ? t('configuratore.offerta.prezzo') : ''}{t('configuratore.qty.perPezzo', { prezzo: unitP(q.perPiece) })} · {vatIncluded ? t('configuratore.riepilogo.ivaInclusa') : t('configuratore.riepilogo.ivaEsclusa')}</span></div>
 			<button type="button" class="cta" onclick={file ? addCart : goFile} title={file ? '' : t('configuratore.riepilogo.caricaTitolo')}>
 				{#if file}<span class="cta__d">{t('configuratore.riepilogo.aggiungi')}</span><span class="cta__m">{t('configuratore.riepilogo.alCarrello')}</span>{:else}{t('configuratore.riepilogo.caricaFile')}{/if}

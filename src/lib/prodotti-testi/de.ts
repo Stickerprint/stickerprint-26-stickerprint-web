@@ -10,7 +10,7 @@ export const testiDe: TestiLingua = {
 			seoCategory: 'Individuelle Aufkleber',
 			sub: 'Richtig gut gemacht. Punkt.',
 			desc: 'Premium-Materialien. Druck in Top-Qualität. Präziser Schnitt. Du lädst die Datei hoch, um den Rest kümmern wir uns.',
-			checks: ['Automatische Vorschau sofort', 'Voraussichtliche Lieferung {ship} · kostenloser Versand ab {soglia}', 'Wir drucken nur, wenn es gut wird', 'Keine Überraschungen beim Ergebnis'],
+			checks: ['Automatische Vorschau sofort', 'Versandbereit am {ship} · kostenloser Versand ab {soglia}', 'Wir drucken nur, wenn es gut wird', 'Keine Überraschungen beim Ergebnis'],
 			cosa: 'Aufkleber, auf Maß geschnitten und gedruckt, um lange zu halten. Satte Farben, saubere Details, Materialien, die Gebrauch, Zeit und Versand aushalten. Du klebst sie, verschickst sie, bringst sie in Umlauf. Und sie machen ihren Job. Lange.',
 			faq: [
 				{ q: 'Was bedeutet Konturschnitt?', a: 'Beim Konturschnitt folgt der Schnitt exakt dem Umriss deines Designs, ohne weißen rechteckigen Rand. Der Aufkleber wird auf Maß mit einer Präzisionsmaschine geschnitten, die der Form deiner Grafikdatei folgt – für ein sauberes, professionelles Ergebnis.' },
@@ -45,7 +45,7 @@ export const testiDe: TestiLingua = {
 			seoCategory: 'Doming-Aufkleber',
 			sub: 'Echtes Volumen. Premium-Effekt garantiert.',
 			desc: 'Gewölbte, glänzende, dreidimensionale Oberfläche. Wenn dein Design nicht nur gesehen werden soll. Sondern auffallen.',
-			checks: ['Ultraglänzendes Premium-Harz', 'Automatische Vorschau sofort', 'Voraussichtliche Lieferung {ship} · kostenloser Versand ab {soglia}', 'Wir drucken nur, wenn es gut wird', 'Keine Überraschungen beim Ergebnis'],
+			checks: ['Ultraglänzendes Premium-Harz', 'Automatische Vorschau sofort', 'Versandbereit am {ship} · kostenloser Versand ab {soglia}', 'Wir drucken nur, wenn es gut wird', 'Keine Überraschungen beim Ergebnis'],
 			cosa: 'Doming-Aufkleber. Ein Premium-Effekt, den man sofort sieht. Gewölbte 3D-Oberfläche, tiefere Farben und ein Harz, das das Design schützt und zur Geltung bringt. Wenn der Aufkleber nicht nur kleben, sondern herausstechen soll.',
 			faq: [
 				{ q: 'Warum braucht es abgerundete Ecken?', a: 'Abgerundete Ecken sind nötig, damit sich das Harz perfekt verteilt. Bei spitzen Ecken verteilt sich das Harz oft ungleichmäßig und es können Fehler entstehen. Abgerundete Ecken sorgen für eine gleichmäßige Abdeckung und ein makelloses Ergebnis.' },
@@ -66,7 +66,7 @@ export const testiDe: TestiLingua = {
 			seoCategory: 'Relief-Aufkleber',
 			sub: 'Partielles Relief. Das Detail bekommt Tiefe.',
 			desc: 'Spotlack nur dort, wo er gebraucht wird. Manche Details treten hervor, andere bleiben flach. Das Ergebnis? Ein Aufkleber, den man sieht und fühlt.',
-			checks: ['Automatische Vorschau sofort', 'Voraussichtliche Lieferung {ship} · kostenloser Versand ab {soglia}', 'Wir drucken nur, wenn es gut wird', 'Keine Überraschungen beim Ergebnis', 'Relief-Effekt präzise aufgetragen'],
+			checks: ['Automatische Vorschau sofort', 'Versandbereit am {ship} · kostenloser Versand ab {soglia}', 'Wir drucken nur, wenn es gut wird', 'Keine Überraschungen beim Ergebnis', 'Relief-Effekt präzise aufgetragen'],
 			cosa: 'Relief-Aufkleber. Details, die hervortreten. Unglaubliche Ergebnisse. Der Relief-Effekt wird nur auf bestimmte Teile der Grafik aufgetragen. Manche Elemente bleiben flach, andere bekommen Tiefe. Das Ergebnis ist ein Aufkleber, den man nicht nur sieht, sondern auch fühlt.',
 			faq: [
 				{ q: 'Haben Relief-Aufkleber eine Schutzlaminierung?', a: 'Ja, Relief-Aufkleber werden mit einer transparenten Laminierung geschützt, die sowohl den Druck als auch den Relief-Effekt bewahrt. Die Laminierung schützt vor Kratzern, UV-Strahlen und Witterung und hält den 3D-Effekt lange intakt.' },
@@ -108,7 +108,7 @@ export const testiDe: TestiLingua = {
 			seoCategory: 'Stickerbögen',
 			sub: 'Der smarteste Weg zu Sets, Kits und Sammlungen.',
 			desc: 'Bring mehrere Sticker, auch ganz unterschiedliche, auf einem einzigen Bogen unter. Du ordnest sie an oder wir machen es für dich. Ideal für Merch, Events, Verpackungen und fertige Sets.',
-			checks: ['Automatische Vorschau sofort', 'Voraussichtliche Lieferung {ship} · kostenloser Versand ab {soglia}', 'Anstanzung auf jedem Sticker (leicht abzuziehen)', 'Verschiedene Formen auf demselben Bogen', 'Wir drucken nur, wenn es gut wird'],
+			checks: ['Automatische Vorschau sofort', 'Versandbereit am {ship} · kostenloser Versand ab {soglia}', 'Anstanzung auf jedem Sticker (leicht abzuziehen)', 'Verschiedene Formen auf demselben Bogen', 'Wir drucken nur, wenn es gut wird'],
 			cosa: 'Individuelle Stickerbögen mit mehreren Motiven im selben Layout. Jeder Sticker ist einzeln geschnitten, bleibt aber auf dem Bogen. Perfekt, wenn du Vielfalt, Ordnung und ein professionelles Ergebnis willst.',
 			faq: [
 				{ q: 'Wie viele verschiedene Sticker passen auf einen Bogen?', a: 'So viele du willst, auch mit ganz unterschiedlichen Motiven. Wir ordnen sie im optimalen Layout an, oder du sagst uns, welche Anordnung du bevorzugst.' },

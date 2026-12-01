@@ -10,7 +10,7 @@ export const testiEn: TestiLingua = {
 			seoCategory: 'Custom stickers',
 			sub: 'Done right. Period.',
 			desc: 'Premium materials. High-quality printing. Precise cutting. You upload the file, we handle the rest.',
-			checks: ['Get an instant preview', 'Estimated ship date: {ship} · free shipping from {soglia}', 'We only print if it looks right', 'No surprises on the result'],
+			checks: ['Get an instant preview', 'Ready to ship on {ship} · free shipping from {soglia}', 'We only print if it looks right', 'No surprises on the result'],
 			cosa: 'Stickers cut to size and printed to last. Solid colors, clean details, materials that stand up to use, time and shipping. Stick them, ship them, pass them around. They do their job. For a long time.',
 			faq: [
 				{ q: 'What does die-cut mean?', a: 'Die-cut means the cut follows the exact outline of your design, with no rectangular white border. The sticker is cut to shape by a precision machine that traces your artwork, for a clean, professional result.' },
@@ -45,7 +45,7 @@ export const testiEn: TestiLingua = {
 			seoCategory: 'Domed stickers',
 			sub: 'Real depth. Premium look, guaranteed.',
 			desc: 'Raised, glossy, three-dimensional finish. For when your design shouldn’t just be seen. It should get noticed.',
-			checks: ['Ultra-glossy premium resin', 'Get an instant preview', 'Estimated ship date: {ship} · free shipping from {soglia}', 'We only print if it looks right', 'No surprises on the result'],
+			checks: ['Ultra-glossy premium resin', 'Get an instant preview', 'Ready to ship on {ship} · free shipping from {soglia}', 'We only print if it looks right', 'No surprises on the result'],
 			cosa: 'Domed stickers. A premium look you notice right away. Raised 3D finish, deeper colors and a resin that protects and enhances the design. For when a sticker shouldn’t just stick, but stand out.',
 			faq: [
 				{ q: 'Why do the corners need to be rounded?', a: 'Rounded corners are needed so the resin flows evenly. With sharp corners the resin tends not to spread uniformly and can leave flaws. Rounded corners ensure even coverage and a flawless result.' },
@@ -66,7 +66,7 @@ export const testiEn: TestiLingua = {
 			seoCategory: 'Embossed stickers',
 			sub: 'Selective embossed print. Details with real depth.',
 			desc: 'Spot varnish applied only where it matters. Some details rise up, others stay flat. The result? A sticker you can see and feel.',
-			checks: ['Get an instant preview', 'Estimated ship date: {ship} · free shipping from {soglia}', 'We only print if it looks right', 'No surprises on the result', 'Embossed effect applied with precision'],
+			checks: ['Get an instant preview', 'Ready to ship on {ship} · free shipping from {soglia}', 'We only print if it looks right', 'No surprises on the result', 'Embossed effect applied with precision'],
 			cosa: 'Embossed stickers. Details that pop. Incredible results. The embossed effect goes only on specific parts of the artwork. Some elements stay flat, others gain depth. The result is a sticker you don’t just see, but feel.',
 			faq: [
 				{ q: 'Do embossed stickers have a protective laminate?', a: 'Yes, embossed stickers are protected with a clear laminate that preserves both the print and the embossed effect. The laminate guards against scratches, UV rays and the elements, keeping the 3D effect intact over time.' },
@@ -108,7 +108,7 @@ export const testiEn: TestiLingua = {
 			seoCategory: 'Sticker sheets',
 			sub: 'The smartest way to build packs, sets and collections.',
 			desc: 'Put several stickers, even different ones, on a single sheet. You lay them out or we do it for you. Ideal for merch, events, packaging and ready-to-go packs.',
-			checks: ['Get an instant preview', 'Estimated ship date: {ship} · free shipping from {soglia}', 'Kiss-cut on every sticker (easy to peel)', 'Different shapes on the same sheet', 'We only print if it looks right'],
+			checks: ['Get an instant preview', 'Ready to ship on {ship} · free shipping from {soglia}', 'Kiss-cut on every sticker (easy to peel)', 'Different shapes on the same sheet', 'We only print if it looks right'],
 			cosa: 'Custom sticker sheets with several designs in one layout. Each sticker is cut individually but stays on the sheet. Perfect when you want variety, order and a professional result.',
 			faq: [
 				{ q: 'How many different stickers can I put on one sheet?', a: 'As many as you want, even with completely different designs. We arrange them in the best layout, or you can tell us the arrangement you prefer.' },

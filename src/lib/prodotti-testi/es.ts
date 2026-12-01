@@ -10,7 +10,7 @@ export const testiEs: TestiLingua = {
 			seoCategory: 'Pegatinas personalizadas',
 			sub: 'Bien hechas. Y punto.',
 			desc: 'Materiales premium. Impresión de alta calidad. Corte preciso. Tú subes el archivo, del resto nos encargamos nosotros.',
-			checks: ['Prueba automática al instante', 'Envío estimado {ship} · gratis a partir de {soglia}', 'Solo imprimimos si queda bien', 'Sin sorpresas en el resultado'],
+			checks: ['Prueba automática al instante', 'Listo para enviar el {ship} · envío gratis a partir de {soglia}', 'Solo imprimimos si queda bien', 'Sin sorpresas en el resultado'],
 			cosa: 'Pegatinas cortadas a medida e impresas para durar. Colores intensos, detalles limpios, materiales que aguantan el uso, el tiempo y los envíos. Las pegas, las envías, las haces circular. Y cumplen con su trabajo. Durante mucho tiempo.',
 			faq: [
 				{ q: '¿Qué significa corte troquelado?', a: 'El corte troquelado sigue exactamente el contorno de tu diseño, sin el borde blanco rectangular. La pegatina se corta a medida con una máquina de precisión que sigue la forma de tu archivo, para un resultado limpio y profesional.' },
@@ -45,7 +45,7 @@ export const testiEs: TestiLingua = {
 			seoCategory: 'Pegatinas resinadas',
 			sub: 'Volumen de verdad. Efecto premium garantizado.',
 			desc: 'Acabado abombado, brillante y tridimensional. Para cuando el diseño no solo tiene que verse. Tiene que llamar la atención.',
-			checks: ['Resina premium ultrabrillante', 'Prueba automática al instante', 'Envío estimado {ship} · gratis a partir de {soglia}', 'Solo imprimimos si queda bien', 'Sin sorpresas en el resultado'],
+			checks: ['Resina premium ultrabrillante', 'Prueba automática al instante', 'Listo para enviar el {ship} · envío gratis a partir de {soglia}', 'Solo imprimimos si queda bien', 'Sin sorpresas en el resultado'],
 			cosa: 'Pegatinas resinadas. Efecto premium que se nota desde el primer momento. Acabado abombado 3D, colores más profundos y una resina que protege y realza el diseño. Para cuando la pegatina no solo tiene que pegarse, sino destacar.',
 			faq: [
 				{ q: '¿Por qué hacen falta las esquinas redondeadas?', a: 'Las esquinas redondeadas son necesarias para que la resina se reparta perfectamente. Con esquinas vivas, la resina tiende a no distribuirse de forma uniforme y puede crear imperfecciones. Las esquinas redondeadas aseguran una cobertura homogénea y un resultado impecable.' },
@@ -66,7 +66,7 @@ export const testiEs: TestiLingua = {
 			seoCategory: 'Pegatinas en relieve',
 			sub: 'Relieve selectivo. El detalle gana cuerpo.',
 			desc: 'Barniz selectivo aplicado solo donde hace falta. Algunos detalles cobran relieve, otros se quedan planos. ¿El resultado? Una pegatina que se ve y se siente.',
-			checks: ['Prueba automática al instante', 'Envío estimado {ship} · gratis a partir de {soglia}', 'Solo imprimimos si queda bien', 'Sin sorpresas en el resultado', 'Efecto relieve aplicado con precisión'],
+			checks: ['Prueba automática al instante', 'Listo para enviar el {ship} · envío gratis a partir de {soglia}', 'Solo imprimimos si queda bien', 'Sin sorpresas en el resultado', 'Efecto relieve aplicado con precisión'],
 			cosa: 'Pegatinas en relieve. Detalles que sobresalen. Resultados increíbles. Efecto relieve aplicado solo en partes concretas del diseño. Algunos elementos se quedan planos, otros ganan profundidad. El resultado es una pegatina que no solo se ve, sino que se percibe al tacto.',
 			faq: [
 				{ q: '¿Las pegatinas en relieve llevan laminado protector?', a: 'Sí, las pegatinas en relieve se protegen con un laminado transparente que conserva tanto la impresión como el efecto relieve. El laminado garantiza resistencia a arañazos, rayos UV y agentes atmosféricos, manteniendo intacto el efecto tridimensional con el tiempo.' },
@@ -108,7 +108,7 @@ export const testiEs: TestiLingua = {
 			seoCategory: 'Hojas de pegatinas',
 			sub: 'La forma más inteligente de crear packs, sets y colecciones.',
 			desc: 'Pon varias pegatinas, incluso distintas entre sí, en una sola hoja. Las colocas tú o lo hacemos nosotros por ti. Ideales para merch, eventos, packaging y packs listos para usar.',
-			checks: ['Prueba automática al instante', 'Envío estimado {ship} · gratis a partir de {soglia}', 'Medio corte en cada pegatina (se despegan fácil)', 'Varias formas distintas en la misma hoja', 'Solo imprimimos si queda bien'],
+			checks: ['Prueba automática al instante', 'Listo para enviar el {ship} · envío gratis a partir de {soglia}', 'Medio corte en cada pegatina (se despegan fácil)', 'Varias formas distintas en la misma hoja', 'Solo imprimimos si queda bien'],
 			cosa: 'Hojas de pegatinas personalizadas con varios diseños en la misma composición. Cada pegatina está cortada por separado, pero se queda en la hoja. Perfectas cuando quieres variedad, orden y un resultado profesional.',
 			faq: [
 				{ q: '¿Cuántas pegatinas distintas puedo poner en una hoja?', a: 'Puedes poner tantas pegatinas distintas como quieras en la misma hoja, incluso con diseños diferentes entre sí. Nosotros las colocamos en la composición óptima, o puedes indicarnos tú la disposición que prefieras.' },

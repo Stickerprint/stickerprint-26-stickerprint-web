@@ -422,7 +422,7 @@
 <div class="xbuy" class:is-off={barraOff} role="region" aria-label={t('configuratore.riepilogo.barraPrezzo')}>
 	<div class="xbuy__in">
 		<div class="xbuy__sum"><b>{t('kit.builder.qty.riepilogo', { n: numero(qty), prezzo: t('kit.builder.adesivi.nDi', { n, max: KIT_MAX }) })}</b><span>{material ? opz(material.id, 'label', material.label) : ''}{#if finish?.laminate} · {opz(finish.id, 'label', finish.label)}{/if}</span></div>
-		<div class="xbuy__ship"><b>🚀 {shipDate}</b>{t('kit.builder.riepilogo.spedizioneGratis', { soglia })}</div>
+		<div class="xbuy__ship"><b>🚀 {t('configuratore.nuovo.pronto', { data: shipDate })}</b>{t('kit.builder.riepilogo.spedizioneGratis', { soglia })}</div>
 		<div class="xbuy__price"><b>{eurT(vatIncluded ? q.gross : q.net)}</b><span>{t('kit.builder.qty.perKit', { prezzo: unitP(vatIncluded ? q.perKitGross : q.perKitNet) })}{#if sceltaIva(locale)} · {vatIncluded ? t('kit.builder.riepilogo.ivaInclusa') : t('kit.builder.riepilogo.ivaEsclusa')}{/if}</span></div>
 		<button class="xcta" type="button" onclick={addKit} disabled={!ready || adding} title={ready ? '' : t('kit.builder.riepilogo.serve')}>{adding ? t('kit.builder.riepilogo.unAttimo') : ready ? t('kit.builder.riepilogo.aggiungi') : !cav.png ? t('kit.builder.riepilogo.caricaCavallotto') : !n ? t('kit.builder.riepilogo.caricaAdesivo') : t('kit.builder.riepilogo.unAttimo')}</button>
 	</div>

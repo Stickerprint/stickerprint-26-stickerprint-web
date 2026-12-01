@@ -10,7 +10,7 @@ export const testiFr: TestiLingua = {
 			seoCategory: 'Stickers personnalisés',
 			sub: 'Bien faits. Point.',
 			desc: 'Matériaux premium. Impression haute qualité. Découpe précise. Vous chargez le fichier, on s’occupe du reste.',
-			checks: ['Aperçu automatique immédiat', 'Livraison estimée {ship} · gratuite dès {soglia}', 'On n’imprime que si c’est réussi', 'Aucune surprise sur le résultat'],
+			checks: ['Aperçu automatique immédiat', 'Prêt à expédier le {ship} · livraison gratuite dès {soglia}', 'On n’imprime que si c’est réussi', 'Aucune surprise sur le résultat'],
 			cosa: 'Des stickers découpés sur mesure et imprimés pour durer. Couleurs pleines, détails nets, des matériaux qui résistent à l’usage, au temps et aux envois. Vous les collez, vous les expédiez, vous les faites circuler. Et ils font leur travail. Longtemps.',
 			faq: [
 				{ q: 'Que veut dire découpe à la forme ?', a: 'La découpe à la forme suit exactement le contour de votre design, sans bord blanc rectangulaire. Le sticker est découpé sur mesure par une machine de précision qui suit la forme de votre fichier, pour un résultat net et professionnel.' },
@@ -45,7 +45,7 @@ export const testiFr: TestiLingua = {
 			seoCategory: 'Stickers résinés',
 			sub: 'Du vrai relief. Effet premium garanti.',
 			desc: 'Finition bombée, brillante et en trois dimensions. Quand le design ne doit pas seulement se voir. Il doit se faire remarquer.',
-			checks: ['Résine premium ultra brillante', 'Aperçu automatique immédiat', 'Livraison estimée {ship} · gratuite dès {soglia}', 'On n’imprime que si c’est réussi', 'Aucune surprise sur le résultat'],
+			checks: ['Résine premium ultra brillante', 'Aperçu automatique immédiat', 'Prêt à expédier le {ship} · livraison gratuite dès {soglia}', 'On n’imprime que si c’est réussi', 'Aucune surprise sur le résultat'],
 			cosa: 'Stickers résinés. Un effet premium qui se voit au premier coup d’œil. Finition bombée 3D, couleurs plus profondes et une résine qui protège et met en valeur le design. Quand le sticker ne doit pas seulement coller, mais se démarquer.',
 			faq: [
 				{ q: 'Pourquoi faut-il des angles arrondis ?', a: 'Les angles arrondis sont nécessaires pour que la résine se répartisse parfaitement. Avec des angles vifs, la résine a tendance à ne pas se distribuer uniformément et peut créer des défauts. Les angles arrondis assurent une couverture homogène et un résultat impeccable.' },
@@ -66,7 +66,7 @@ export const testiFr: TestiLingua = {
 			seoCategory: 'Stickers en relief',
 			sub: 'Relief sélectif. Le détail prend de l’épaisseur.',
 			desc: 'Vernis sélectif appliqué uniquement là où il faut. Certains détails prennent du relief, d’autres restent plats. Le résultat ? Un sticker qui se regarde et qui se touche.',
-			checks: ['Aperçu automatique immédiat', 'Livraison estimée {ship} · gratuite dès {soglia}', 'On n’imprime que si c’est réussi', 'Aucune surprise sur le résultat', 'Effet relief appliqué avec précision'],
+			checks: ['Aperçu automatique immédiat', 'Prêt à expédier le {ship} · livraison gratuite dès {soglia}', 'On n’imprime que si c’est réussi', 'Aucune surprise sur le résultat', 'Effet relief appliqué avec précision'],
 			cosa: 'Stickers en relief. Des détails qui ressortent. Des résultats incroyables. L’effet relief est appliqué uniquement sur certaines parties du visuel. Certains éléments restent plats, d’autres gagnent en profondeur. Le résultat est un sticker qui ne se voit pas seulement, il se sent au toucher.',
 			faq: [
 				{ q: 'Les stickers en relief ont-ils une lamination de protection ?', a: 'Oui, les stickers en relief sont protégés par une lamination transparente qui préserve à la fois l’impression et l’effet relief. La lamination garantit la résistance aux rayures, aux UV et aux intempéries, en gardant l’effet 3D intact dans le temps.' },
@@ -108,7 +108,7 @@ export const testiFr: TestiLingua = {
 			seoCategory: 'Planches de stickers',
 			sub: 'Le moyen le plus malin de créer des kits, des sets et des collections.',
 			desc: 'Rassemblez plusieurs stickers, même différents les uns des autres, sur une seule planche. Vous les disposez vous-même ou nous le faisons pour vous. Idéales pour le merch, les événements, le packaging et les kits prêts à l’emploi.',
-			checks: ['Aperçu automatique immédiat', 'Livraison estimée {ship} · gratuite dès {soglia}', 'Prédécoupe sur chaque sticker (ils se détachent facilement)', 'Plusieurs formes différentes sur la même planche', 'On n’imprime que si c’est réussi'],
+			checks: ['Aperçu automatique immédiat', 'Prêt à expédier le {ship} · livraison gratuite dès {soglia}', 'Prédécoupe sur chaque sticker (ils se détachent facilement)', 'Plusieurs formes différentes sur la même planche', 'On n’imprime que si c’est réussi'],
 			cosa: 'Des planches de stickers personnalisées avec plusieurs visuels dans la même mise en page. Chaque sticker est découpé individuellement, mais reste sur la planche. Parfaites quand vous voulez de la variété, de l’ordre et un résultat professionnel.',
 			faq: [
 				{ q: 'Combien de stickers différents puis-je mettre sur une planche ?', a: 'Autant que vous voulez, même avec des visuels différents les uns des autres. Nous les disposons dans la mise en page optimale, ou vous pouvez nous indiquer la disposition que vous préférez.' },

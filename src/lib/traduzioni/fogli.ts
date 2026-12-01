@@ -80,7 +80,7 @@ const it = {
 		riepilogo: {
 			conCarrello: 'Con il carrello attuale: ',
 			conOrdine: 'Con questo ordine: ',
-			spedizione: 'Spedizione stimata',
+			spedizione: 'Pronto per la spedizione',
 			spedizioneGratis: 'Spedizione gratuita da {soglia}',
 			creditoAlt: 'Credito Stickerprint',
 			credito: 'Guadagni in credito',
@@ -204,7 +204,7 @@ const en: Fogli = {
 		riepilogo: {
 			conCarrello: 'With your current cart: ',
 			conOrdine: 'With this order: ',
-			spedizione: 'Estimated ship date',
+			spedizione: 'Ready to ship',
 			spedizioneGratis: 'Free shipping from {soglia}',
 			creditoAlt: 'In-store credit',
 			credito: 'You earn in credit',
@@ -327,7 +327,7 @@ const es: Fogli = {
 		riepilogo: {
 			conCarrello: 'Con el carrito actual: ',
 			conOrdine: 'Con este pedido: ',
-			spedizione: 'Envío estimado',
+			spedizione: 'Listo para enviar',
 			spedizioneGratis: 'Envío gratis a partir de {soglia}',
 			creditoAlt: 'Crédito Stickerprint',
 			credito: 'Ganas en crédito',
@@ -450,7 +450,7 @@ const fr: Fogli = {
 		riepilogo: {
 			conCarrello: 'Avec votre panier actuel : ',
 			conOrdine: 'Avec cette commande : ',
-			spedizione: 'Expédition estimée',
+			spedizione: 'Prêt à expédier',
 			spedizioneGratis: 'Livraison gratuite dès {soglia}',
 			creditoAlt: 'Crédit Stickerprint',
 			credito: 'Vous gagnez en crédit',
@@ -573,7 +573,7 @@ const de: Fogli = {
 		riepilogo: {
 			conCarrello: 'Mit deinem aktuellen Warenkorb: ',
 			conOrdine: 'Mit dieser Bestellung: ',
-			spedizione: 'Voraussichtlicher Versand',
+			spedizione: 'Versandbereit',
 			spedizioneGratis: 'Kostenloser Versand ab {soglia}',
 			creditoAlt: 'Stickerprint-Guthaben',
 			credito: 'Du bekommst als Guthaben',
@@ -696,7 +696,7 @@ const nl: Fogli = {
 		riepilogo: {
 			conCarrello: 'Met je huidige winkelwagen: ',
 			conOrdine: 'Met deze bestelling: ',
-			spedizione: 'Verwachte verzending',
+			spedizione: 'Klaar voor verzending',
 			spedizioneGratis: 'Gratis verzending vanaf {soglia}',
 			creditoAlt: 'Stickerprint-tegoed',
 			credito: 'Je verdient aan tegoed',

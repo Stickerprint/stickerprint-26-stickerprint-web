@@ -602,7 +602,7 @@
 <div class="xbuy" class:is-off={barraOff} role="region" aria-label={t('configuratore.riepilogo.barraPrezzo')}>
 	<div class="xbuy__in">
 		<div class="xbuy__sum"><b>{t('fogli.builder.qty.riepilogo', { n: numero(qty), prezzo: misure(sheetW, sheetH) })}</b><span>{opz(orientamento, 'label', orientamento)} · {material ? opz(material.id, 'label', material.label) : ''}{#if finish?.laminate} · {opz(finish.id, 'label', finish.label)}{/if}</span></div>
-		<div class="xbuy__ship"><b>🚀 {shipDate}</b>{t('fogli.builder.riepilogo.spedizioneGratis', { soglia })}</div>
+		<div class="xbuy__ship"><b>🚀 {t('configuratore.nuovo.pronto', { data: shipDate })}</b>{t('fogli.builder.riepilogo.spedizioneGratis', { soglia })}</div>
 		<div class="xbuy__price"><b>{eurT(vatIncluded ? q.gross : q.net)}</b><span>{t('fogli.builder.qty.perFoglio', { prezzo: unitP(q.perPiece) })}{#if sceltaIva(locale)} · {vatIncluded ? t('fogli.builder.riepilogo.ivaInclusa') : t('fogli.builder.riepilogo.ivaEsclusa')}{/if}</span></div>
 		<input bind:this={quickInput} type="file" hidden accept={ACCEPT} onchange={pickQuick} />
 		<button class="xcta" type="button" onclick={cartClick} disabled={adding || (!readyToAdd && !canUpload)} title={readyToAdd ? '' : t('fogli.builder.riepilogo.serve')}>{adding ? t('fogli.builder.riepilogo.unAttimo') : readyToAdd ? t('fogli.builder.riepilogo.aggiungi') : pronto ? t('fogli.builder.riepilogo.caricaFile') : t('fogli.builder.riepilogo.caricaDesign')}</button>
