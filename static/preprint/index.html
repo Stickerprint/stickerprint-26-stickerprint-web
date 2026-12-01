@@ -3046,24 +3046,64 @@ function togliCorniceAdesivo(){
   for(let x=0;x<w;x++){bordo.push(x,(h-1)*w+x);}for(let y=1;y<h-1;y++){bordo.push(y*w,y*w+w-1);}
   let trasp=0;for(const i of bordo)if(d[i*4+3]<128)trasp++;
   const trasparente=trasp>=bordo.length*0.7;
-  let ref=[255,255,255];
+  let ref=[255,255,255],sfumato=false;
   if(!trasparente){
     const op=bordo.filter(i=>d[i*4+3]>=128),ch=[0,1,2].map(c=>op.map(i=>d[i*4+c]).sort((a,b)=>a-b));
     if(!op.length)return esce('bordo vuoto');
     ref=ch.map(v=>v[v.length>>1]);
     let ok=0;for(const i of op){const p=i*4;if(Math.max(Math.abs(d[p]-ref[0]),Math.abs(d[p+1]-ref[1]),Math.abs(d[p+2]-ref[2]))<=14)ok++;}
-    if(ok<op.length*0.7)return esce('fondo non uniforme',{uniforme:ok/op.length});}
+    if(ok<op.length*0.7){
+      /* FONDO SFUMATO (Mattia, 1/12/2026, file "SIS" su cromo: sticker dell'IA appoggiato su un fondo scuro con la
+         vignettatura, il filo scuro attorno al disegno restava): il fondo non e' di un colore solo ma cambia piano
+         piano. Lungo il bordo dell'immagine il salto fra pixel vicini resta piccolo quasi ovunque. */
+      const passo=(a,b)=>Math.max(Math.abs(d[a*4]-d[b*4]),Math.abs(d[a*4+1]-d[b*4+1]),Math.abs(d[a*4+2]-d[b*4+2]));
+      let lisci=0,tot=0;
+      for(let x=0;x<w-1;x++){tot+=2;if(passo(x,x+1)<=6)lisci++;if(passo((h-1)*w+x,(h-1)*w+x+1)<=6)lisci++;}
+      for(let y=0;y<h-1;y++){tot+=2;if(passo(y*w,y*w+w)<=6)lisci++;if(passo(y*w+w-1,y*w+2*w-1)<=6)lisci++;}
+      if(lisci<tot*0.95)return esce('fondo non uniforme',{uniforme:ok/op.length,liscio:lisci/tot});
+      sfumato=true;}}
   const fondo=i=>{const p=i*4;if(trasparente)return d[p+3]<128;
     if(d[p+3]<128)return true;
     return Math.max(Math.abs(d[p]-ref[0]),Math.abs(d[p+1]-ref[1]),Math.abs(d[p+2]-ref[2]))<=10;};
   /* 2. fuori: tutto il fondo raggiungibile dal bordo */
   const fuori=new Uint8Array(N),st=[];
+  if(sfumato){
+    /* fondo sfumato: si allarga dal bordo finche' il colore cambia a piccoli passi (anche l'ombra, che scurisce
+       piano verso lo sticker); il salto netto verso il bordo bianco lo ferma */
+    /* e solo sui grigi senza tinta (fondo e ombra lo sono): i contorni scuri del disegno sono viola o marroni */
+    const vicino=(a,b)=>d[b*4+3]>=128&&Math.max(d[b*4],d[b*4+1],d[b*4+2])-Math.min(d[b*4],d[b*4+1],d[b*4+2])<=24&&Math.max(Math.abs(d[a*4]-d[b*4]),Math.abs(d[a*4+1]-d[b*4+1]),Math.abs(d[a*4+2]-d[b*4+2]))<=10;
+    for(const i of bordo)if(!fuori[i]){fuori[i]=1;st.push(i);}
+    while(st.length){const i=st.pop(),x=i%w;
+      if(x>0&&!fuori[i-1]&&vicino(i,i-1)){fuori[i-1]=1;st.push(i-1);}
+      if(x<w-1&&!fuori[i+1]&&vicino(i,i+1)){fuori[i+1]=1;st.push(i+1);}
+      if(i>=w&&!fuori[i-w]&&vicino(i,i-w)){fuori[i-w]=1;st.push(i-w);}
+      if(i<N-w&&!fuori[i+w]&&vicino(i,i+w)){fuori[i+w]=1;st.push(i+w);}}
+  }else{
   for(const i of bordo)if(!fuori[i]&&fondo(i)){fuori[i]=1;st.push(i);}
   while(st.length){const i=st.pop(),x=i%w;
     if(x>0&&!fuori[i-1]&&fondo(i-1)){fuori[i-1]=1;st.push(i-1);}
     if(x<w-1&&!fuori[i+1]&&fondo(i+1)){fuori[i+1]=1;st.push(i+1);}
     if(i>=w&&!fuori[i-w]&&fondo(i-w)){fuori[i-w]=1;st.push(i-w);}
-    if(i<N-w&&!fuori[i+w]&&fondo(i+w)){fuori[i+w]=1;st.push(i+w);}}
+    if(i<N-w&&!fuori[i+w]&&fondo(i+w)){fuori[i+w]=1;st.push(i+w);}}}
+  const fuori0=fuori.slice();
+  /* IL FILO SCURO (1/12/2026): fra il bordo bianco e un fondo scuro c'e' un anello di grigi (la sfumatura dei
+     pixel di confine). Non e' fondo e non e' fascia chiara: restava attaccato alla figura e diventava il filo nero
+     attorno al disegno. Un pixel neutro (senza tinta) a non piu' di 3 px dal fondo e a non piu' di 3 px da un
+     pixel chiaro della fascia e' quella sfumatura: va col fondo. Solo sui fondi sfumati (le foto di sticker appoggiati):
+     su un fondo pieno, anche nero, un anello bianco attorno al disegno e' disegno (logo T-URBEX nell'archivio). */
+  if(sfumato){
+    const chiaro0=i=>{const p=i*4;if(d[p+3]<128)return false;const mx=Math.max(d[p],d[p+1],d[p+2]),mn=Math.min(d[p],d[p+1],d[p+2]);return (d[p]+d[p+1]+d[p+2])/3>=150&&mx-mn<=30;};
+    /* edt2d(m) = distanza (al quadrato) dal pixel di m piu' vicino */
+    const daF=edt2d(fuori,w,h);
+    const daC=edt2d((()=>{const v=new Uint8Array(N);for(let i=0;i<N;i++)v[i]=(!fuori[i]&&chiaro0(i))?1:0;return v;})(),w,h);
+    for(let i=0;i<N;i++){if(fuori[i]||daF[i]>9||daC[i]>9)continue;const p=i*4;
+      if(d[p+3]>=128&&Math.max(d[p],d[p+1],d[p+2])-Math.min(d[p],d[p+1],d[p+2])<=30&&!chiaro0(i))fuori[i]=1;}}
+  /* colore del fondo vicino a ogni punto: sul fondo sfumato la fascia si ridipinge col fondo che ha accanto */
+  const bgC=new Uint8Array(N*3);
+  if(sfumato){const q=[];const vis=new Uint8Array(N);
+   for(let i=0;i<N;i++)if(fuori0[i]){vis[i]=1;q.push(i);bgC[i*3]=d[i*4];bgC[i*3+1]=d[i*4+1];bgC[i*3+2]=d[i*4+2];}
+   for(let t=0;t<q.length;t++){const i=q[t],x=i%w;
+     for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<N-w?i+w:-1]){if(j<0||vis[j])continue;vis[j]=1;bgC[j*3]=bgC[i*3];bgC[j*3+1]=bgC[i*3+1];bgC[j*3+2]=bgC[i*3+2];q.push(j);}}}
   let nM=0;for(let i=0;i<N;i++)if(!fuori[i])nM++;
   if(nM<N*0.05)return esce('figura troppo piccola',{figura:nM/N});
   /* 3. la fascia: pixel chiari e neutri (bianco del bordo, grigio dell'ombra) raggiungibili dal
@@ -3087,7 +3127,11 @@ function togliCorniceAdesivo(){
   let somma=0,somma2=0,inB=0;const ds=[];
   for(const i of conf){const v=Math.sqrt(dist[i]);ds.push(v);somma+=v;somma2+=v*v;if(B[i])inB++;}
   const n=conf.length,media=somma/n,sd=Math.sqrt(Math.max(0,somma2/n-media*media));
-  const mis={copertura:inB/n,spessore:media/Math.max(w,h)*100,variazione:sd/Math.max(1e-6,media),
+  /* sul fondo sfumato lo sticker e' una foto appoggiata su un piano: lo spessore si misura sulla figura, non sull'immagine
+     (SIS: 2000x1116 col fondo scuro attorno, 1,18% dell'immagine ma 2,5% della figura) */
+  let lato=Math.max(w,h);
+  if(sfumato){let x0=w,x1=0,y0=h,y1=0;for(let i=0;i<N;i++)if(!fuori[i]){const x=i%w,y=(i/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}lato=Math.max(1,x1-x0,y1-y0);}
+  const mis={copertura:inB/n,spessore:media/lato*100,variazione:sd/Math.max(1e-6,media),
     bianco:nBianco/nB,nucleo:nN/nM};
   const sticker=mis.copertura>=0.9&&mis.spessore>=1.2&&mis.spessore<=12&&mis.variazione<=0.4&&mis.bianco>=0.6&&mis.nucleo>=0.25;
   if(!sticker)return esce('non e\' uno sticker',mis);
@@ -3096,6 +3140,15 @@ function togliCorniceAdesivo(){
   ds.sort((a,b)=>a-b);
   const largo=Math.max(media*1.5,ds[Math.floor(ds.length*0.95)])+2;
   const dentroM=edt2d(fuori,w,h);
+  /* SCRITTE NEL BORDO (1/12/2026, goccia "Largo G.B. Scalabrini" nell'archivio): sulle foto di sticker il bordo
+     bianco a volte porta una scritta o un dettaglio. Se dentro la fascia da togliere ci sono pezzi di disegno staccati
+     dal disegno principale, il bordo fa parte della grafica e non si tocca (le lettere resterebbero sciolte). */
+  if(sfumato){
+    const pz=etichette(nucleo,w,h,false);let big=1;for(let q=2;q<=pz.n;q++)if(pz.A[q]>pz.A[big])big=q;
+    const inF=new Uint8Array(pz.n+1);for(let i=0;i<N;i++){const q=pz.L[i];if(q&&q!==big&&Math.sqrt(dentroM[i])<=largo)inF[q]=1;}
+    let staccati=0;for(let q=1;q<=pz.n;q++)if(inF[q])staccati+=pz.A[q];
+    mis.staccati=staccati/Math.max(1,nN);
+    if(mis.staccati>0.003)return esce('disegno dentro il bordo',mis);}
   const togli=new Uint8Array(N);
   for(let i=0;i<N;i++)if(B[i]&&Math.sqrt(dentroM[i])<=largo)togli[i]=1;
   /* anche 3 px di fuori, dove l'ombra sfuma nel fondo e lascerebbe un filo */
@@ -3109,11 +3162,12 @@ function togliCorniceAdesivo(){
   const kx=w/W0,ky=h/H0;let dipinti=0;
   for(let y=0;y<H0;y++){const sy=Math.min(h-1,Math.floor(y*ky));
     for(let x=0;x<W0;x++){const sx=Math.min(w-1,Math.floor(x*kx));
-      if(!togli[sy*w+sx])continue;
+      const ci=sy*w+sx;if(!togli[ci])continue;
       const p=(y*W0+x)*4;
       if(D[p+3]>=128){const mx=Math.max(D[p],D[p+1],D[p+2]),mn=Math.min(D[p],D[p+1],D[p+2]);
-        if((D[p]+D[p+1]+D[p+2])/3<140||mx-mn>40)continue;}
-      if(trasparente){D[p+3]=0;}else{D[p]=ref[0];D[p+1]=ref[1];D[p+2]=ref[2];D[p+3]=255;}
+        /* nel fondo (anello di grigi compreso) va via anche lo scuro, purche' senza tinta; nella fascia solo il chiaro */
+        if(mx-mn>40||(!fuori[ci]&&(D[p]+D[p+1]+D[p+2])/3<140))continue;}
+      if(trasparente){D[p+3]=0;}else if(sfumato){D[p]=bgC[ci*3];D[p+1]=bgC[ci*3+1];D[p+2]=bgC[ci*3+2];D[p+3]=255;}else{D[p]=ref[0];D[p+1]=ref[1];D[p+2]=ref[2];D[p+3]=255;}
       dipinti++;}}
   oc.putImageData(id,0,0);
   S.src=out;
