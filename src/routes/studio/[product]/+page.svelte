@@ -1427,7 +1427,7 @@
 							<div class="st-chips" style="margin-top:8px">
 								<button type="button" class="st-chip" class:is-on={baseBianco} onclick={() => (baseBianco = !baseBianco)}>{baseBianco ? '✓ ' : ''}Stampa base di bianco</button>
 							</div>
-							{#if baseBianco}<p class="st-note">RDG_WHITE sotto la grafica, 0,1 mm dentro il colore (stessa regola delle vetrofanie). In VersaWorks: bianco PRIMA del colore.</p>{/if}
+							{#if baseBianco}<p class="st-note">RDG_WHITE sotto la grafica, {String(BASE_RIENTRO).replace(".", ",")} mm dentro il colore; niente bianco nei riflessi e negli occhielli. In VersaWorks: bianco PRIMA del colore.</p>{/if}
 						{/if}
 					</div>
 				{/if}
