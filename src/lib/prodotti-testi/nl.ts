@@ -10,7 +10,7 @@ export const testiNl: TestiLingua = {
 			seoCategory: 'Stickers op maat',
 			sub: 'Goed gemaakt. Punt.',
 			desc: 'Premium materialen. Druk van topkwaliteit. Precies gesneden. Jij uploadt het bestand, wij regelen de rest.',
-			checks: ['Direct automatisch voorbeeld', 'Klaar voor verzending op {ship} · gratis verzending vanaf {soglia}', 'We drukken alleen als het goed wordt', 'Geen verrassingen in het resultaat'],
+			checks: ['Direct automatisch voorbeeld', 'Verwachte levering {ship} · gratis verzending vanaf {soglia}', 'We drukken alleen als het goed wordt', 'Geen verrassingen in het resultaat'],
 			cosa: 'Stickers op maat gesneden en gedrukt om lang mee te gaan. Volle kleuren, strakke details, materialen die tegen gebruik, tijd en verzending kunnen. Je plakt ze, verstuurt ze, laat ze rondgaan. En ze doen hun werk. Lang.',
 			faq: [
 				{ q: 'Wat betekent contourgesneden?', a: 'Bij contoursnijden volgt de snede precies de omtrek van je ontwerp, zonder witte rechthoekige rand. De sticker wordt op maat gesneden met een precisiemachine die de vorm van je bestand volgt, voor een strak en professioneel resultaat.' },
@@ -45,7 +45,7 @@ export const testiNl: TestiLingua = {
 			seoCategory: 'Doming stickers',
 			sub: 'Echt volume. Premium effect gegarandeerd.',
 			desc: 'Bolle, glanzende, driedimensionale afwerking. Voor als je ontwerp niet alleen gezien moet worden. Maar moet opvallen.',
-			checks: ['Ultraglanzende premium hars', 'Direct automatisch voorbeeld', 'Klaar voor verzending op {ship} · gratis verzending vanaf {soglia}', 'We drukken alleen als het goed wordt', 'Geen verrassingen in het resultaat'],
+			checks: ['Ultraglanzende premium hars', 'Direct automatisch voorbeeld', 'Verwachte levering {ship} · gratis verzending vanaf {soglia}', 'We drukken alleen als het goed wordt', 'Geen verrassingen in het resultaat'],
 			cosa: 'Doming stickers. Een premium effect dat je meteen ziet. Bolle 3D-afwerking, diepere kleuren en een hars die het ontwerp beschermt en versterkt. Voor als een sticker niet alleen moet plakken, maar moet opvallen.',
 			faq: [
 				{ q: 'Waarom zijn afgeronde hoeken nodig?', a: 'Afgeronde hoeken zijn nodig zodat de hars zich perfect verdeelt. Bij scherpe hoeken verdeelt de hars zich vaak niet gelijkmatig en kunnen er oneffenheden ontstaan. Afgeronde hoeken zorgen voor een gelijkmatige dekking en een vlekkeloos resultaat.' },
@@ -66,7 +66,7 @@ export const testiNl: TestiLingua = {
 			seoCategory: 'Reliëf stickers',
 			sub: 'Selectief reliëf. Het detail krijgt diepte.',
 			desc: 'Spotlak alleen waar het nodig is. Sommige details komen omhoog, andere blijven vlak. Het resultaat? Een sticker die je ziet én voelt.',
-			checks: ['Direct automatisch voorbeeld', 'Klaar voor verzending op {ship} · gratis verzending vanaf {soglia}', 'We drukken alleen als het goed wordt', 'Geen verrassingen in het resultaat', 'Reliëfeffect nauwkeurig aangebracht'],
+			checks: ['Direct automatisch voorbeeld', 'Verwachte levering {ship} · gratis verzending vanaf {soglia}', 'We drukken alleen als het goed wordt', 'Geen verrassingen in het resultaat', 'Reliëfeffect nauwkeurig aangebracht'],
 			cosa: 'Reliëf stickers. Details die eruit springen. Ongelooflijke resultaten. Het reliëfeffect wordt alleen op specifieke delen van het ontwerp aangebracht. Sommige elementen blijven vlak, andere krijgen diepte. Het resultaat is een sticker die je niet alleen ziet, maar ook voelt.',
 			faq: [
 				{ q: 'Hebben reliëf stickers een beschermend laminaat?', a: 'Ja, reliëf stickers worden beschermd met een transparant laminaat dat zowel de druk als het reliëfeffect bewaart. Het laminaat beschermt tegen krassen, uv-straling en weersinvloeden en houdt het 3D-effect lang intact.' },
@@ -108,7 +108,7 @@ export const testiNl: TestiLingua = {
 			seoCategory: 'Stickervellen',
 			sub: 'De slimste manier om pakketten, sets en collecties te maken.',
 			desc: 'Zet meerdere stickers, ook verschillende, op één vel. Jij deelt ze in of wij doen het voor je. Ideaal voor merch, evenementen, verpakkingen en kant-en-klare pakketten.',
-			checks: ['Direct automatisch voorbeeld', 'Klaar voor verzending op {ship} · gratis verzending vanaf {soglia}', 'Kiss-cut op elke sticker (makkelijk los te halen)', 'Verschillende vormen op hetzelfde vel', 'We drukken alleen als het goed wordt'],
+			checks: ['Direct automatisch voorbeeld', 'Verwachte levering {ship} · gratis verzending vanaf {soglia}', 'Kiss-cut op elke sticker (makkelijk los te halen)', 'Verschillende vormen op hetzelfde vel', 'We drukken alleen als het goed wordt'],
 			cosa: 'Stickervellen op maat met meerdere ontwerpen in dezelfde lay-out. Elke sticker is apart gesneden, maar blijft op het vel zitten. Perfect als je variatie, overzicht en een professioneel resultaat wilt.',
 			faq: [
 				{ q: 'Hoeveel verschillende stickers kan ik op één vel zetten?', a: 'Zoveel je wilt, ook met totaal verschillende ontwerpen. Wij zetten ze in de beste lay-out, of je geeft zelf aan welke indeling je wilt.' },
