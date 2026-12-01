@@ -53,7 +53,7 @@
 			<li><span class="ck">✓</span><span>{t('kit.pagina.hero.anteprima')}</span></li>
 			<li><span class="ck">✓</span><span>{t('kit.pagina.hero.confezionati')}</span></li>
 			<li><span class="ck">✓</span><span>{t('kit.pagina.hero.minimo')}</span></li>
-			<li><span class="ck">✓</span><span>{t('kit.pagina.hero.spedizione')} <mark class="ph__date">{data.shipDate}</mark> · {t('kit.pagina.hero.spedizioneGratis', { soglia })}</span></li>
+			<li><span class="ck">✓</span><span><strong>{t('kit.pagina.hero.spedizione')}</strong> <mark class="ph__date">{data.shipDate}</mark> · {t('kit.pagina.hero.spedizioneGratis', { soglia })}</span></li>
 		</ul>
 		<a class="ph__go" href="#kit">{t('kit.pagina.hero.vai')}</a>
 	</div>

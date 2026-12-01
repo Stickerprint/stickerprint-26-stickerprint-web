@@ -57,7 +57,7 @@
 		<p class="ph__label">{t('prodotti.pagina.suOgniOrdine')}</p>
 		<ul class="ph__list">
 			{#each p.checks as c (c)}
-				<li><span class="ck">✓</span><span>{#if c.includes('{ship}')}{c.split('{ship}')[0]} <mark class="ph__date">{shipDate}</mark>{(c.split('{ship}')[1] ?? '').replace('{soglia}', soglia)}{:else}{c}{/if}</span></li>
+				<li><span class="ck">✓</span><span>{#if c.includes('{ship}')}<strong>{c.split('{ship}')[0].trim()}</strong> <mark class="ph__date">{shipDate}</mark>{(c.split('{ship}')[1] ?? '').replace('{soglia}', soglia)}{:else}{c}{/if}</span></li>
 			{/each}
 		</ul>
 		<a class="ph__go" href="#configura">{t('prodotti.pagina.configura', { cta: p.cta })}</a>
