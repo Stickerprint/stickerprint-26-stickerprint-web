@@ -179,7 +179,7 @@
 		rendered = true;
 		renders++;
 		/* motore ricaricato (nuovo iframe): gli si riaccende il bottone «Stampa del bianco» */
-		engine?.post('biancoStudio', { rientro: VETRO_RIENTRO });
+		engine?.post('biancoStudio', { rientro: rientroBianco() });
 		/* foglio composto sul sito: misure e tagli vengono dal layout dell'ordine, non dal motore */
 		if (composto) return;
 		if (s.w > 0 && s.h > 0) engCut = { w: s.w, h: s.h };
@@ -664,10 +664,13 @@
 
 	/** vetrofanie: di quanto il bianco rientra dentro il colore (mm, Mattia 27/11/2026) */
 	const VETRO_RIENTRO = 0.1;
+	/** base di bianco sui materiali speciali: 0,25 mm (Mattia 1/12/2026, SP00686: "il bianco espande troppo, riducilo di 0,15 mm") */
+	const BASE_RIENTRO = 0.25;
+	const rientroBianco = () => (P.vetro ? VETRO_RIENTRO : BASE_RIENTRO);
 	/* vetrofanie: nello studio (non sul sito) il motore mostra il bottone «Stampa del bianco», come
 	   «Effetto rilievo» per il rilievo: si vede esattamente dove va RDG_WHITE (solo vista, il file non cambia) */
 	$effect(() => {
-		engine?.post('biancoStudio', { rientro: VETRO_RIENTRO });
+		engine?.post('biancoStudio', { rientro: rientroBianco() });
 	});
 
 	/* la grafica di stampa, piu' la verniciatura UV se e' accesa: copre tutta la sagoma di taglio (anche quella
@@ -716,10 +719,10 @@
 		/* base di bianco (materiali speciali): RDG_WHITE sotto la grafica, dritto (si stampa prima del colore) */
 		let whiteD: string | undefined;
 		if (conBase && baseBianco) {
-			const b = await engine!.studio('bianco', { pathD: t.d, rientro: VETRO_RIENTRO });
+			const b = await engine!.studio('bianco', { pathD: t.d, rientro: BASE_RIENTRO });
 			if (!b.whiteD) throw new Error('Il motore non ha restituito la base di bianco.');
 			whiteD = b.whiteD;
-			traceInfo += ` · base di bianco RDG_WHITE: ${b.zone} zone, ${b.nodi} punti`;
+			traceInfo += ` · base di bianco RDG_WHITE: ${b.zone} zone, ${b.nodi} punti, ${String(BASE_RIENTRO).replace('.', ',')} mm dentro il colore`;
 		}
 		return { png, cutW: r.cutW, cutH: r.cutH, bleed: r.bleed ?? 0, pathD: t.d, glossD, whiteD };
 	}

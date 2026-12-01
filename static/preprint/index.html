@@ -4470,6 +4470,9 @@ function vetroFondoPieno(){return !!(S.vetro&&CL.shape!=='diecut'&&S.bgOpaque);}
    (il fondo "niente inchiostro"). Stessa regola del bianco delle vetrofanie: il bianco nasce dal colore;
    se il fondo scelto e' un colore, e' inchiostro anche lui e il bianco va sotto tutta la forma. */
 const BASE_BIANCO_MAT=['gold','silver','clear','glitter','holo'];
+/* di quanto la base di bianco rientra dentro il colore sui materiali speciali (Mattia, 1/12/2026, ordine SP00686
+   su trasparente: "il bianco espande troppo, riducilo ancora di 0,15 mm" -> 0,1 + 0,15). Le vetrofanie restano a 0,1. */
+const RIENTRO_BASE=0.25;
 function baseBiancoAttiva(){return !!(S.baseBianco&&!S.vetro&&BASE_BIANCO_MAT.indexOf(matKind())>=0);}
 /* il fondo del pezzo e' "niente inchiostro": si vede il materiale (primo campione della tavolozza) */
 function fondoSenzaInchiostro(){return matKind()!=='white'&&S.palIdx===0;}
@@ -4486,7 +4489,7 @@ function sovrapponiBaseBianco(c,ink,ppm){
      come su bianco, fuori resta sul materiale. Prima si usava tutto il colore e il bordo sfumato delle lettere
      usciva come un alone chiaro sopra l'argento (Tiramisu', 27/11). */
   const L=layerBianco(ppm),W=L.width,H=L.height;
-  const M=mascheraBianco(L.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,W,H,ppm,S.vistaRientro||0.1,biancoSoloColore());
+  const M=mascheraBianco(L.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,W,H,ppm,S.biancoStudio?(S.vistaRientro||RIENTRO_BASE):RIENTRO_BASE,biancoSoloColore());
   const mk=document.createElement('canvas');mk.width=W;mk.height=H;const gm=mk.getContext('2d'),im=gm.createImageData(W,H);
   for(let i=0;i<W*H;i++)if(M[i])im.data[i*4+3]=255;
   gm.putImageData(im,0,0);
@@ -6219,6 +6222,13 @@ function inchiostro(d,W,H,ppm){
        disegno (per il contorno di una lettera: il magenta, non la lettera blu che sta dentro) */
     let cp=0;for(const q of (vic[w]||[]))if(cF[q]&&(!cp||cA[q]>cA[cp]))cp=q;
     if(!cp||wA[w]>0.25*cA[cp])continue;
+    /* SOLO SCRITTE E CONTORNI, NON RIFLESSI (Mattia, 1/12/2026, ordine SP00686 Mimi&Coco su trasparente: il bianco
+       nei riflessi delle olive, nelle due "o" di Coco e nei buchi delle lettere in corsivo non ci deve essere).
+       Il bianco di SIMIN e' fatto di tratti lunghi e sottili (contorni, lettere); un riflesso o un occhiello e' una
+       macchia raccolta. Allungamento = area / (mezza larghezza)^2: tratto lungo L e largo 2h -> 2L/h, cerchio -> 3,14.
+       Mimi&Coco: da 6,8 a 19,3 (riflesso a mezzaluna dell'oliva); contorni SIMIN oltre 40, una "I" da 1,5 mm circa 24.
+       Prende il bianco solo da 30 in su, o da 20 se il tratto e' sottile (mezza larghezza fino a 0,15 mm). */
+    {const el=wA[w]/Math.max(1,wMax[w]),hMm=Math.sqrt(wMax[w])/(ppm||12);if(!(el>=30||(el>=20&&hMm<=0.15)))continue;}
     /* spessore della campitura: SOLO sulle parti di colore che toccano l'area bianca, e cercando abbastanza
        lontano (almeno 1 mm) da vederne la pienezza: col contorno sottile delle lettere SIMIN la finestra di
        prima (3 volte il contorno) non arrivava mai agli 0,6 mm del magenta */
