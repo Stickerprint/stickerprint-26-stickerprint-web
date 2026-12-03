@@ -304,8 +304,11 @@
 	type Stampa = { blob: Blob; cutW: number; cutH: number; bleed: number; pathD: string };
 	let stampaFine: ((g: Stampa | null) => void) | null = null;
 	/* il motore nascosto stampa un design alla volta: con il tracciato approvato dal cliente se c'e', altrimenti rifa' la sagoma */
+	/* una stampa alla volta: rimettere il bordo fa ridisegnare il motore, e quel ridisegno non deve far partire
+	   una seconda stampa in parallelo (SP00732: la macchina della polizia restava fuori dal foglio) */
+	let recuperoInStampa = false;
 	function onRecuperoRender(r: { w: number; h: number }) {
-		if (!recupero || !(r.w > 0)) return;
+		if (!recupero || !(r.w > 0) || recuperoInStampa) return;
 		/* il motore parte dalla SUA misura iniziale, non da quella del sito (SP00479: 36×40 usciva 46×51):
 		   la misura ordinata si rimanda con 'config', come fa il configuratore, finche' il disegno non la rispetta */
 		const want = recupero;
@@ -319,6 +322,8 @@
 		/* il motore puo' ridisegnare piu' volte: si chiede la stampa quando sta fermo da un attimo */
 		clearTimeout(recuperoTimer);
 		recuperoTimer = setTimeout(async () => {
+			if (recuperoInStampa) return;
+			recuperoInStampa = true;
 			try {
 				const ref = recuperoRef as unknown as { studio: (what: string, o?: Record<string, unknown>) => Promise<Record<string, unknown>> } | undefined;
 				if (!ref) throw new Error('motore assente');
@@ -331,14 +336,17 @@
 				   rimpicciolito per stare nella misura. Si rimette il bordo salvato con l'ordine (layout.json, cut.border). */
 				const bordoOrd = recupero?.border;
 				if (bordoOrd && bordoOrd > 0) {
-					const g1 = await ref.studio('geom');
-					if (Math.abs((Number(g1.border) || 0) - bordoOrd) > 0.05) {
-						const cur = (await ref.studio('stato')) as { stato?: { inp?: Record<string, string> } };
-						if (cur.stato?.inp) {
-							cur.stato.inp.brd = String(Math.round(bordoOrd * 10));
-							await ref.studio('applica', { stato: cur.stato });
+					try {
+						const g1 = await ref.studio('geom');
+						if (Math.abs((Number(g1.border) || 0) - bordoOrd) > 0.05) {
+							const cur = (await ref.studio('stato')) as { stato?: { inp?: Record<string, string> } };
+							if (cur.stato?.inp) {
+								cur.stato.inp.brd = String(Math.round(bordoOrd * 10));
+								await ref.studio('applica', { stato: cur.stato });
+								await new Promise((ok) => setTimeout(ok, 300));
+							}
 						}
-					}
+					} catch { /* resta il bordo del motore: meglio un design che nessuno */ }
 				}
 				if (!pathD) {
 					const g0 = await ref.studio('geom');
@@ -349,6 +357,7 @@
 				if (!blob || !(Number(r1.cutW) > 0)) throw new Error('senza grafica');
 				stampaFine?.({ blob, cutW: Number(r1.cutW), cutH: Number(r1.cutH), bleed: Number(r1.bleed) || 0, pathD: String(r1.pathD ?? '') });
 			} catch { stampaFine?.(null); }
+			finally { recuperoInStampa = false; }
 		}, 400);
 	}
 	function stampaDaMotore(file: File, forma: string, w: number, h: number, pathD?: string, border?: number): Promise<Stampa | null> {
