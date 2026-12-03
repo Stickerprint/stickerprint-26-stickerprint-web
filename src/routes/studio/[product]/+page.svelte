@@ -292,7 +292,7 @@
 	   (che segue gli adesivi quando sporgono). */
 	let composto = $state<{ layout: FoglioLayout; descr: string; stimati: number; ricostruiti: number } | null>(null);
 	/* il design in lavorazione nel motore nascosto (stessa sagoma e misura del sito) */
-	let recupero = $state<{ file: File; forma: string; w: number; h: number; pathD?: string } | null>(null);
+	let recupero = $state<{ file: File; forma: string; w: number; h: number; pathD?: string; border?: number } | null>(null);
 	let recuperoRef = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'geom') => Promise<{ pathD?: string; cutW?: number; cutH?: number; shape?: string; border?: number }> } | undefined>();
 	let recuperoN = $state(0);
 	let recuperoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -325,6 +325,21 @@
 				/* senza tracciato approvato (ordini vecchi) si fa come per gli altri prodotti: contorno del motore
 				   riadattato con poche curve (fit.ts), poi la stampa con quel tracciato */
 				let pathD = recupero?.pathD;
+				/* IL BORDO SCELTO DAL CLIENTE (Mattia, 3/12/2026, SP00732: nello Studio i design uscivano col rosso largo e
+				   piu' piccoli, l'esplosione fuori dal foglio). Il motore nascosto parte col bordo predefinito, non con quello
+				   scelto sul sito: la stampa aveva un contorno piu' largo del tracciato approvato e il pezzo veniva poi
+				   rimpicciolito per stare nella misura. Si rimette il bordo salvato con l'ordine (layout.json, cut.border). */
+				const bordoOrd = recupero?.border;
+				if (bordoOrd && bordoOrd > 0) {
+					const g1 = await ref.studio('geom');
+					if (Math.abs((Number(g1.border) || 0) - bordoOrd) > 0.05) {
+						const cur = (await ref.studio('stato')) as { stato?: { inp?: Record<string, string> } };
+						if (cur.stato?.inp) {
+							cur.stato.inp.brd = String(Math.round(bordoOrd * 10));
+							await ref.studio('applica', { stato: cur.stato });
+						}
+					}
+				}
 				if (!pathD) {
 					const g0 = await ref.studio('geom');
 					if (g0.pathD) pathD = (await tracciato({ pathD: String(g0.pathD), shape: String(g0.shape ?? 'diecut'), border: Number(g0.border) || 1 })).d;
@@ -336,13 +351,13 @@
 			} catch { stampaFine?.(null); }
 		}, 400);
 	}
-	function stampaDaMotore(file: File, forma: string, w: number, h: number, pathD?: string): Promise<Stampa | null> {
+	function stampaDaMotore(file: File, forma: string, w: number, h: number, pathD?: string, border?: number): Promise<Stampa | null> {
 		return new Promise((ok) => {
 			const fine = (g: Stampa | null) => { if (stampaFine !== fine) return; stampaFine = null; recupero = null; clearTimeout(tempo); ok(g); };
 			const tempo = setTimeout(() => fine(null), 90000);
 			stampaFine = fine;
 			recuperoForzati = 0;
-			recupero = { file, forma, w, h, pathD };
+			recupero = { file, forma, w, h, pathD, border };
 		});
 	}
 	const caricaImg = (src: string) => new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Non riesco a leggere un file dell’ordine.')); i.src = src; });
@@ -376,7 +391,7 @@
 				   ingrandito o ridotto dopo l'approvazione (SP00663) */
 				const ap = tracciatoApprovato(st);
 				const approvato = ap ? ((st.cut?.shape ?? 'diecut') === 'diecut' ? rifinisci(ap.d, ap.border, Math.max(st.w, st.h)) || ap.d : ap.d) : '';
-				const out = await stampaDaMotore(new File([b], d.name, { type: b.type }), st.forma, st.w, st.h, approvato || undefined);
+				const out = await stampaDaMotore(new File([b], d.name, { type: b.type }), st.forma, st.w, st.h, approvato || undefined, ap?.border);
 				if (!out) { stimati++; continue; }
 				const img = await caricaImg(URL.createObjectURL(out.blob));
 				if (!ap) ricostruiti++;
