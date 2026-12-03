@@ -24,6 +24,12 @@ export interface StampaDesign {
 	pathD: string;
 }
 
+/** ABBONDANZA SUL FOGLIO (Mattia, 3/12/2026, SP00732): il foglio col mezzo taglio si vede tutto, anche attorno
+ *  agli adesivi. I 2 mm di abbondanza del motore restavano stampati sul foglio come un alone largo del colore del
+ *  bordo, e il foglio non era piu' quello della prova (dove il fondo arriva al bordo dell'adesivo). Sul foglio
+ *  l'abbondanza resta solo 0,5 mm oltre il taglio: basta a coprire lo scarto del mezzo taglio. */
+export const ABBONDANZA_FOGLIO_MM = 0.5;
+
 /** sopra questa soglia (su tutti e tre i canali) un pixel dell'abbondanza vale come bianco */
 export const BIANCO_DA = 245;
 
@@ -48,9 +54,20 @@ export function graficaConAbbondanza(st: StampaDesign): HTMLImageElement | HTMLC
 	gm.fillStyle = '#000';
 	gm.fill(new Path2D(st.pathD), 'evenodd');
 	const dentro = gm.getImageData(0, 0, W, H).data;
+	/* la fascia fino a ABBONDANZA_FOGLIO_MM fuori dal tracciato: oltre, l'abbondanza non si stampa */
+	const mv = document.createElement('canvas'); mv.width = W; mv.height = H;
+	const gv = mv.getContext('2d', { willReadFrequently: true });
+	if (!gv) return st.img;
+	gv.setTransform(k, 0, 0, k, st.bleed * k, st.bleed * k);
+	gv.fillStyle = '#000'; gv.strokeStyle = '#000'; gv.lineJoin = 'round'; gv.lineCap = 'round';
+	gv.lineWidth = 2 * Math.min(ABBONDANZA_FOGLIO_MM, st.bleed);
+	const pv = new Path2D(st.pathD);
+	gv.fill(pv, 'evenodd'); gv.stroke(pv);
+	const vicino = gv.getImageData(0, 0, W, H).data;
 	const id = g.getImageData(0, 0, W, H), d = id.data;
 	for (let i = 0, p = 0; i < W * H; i++, p += 4) {
 		if (dentro[p + 3] >= 128 || d[p + 3] === 0) continue;
+		if (vicino[p + 3] < 128) { d[p + 3] = 0; continue; }
 		if (d[p] >= BIANCO_DA && d[p + 1] >= BIANCO_DA && d[p + 2] >= BIANCO_DA) d[p + 3] = 0;
 	}
 	g.putImageData(id, 0, 0);
