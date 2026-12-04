@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { aliquotaFattura, type InvoiceLine } from '$lib/server/invoice';
+import { aliquotaFattura, percorsoPdfFattura, type InvoiceLine } from '$lib/server/invoice';
 import type { PaymentMethod } from '$lib/dashboard/payments';
 import { getInvoice, linguaFattura, pdfFattura, loadInvoiceMessages, markInvoiceRead, replyInvoice, sendInvoice, setInvoicePaymentStatus, syncInvoicePayments, type InvoiceRow } from '$lib/server/fatture';
 import { operatorName } from '$lib/server/produzione';
@@ -57,7 +57,7 @@ export const actions: Actions = {
 		const patch = { issued_at: e.issued_at || inv.issued_at, email: (e.email ?? '').trim() || inv.email, billing: e.billing ?? inv.billing, lines, subtotal_net: subtotal, discount_net: 0, express_net: 0, credit_used: 0, vat_amount: vat, amount_gross: gross, payment_terms: terms, payment_method: payment, notes: (e.notes ?? '').trim() || null, updated_at: new Date().toISOString() };
 		try {
 			const { bytes } = await pdfFattura(supabase, inv as InvoiceRow, { issued_at: patch.issued_at, email: patch.email ?? '', billing: patch.billing ?? {}, lines, subtotal_net: subtotal, discount_net: 0, express_net: 0, vat_amount: vat, total_gross: gross, to_pay: gross, payment_method: payment, payment_terms: terms, ddt_numbers: ddtNumbers, notes: patch.notes });
-			const path = inv.pdf_path || `staff/${inv.number}.pdf`;
+			const path = inv.pdf_path || percorsoPdfFattura('staff', inv.number, patch.issued_at);
 			const { error: ue } = await supabase.storage.from('invoices').upload(path, bytes, { contentType: 'application/pdf', upsert: true });
 			if (!ue) Object.assign(patch, { pdf_path: path });
 		} catch (err) { console.error('[fattura] pdf', err); }
