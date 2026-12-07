@@ -28,7 +28,8 @@ import { prezzo as prezzoListino, finituraListino, num as numL, type Listino } f
 export type EngineKind = 'lamina' | 'resina';
 export interface CostItem { costM2: number; markup: number } // markup 0 = nessun ricarico, 0.5 = +50%
 export interface MaterialOption extends CostItem { id: string; label: string; description?: string; tag?: string; img?: string; visible: boolean }
-export interface FinishOption { id: string; label: string; description?: string; tag?: string; img?: string; laminate: boolean; visible: boolean }
+/** `ritirata`: non si vende piu'. Resta nel listino per gli ordini gia' fatti (nome, costi), ma sul sito e' nascosta qualunque cosa dica il listino salvato in dashboard */
+export interface FinishOption { id: string; label: string; description?: string; tag?: string; img?: string; laminate: boolean; visible: boolean; ritirata?: boolean }
 export interface ShapeOption { id: string; label: string; description?: string; img?: string; equal?: boolean; ratio?: number; visible: boolean; presets: number[] } // ratio = proporzione fissa larghezza/altezza (fogli)
 export interface RangeStep { from: number; factor: number }
 /** Avvio produzione a scaglioni: fino a `upTo` pezzi si paga `setup`; oltre l'ultimo scaglione vale `cfg.setup` */
@@ -161,16 +162,22 @@ const START_STICKER: Record<string, [number, number]> = { ovale: [40, 25], retta
 const START_VETR: Record<string, [number, number]> = { tondo: [50, 50], quadrato: [50, 50], ovale: [60, 40], rettangolare: [60, 30] };
 const MIN_VETR: Record<string, number> = { sagomato: 30, tondo: 30, quadrato: 30, ovale: 30, rettangolare: 30 };
 
+/** Nota sotto il blocco «Stampa» degli adesivi in rilievo. Il listino salvato in dashboard ha ancora la frase di prima:
+ *  il configuratore riconosce tutte e due e mostra il testo tradotto (`configuratore.hint.rilievoLucido`). */
+export const RILIEVO_NOTA = 'I colori stampati saranno opachi, mentre l’effetto rilievo, dove applicato, sarà sempre lucido.';
+export const RILIEVO_NOTE = [RILIEVO_NOTA, "L'effetto rilievo è sempre lucido."];
+
 /** Listini iniziali, uno per prodotto e indipendenti tra loro (poi ognuno si modifica dalla dashboard) */
 export const DEFAULT_ENGINES: Record<string, EngineConfig> = {
 	adesivi_personalizzati: base({ materials: withMaterials(MAT_STICKER), quantities: QTY_STD, size: { minMm: 10, maxMm: 500, minByShape: MIN_STICKER, startByShape: START_STICKER, minLongByShape: MIN_LONG_STICKER } }),
 	adesivi_rilievo: base({
 		materials: withMaterials(MAT_STICKER), shapes: stdShapes(STICKER_IMGS, [50, 80, 100, 125]), quantities: QTY_SMALL, size: { minMm: 20, maxMm: 500, minByShape: MIN_STICKER, startByShape: START_STICKER, minLongByShape: MIN_LONG_STICKER },
-		// niente lamina sul rilievo: la finitura e' una vernice UV, il rilievo resta sempre lucido
-		finishTitle: 'Stampa', finishNote: "L'effetto rilievo è sempre lucido.",
+		// niente lamina sul rilievo: la stampa e' UV opaca, il rilievo resta sempre lucido.
+		// Dal 7/12/2026 si vende solo la UV opaca (Mattia): la UV lucida resta per gli ordini gia' fatti, ma non si puo' piu' scegliere
+		finishTitle: 'Stampa', finishNote: RILIEVO_NOTA,
 		finishes: [
-			{ id: 'uv-opaca', label: 'UV opaca', description: 'Satinata, senza riflessi', tag: 'Consigliato', img: `${IMG}/lamina_opaca.webp`, laminate: true, visible: true },
-			{ id: 'uv-lucida', label: 'UV lucida', description: 'Brillante, riflette la luce', img: `${IMG}/lamina_lucida.webp`, laminate: true, visible: true }
+			{ id: 'uv-opaca', label: 'UV opaca', description: 'Satinata, senza riflessi', img: `${IMG}/lamina_opaca.webp`, laminate: true, visible: true },
+			{ id: 'uv-lucida', label: 'UV lucida', description: 'Brillante, riflette la luce', img: `${IMG}/lamina_lucida.webp`, laminate: true, visible: false, ritirata: true }
 		]
 	}),
 	etichette: base({ materials: withMaterials(MAT_STICKER), shapes: stdShapes(LABEL_IMGS, [50, 80, 100, 125]), quantities: QTY_SMALL, size: { minMm: 10, maxMm: 300, minByShape: MIN_LABEL, startByShape: START_STICKER } }),
@@ -229,7 +236,8 @@ export function mergeConfig(defaults: EngineConfig, saved: unknown): EngineConfi
 		quantities: Array.isArray(s.quantities) && s.quantities.length ? [...s.quantities].map(Number).filter((n) => n > 0).sort((a, b) => a - b) : defaults.quantities,
 		shapes: list(defaults.shapes, s.shapes),
 		materials: list(defaults.materials, s.materials),
-		finishes: list(defaults.finishes, s.finishes),
+		/* una finitura ritirata nel codice resta nascosta anche se il listino salvato la da' ancora per visibile */
+		finishes: list(defaults.finishes, s.finishes).map((f) => (defaults.finishes.some((d) => d.id === f.id && d.ritirata) ? { ...f, visible: false, ritirata: true } : f)),
 		listino: undefined // il listino non appartiene al config salvato: lo riaggancia loadEngine
 	};
 }
@@ -246,7 +254,14 @@ export const resinSaleCm2 = (r: EngineConfig['resin']) => (r.costKg / 1000) * r.
 /** Il passo "Materiale" si mostra solo se c'è una scelta */
 export const showMaterialStep = (cfg: EngineConfig) => cfg.materials.filter((m) => m.visible).length > 1;
 /** Il passo "Lamina protettiva" esiste solo nei prodotti con lamina e se c'è una scelta */
-export const showFinishStep = (cfg: EngineConfig) => cfg.kind === 'lamina' && cfg.finishes.filter((f) => f.visible).length > 1;
+/** Il passo della finitura si mostra quando c'e' da scegliere, oppure quando la scelta e' una sola ma e' una lavorazione vera
+ *  (adesivi in rilievo: solo «UV opaca»): il cliente la vede, con la sua nota, e il prezzo la comprende. Con la sola voce
+ *  «nessuna» il passo resta nascosto. */
+export const showFinishStep = (cfg: EngineConfig) => {
+	if (cfg.kind !== 'lamina') return false;
+	const v = cfg.finishes.filter((f) => f.visible);
+	return v.length > 1 || (v.length === 1 && v[0].laminate);
+};
 
 export function rangeFactor(steps: RangeStep[], value: number): number {
 	let f = steps[0]?.factor ?? 1;

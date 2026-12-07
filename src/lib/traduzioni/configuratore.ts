@@ -25,7 +25,7 @@ const it = {
 	hint: {
 		materiale: 'Non sai quale scegliere? Il bianco va bene quasi sempre.',
 		senzaLamina: 'Ideale se ti servono adesivi di alta qualità per uso promozionale provvisorio. Tradotto: poca spesa, tantissima resa.',
-		rilievoLucido: 'L’effetto rilievo è sempre lucido.',
+		rilievoLucido: 'I colori stampati saranno opachi, mentre l’effetto rilievo, dove applicato, sarà sempre lucido.',
 		foglio: 'Con questa misura entrano <b>{n} etichette per foglio</b> ({cols} × {rows} su un foglio {misura}): {qty} pezzi sono <b>{fogli}</b>.',
 		foglioUno: '{n} foglio',
 		foglioTanti: '{n} fogli',
@@ -181,7 +181,7 @@ const en: Configuratore = {
 	hint: {
 		materiale: 'Not sure which one? White works almost every time.',
 		senzaLamina: 'Perfect if you need high-quality stickers for a short-term promo. Translation: low cost, huge payoff.',
-		rilievoLucido: 'The embossed effect is always glossy.',
+		rilievoLucido: 'The printed colors will be matte, while the embossed effect, where applied, will always be glossy.',
 		foglio: 'At this size you get <b>{n} labels per sheet</b> ({cols} × {rows} on a {misura} sheet): {qty} pieces are <b>{fogli}</b>.',
 		foglioUno: '{n} sheet',
 		foglioTanti: '{n} sheets',
@@ -313,7 +313,7 @@ const es: Configuratore = {
 	hint: {
 		materiale: '¿No sabes cuál elegir? El blanco va bien casi siempre.',
 		senzaLamina: 'Ideal si necesitas pegatinas de alta calidad para una promoción temporal. Traducido: poco gasto, muchísimo resultado.',
-		rilievoLucido: 'El efecto relieve siempre es brillante.',
+		rilievoLucido: 'Los colores impresos serán mate, mientras que el efecto relieve, donde se aplique, será siempre brillante.',
 		foglio: 'Con este tamaño caben <b>{n} etiquetas por hoja</b> ({cols} × {rows} en una hoja de {misura}): {qty} unidades son <b>{fogli}</b>.',
 		foglioUno: '{n} hoja',
 		foglioTanti: '{n} hojas',
@@ -445,7 +445,7 @@ const fr: Configuratore = {
 	hint: {
 		materiale: 'Vous hésitez ? Le blanc convient presque toujours.',
 		senzaLamina: 'Idéal si vous voulez des stickers de qualité pour une promo temporaire. En clair : petit budget, grand effet.',
-		rilievoLucido: 'L’effet relief est toujours brillant.',
+		rilievoLucido: 'Les couleurs imprimées seront mates, tandis que l’effet relief, là où il est appliqué, sera toujours brillant.',
 		foglio: 'À cette taille, vous avez <b>{n} étiquettes par planche</b> ({cols} × {rows} sur une planche de {misura}) : {qty} pièces font <b>{fogli}</b>.',
 		foglioUno: '{n} planche',
 		foglioTanti: '{n} planches',
@@ -577,7 +577,7 @@ const de: Configuratore = {
 	hint: {
 		materiale: 'Unsicher? Weiß passt fast immer.',
 		senzaLamina: 'Ideal, wenn du hochwertige Aufkleber für eine kurze Aktion brauchst. Heißt: wenig Geld, richtig viel Wirkung.',
-		rilievoLucido: 'Der Relief-Effekt ist immer glänzend.',
+		rilievoLucido: 'Die gedruckten Farben sind matt, der Relief-Effekt ist dort, wo er aufgetragen wird, immer glänzend.',
 		foglio: 'Bei dieser Größe passen <b>{n} Etiketten auf einen Bogen</b> ({cols} × {rows} auf einem Bogen von {misura}): {qty} Stück sind <b>{fogli}</b>.',
 		foglioUno: '{n} Bogen',
 		foglioTanti: '{n} Bögen',
@@ -709,7 +709,7 @@ const nl: Configuratore = {
 	hint: {
 		materiale: 'Weet je het niet? Wit is bijna altijd goed.',
 		senzaLamina: 'Ideaal als je stickers van hoge kwaliteit nodig hebt voor een tijdelijke actie. Oftewel: weinig kosten, heel veel resultaat.',
-		rilievoLucido: 'Het reliëfeffect is altijd glanzend.',
+		rilievoLucido: 'De gedrukte kleuren zijn mat, terwijl het reliëfeffect, waar het wordt aangebracht, altijd glanzend is.',
 		foglio: 'Bij dit formaat passen er <b>{n} etiketten op een vel</b> ({cols} × {rows} op een vel van {misura}): {qty} stuks zijn <b>{fogli}</b>.',
 		foglioUno: '{n} vel',
 		foglioTanti: '{n} vellen',

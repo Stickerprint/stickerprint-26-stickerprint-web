@@ -17,7 +17,7 @@
 	import { loadDraft, saveDraft, saveCartFile, saveCartPreview } from '$lib/utils/draftStore';
 	import { addToCart } from '$lib/cart';
 	import { offreBaseBianco } from '$lib/base-bianco';
-	import { quoteWith, minForShape, startSize, sizeProposals, proportionalSize, sizeRule, showFinishStep, showMaterialStep, type EngineConfig } from '$lib/pricing/engine';
+	import { quoteWith, minForShape, startSize, sizeProposals, proportionalSize, sizeRule, showFinishStep, showMaterialStep, RILIEVO_NOTE, type EngineConfig } from '$lib/pricing/engine';
 	import { MM_PER_IN, mmToUnit, unitToMm, snapMm } from '$lib/i18n';
 	import { usaLingua } from '$lib/traduzioni';
 	import { formatAmount, toCurrency, sceltaIva } from '$lib/i18n';
@@ -94,7 +94,7 @@
 	const tipoSagome = $derived(product === 'fogli_adesivi' ? 'fogli' : 'sagome');
 	/* titolo e nota del passo finitura: il listino li scrive in italiano, qui si traducono i due testi noti */
 	const finishTitle = $derived(cfg.finishTitle === 'Stampa' ? t('configuratore.passi.finituraStampa') : (cfg.finishTitle ?? t('configuratore.passi.finitura')));
-	const finishNote = $derived(cfg.finishNote === "L'effetto rilievo è sempre lucido." ? t('configuratore.hint.rilievoLucido') : (cfg.finishNote ?? ''));
+	const finishNote = $derived(cfg.finishNote && RILIEVO_NOTE.includes(cfg.finishNote) ? t('configuratore.hint.rilievoLucido') : (cfg.finishNote ?? ''));
 	/* totali: i centesimi si vedono solo quando ci sono (27,50 € · 160 €) */
 	const eurT = (v: number) => { const c = toCurrency(v, locale.currency); return prezzo(v, Math.abs(c - Math.round(c)) > 0.004 ? 2 : 0); };
 	/* prezzo al pezzo: due decimali, tre sotto i 10 centesimi */
@@ -452,7 +452,8 @@
 				<div class="tiles">
 					{#each FIN_VIS as f (f.id)}
 						<button type="button" class="tile" class:is-on={finitura === f.id} aria-pressed={finitura === f.id} onclick={() => (finitura = f.id)}>
-							{#if f.tag}<span class="tile__tag">{opz('finiture', f.id, 'tag', f.tag)}</span>{/if}
+							<!-- con una scelta sola l'etichetta «Consigliato» non ha senso -->
+							{#if f.tag && FIN_VIS.length > 1}<span class="tile__tag">{opz('finiture', f.id, 'tag', f.tag)}</span>{/if}
 							<img src={f.img} alt="" />
 							<b>{nomeFinitura(f)}</b>
 							<small>{opz('finiture', f.id, 'description', f.description ?? '')}</small>

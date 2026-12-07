@@ -22,7 +22,8 @@
 
 	const SHAPES = $derived(cfg.shapes.filter((s) => s.visible));
 	const MATERIALS = $derived(cfg.materials.filter((m) => m.visible));
-	const FINISHES = $derived(cfg.finishes.filter((f) => f.visible));
+	/* nello Studio restano anche le finiture ritirate dal sito (UV lucida del rilievo): servono per gli ordini gia' fatti */
+	const FINISHES = $derived(cfg.finishes.filter((f) => f.visible || f.ritirata));
 	const showFinish = $derived(showFinishStep(cfg));
 	const showMaterials = $derived(showMaterialStep(cfg));
 
