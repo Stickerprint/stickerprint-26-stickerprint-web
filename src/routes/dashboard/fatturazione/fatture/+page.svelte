@@ -23,7 +23,9 @@
 	function distinta() { window.open(`/dashboard/fatturazione/fatture/distinta?ids=${selManuali.join(',')}`, '_blank'); }
 	function genXml() { window.open(`/dashboard/fatturazione/fatture/xml?ids=${[...selected].join(',')}`, '_blank'); setTimeout(() => { selected = new Set(); invalidateAll(); }, 1500); }
 	const tot = $derived(list.reduce((s, i) => s + Number(i.amount_gross), 0));
-	const net = $derived(list.reduce((s, i) => s + Number(i.subtotal_net) - Number(i.discount_net) + Number(i.express_net), 0));
+	/* imponibile di una fattura: lo stesso della colonna «Imponibile». Anche gli importi mese per mese della barra sono IVA esclusa (Mattia, 7/12/2026) */
+	const imponibile = (i: { subtotal_net: number; discount_net: number; express_net: number }) => Number(i.subtotal_net) - Number(i.discount_net) + Number(i.express_net);
+	const net = $derived(list.reduce((s, i) => s + imponibile(i), 0));
 </script>
 
 <svelte:head><title>Fatture {data.year} | Dashboard</title></svelte:head>
@@ -36,9 +38,9 @@
 		<button type="button" class="btn btn--green" disabled={selected.size === 0} onclick={genXml}>📤 Genera XML fatture elettroniche ({selected.size})</button>
 	</div>
 </div>
-<MonthBar bind:month year={data.year} items={data.invoices} dateOf={(i: { issued_at: string }) => i.issued_at} amountOf={(i: { amount_gross: number }) => Number(i.amount_gross)} unit="fatt." />
+<MonthBar bind:month year={data.year} items={data.invoices} dateOf={(i: { issued_at: string }) => i.issued_at} amountOf={imponibile} unit="fatt." />
 {#if cerca}<p class="stats5-rif">Ricerca di <b>«{cerca}»</b> in <b>tutto il {data.year}</b>, tutti i mesi insieme: elenco e totali qui sotto sono delle fatture trovate.</p>
-{:else}<p class="stats5-rif">Stai guardando <b>{meseLabel}</b>: elenco e totali qui sotto sono solo di {meseLabel}.</p>{/if}
+{:else}<p class="stats5-rif">Stai guardando <b>{meseLabel}</b>: elenco e totali qui sotto sono solo di {meseLabel}. Gli importi dei mesi qui sopra sono <b>IVA esclusa</b>.</p>{/if}
 <div class="dcard filters" style="grid-template-columns:1fr auto">
 	<input type="text" placeholder="Cerca numero, intestatario, email o P.IVA…" bind:value={search} />
 	<div class="year-bar" role="group" aria-label="Tipo di fattura">{#each [['tutte', 'Tutte'], ['ecommerce', '🛒 E-commerce'], ['manuali', '✏️ Manuali']] as [k, l] (k)}<a href="?" class:is-active={canale === k} onclick={(e) => { e.preventDefault(); canale = k as typeof canale; selected = new Set(); }}>{l}</a>{/each}</div>
@@ -55,7 +57,7 @@
 					<td><a class="oid" href="/dashboard/fatturazione/fatture/{inv.id}">{inv.number}</a>{#if ddtsOf(inv).length}<div class="osub">DDT {ddtsOf(inv).join(', ')}</div>{/if}{#if inv.xml_generated_at}<div class="osub" style="color:#15803d">🔒 XML generato il {dmy(inv.xml_generated_at)}</div>{/if}</td>
 					<td>{dmy(inv.issued_at)}</td>
 					<td><b>{b.company || `${b.first_name ?? ''} ${b.last_name ?? ''}`}</b><div class="osub">{inv.email}{#if b.vat} · P.IVA {b.vat}{/if}</div></td>
-					<td>{money(Number(inv.subtotal_net) - Number(inv.discount_net) + Number(inv.express_net))}</td>
+					<td>{money(imponibile(inv))}</td>
 					<td>{money(Number(inv.vat_amount))}</td>
 					<td style="text-align:right"><b>{money(Number(inv.amount_gross))}</b></td>
 					<td>{#if paymentIcon(inv.payment_method)}<img src={paymentIcon(inv.payment_method)} alt={paymentLabel(inv.payment_method)} title={paymentLabel(inv.payment_method)} style="height:16px;vertical-align:middle" />{:else}{paymentLabel(inv.payment_method)}{/if}{#if inv.payment_terms?.length > 1}<div class="osub">{inv.payment_terms.length} rate</div>{/if}{#if inv.sent_at}<div class="osub">✉️ inviata</div>{/if}</td>
