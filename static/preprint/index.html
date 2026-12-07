@@ -6572,8 +6572,12 @@ function renderCore(ppm,withMat){
   if(withMat&&S.vistaBianco&&(S.vetro||baseBiancoAttiva())){try{c=vistaBianco(S.vetro?c:layerBianco(ppm),ppm);}catch(e){console.error('[bianco]',e);}}
   if(withMat&&S.lamina==='opaca'&&S.prod!=='resin'){
     const o=document.createElement('canvas');o.width=c.width;o.height=c.height;
-    const g=o.getContext('2d');g.drawImage(c,0,0);
-    g.globalCompositeOperation='source-atop';g.fillStyle='rgba(18,18,28,0.08)';g.fillRect(0,0,o.width,o.height);
+    /* OPACA SENZA INGRIGIRE IL BIANCO (Mattia, 7/12/2026, logo AMORMEA: "perche' lo vedo cosi' grigio?"): il velo
+       scuro dell'8% portava il bianco a 236 e i fondi chiari sembravano grigi. La laminazione opaca vera non scurisce
+       il bianco: spegne i neri e un poco i colori. Qui: contrasto 0,94, luminosita' 1,03 (il bianco resta 255, il nero
+       sale a 8) e saturazione 0,9. Solo anteprima: il file di stampa non cambia. */
+    const g=o.getContext('2d');
+    g.filter='saturate(0.9) contrast(0.94) brightness(1.03)';g.drawImage(c,0,0);g.filter='none';
     c=o;}
   /* [sito] adesivi in rilievo: l'effetto va sopra la finitura, e resta lucido anche con l'UV opaca */
   /* rilievo: la maschera (e l'analisi visiva) partono subito al caricamento, anche se il
