@@ -2265,7 +2265,18 @@ function togliMacchioline(m,w,h,minFrac,rFrac,polvere){
     peso.push(a);n++;}
   let big=0;for(let k=1;k<n;k++)if(peso[k]>peso[big])big=k;
   const out=Uint8Array.from(m);
-  for(let i=0;i<N;i++)if(m[i]&&lab[i]!==big&&peso[lab[i]]<min)out[i]=0;
+  let tolti=0;for(let i=0;i<N;i++)if(m[i]&&lab[i]!==big&&peso[lab[i]]<min){out[i]=0;tolti++;}
+  /* I PUNTINI DELLE SCRITTE (Mattia, 7/12/2026, "www.amormea.com" usciva senza punti): nelle scritte spaziate il
+     punto sta piu' lontano dei 4 px che fanno gruppo, e da solo e' sotto la soglia: spariva. Un pezzo tolto che non
+     e' polvere (almeno il doppio) e sta entro il 2% del lato lungo da cio' che resta, torna: e' un dettaglio del
+     disegno (punti, accenti, i puntini delle i). Lo sporco lontano dal disegno resta fuori. */
+  if(tolti&&polvere>0){
+    const R=Math.max(r+1,Math.round(0.02*Math.max(w,h))),R2=R*R,dk=edt2d(out,w,h),seen=new Uint8Array(N),st2=[];
+    for(let s=0;s<N;s++){if(!m[s]||out[s]||seen[s])continue;
+      st2.length=0;st2.push(s);seen[s]=1;const comp=[s];let vicino=false;
+      while(st2.length){const i=st2.pop(),x=i%w,y=(i/w)|0;if(dk[i]<=R2)vicino=true;
+        for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1]){if(j>=0&&m[j]&&!out[j]&&!seen[j]){seen[j]=1;st2.push(j);comp.push(j);}}}
+      if(vicino&&comp.length>=2*polvere)for(const i of comp)out[i]=1;}}
   return out;}
 function largestComponent(bin,w,h){const seen=new Uint8Array(w*h),out=new Uint8Array(w*h);
   let bs=-1,bn=0;const st=[];
@@ -3329,23 +3340,16 @@ function autoSegment(){
    ritagliato sul tracciato (vedi buildCut / inkLayer). */
 function geoIdx(){
   if($('shp').value!=='diecut'){
-    /* ETICHETTA IMPAGINATA SU UN FOGLIO (THE BULL, 7/10/2026): il file e' un disegno piccolo in
-       mezzo a un grande sfondo uniforme (meno del 60% dell'immagine, niente sul bordo). La rete di
-       sicurezza "tieni tutto" vince (lo sfondo a grana di carta da' punteggi bassi a tutti), ma
-       dentro un rettangolo o un tondo il cliente vedrebbe la sua etichetta minuscola in un campo
-       bianco: si tiene il disegno scontornato, come con la sagoma. Se il cliente ha scelto lui
-       dalla barra ("Rimetti il file com'era") non si tocca. Con la sagoma non cambia niente. */
-    /* LA RIMOZIONE MENO DISTRUTTIVA, come con la sagoma (Mattia, 7/12/2026, logo AMORMEA: cambiando la sagoma in
-       quadrato sparivano la G di PIERCING ed "EA.C" di AMORMEA.COM). Qui si prendeva la PRIMA rimozione in classifica
-       ("modello 1 col 6%"), che buttava come fondo le lettere centrali, le piu' chiare della sfumatura oro (sicuri 0,82:
-       il 18% della grafica certa via). Ora fra le rimozioni che non toccano il bordo si sceglie quella col punteggio
-       migliore fra le sicure (>= 0,9); se nessuna lo e', resta il file intero. */
-    if(!S.sceltaUtente&&S.chosen>=0&&S.cands[S.chosen]&&S.cands[S.chosen].st.kind==='intero'){
-      let i=-1;
-      for(let k=0;k<S.cands.length;k++){const c=S.cands[k];
-        if(c.st.kind==='intero'||c.keptPct>0.6||(c.borderTouch||0)>0.05)continue;
-        if((c.sicuri===undefined?1:c.sicuri)<0.9)continue;
-        if(i<0||c.score>S.cands[i].score)i=k;}
+    /* NIENTE RIMOZIONI DA SOLO NELLE FORME GEOMETRICHE (Mattia, 7/12/2026: "togli sta cosa che cancella parti delle
+       immagini senza che il cliente lo chieda", ordine SP00737 sigillo in un tondo: il riflesso chiaro se ne andava
+       col fondo; prima ancora il logo AMORMEA perdeva lettere passando a quadrato). In un tondo, quadrato o
+       rettangolo il taglio non dipende dal disegno: il motore non sceglie piu' una rimozione al posto di "tieni
+       tutto". La rimozione la fa solo chi la chiede (Rimuovi sfondo, proposte, Solo il disegno). Era la regola
+       THE BULL del 7/10/2026 (etichetta piccola in un grande campo): ora quel file resta intero nella forma.
+       Anche quando in cima alla classifica c'e' una rimozione, senza una scelta a mano si usa "tieni tutto"; tornando
+       alla sagoma si riprende la scelta di partenza (cropAuto, qui sotto). */
+    if(!S.sceltaUtente&&S.chosen>=0&&S.cands[S.chosen]&&S.cands[S.chosen].st.kind!=='intero'){
+      const i=S.cands.findIndex(c=>c.st.kind==='intero');
       if(i>=0){S.chosenPrimaCrop=S.chosen;S.chosen=i;S.cropAuto=true;}}
     return S.chosen;}
   /* Tornando alla SAGOMA dopo una forma geometrica (SP00680, 26/11/2026): la scelta fatta qui sopra
