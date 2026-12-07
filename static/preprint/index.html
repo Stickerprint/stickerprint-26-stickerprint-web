@@ -3335,9 +3335,18 @@ function geoIdx(){
        dentro un rettangolo o un tondo il cliente vedrebbe la sua etichetta minuscola in un campo
        bianco: si tiene il disegno scontornato, come con la sagoma. Se il cliente ha scelto lui
        dalla barra ("Rimetti il file com'era") non si tocca. Con la sagoma non cambia niente. */
+    /* LA RIMOZIONE MENO DISTRUTTIVA, come con la sagoma (Mattia, 7/12/2026, logo AMORMEA: cambiando la sagoma in
+       quadrato sparivano la G di PIERCING ed "EA.C" di AMORMEA.COM). Qui si prendeva la PRIMA rimozione in classifica
+       ("modello 1 col 6%"), che buttava come fondo le lettere centrali, le piu' chiare della sfumatura oro (sicuri 0,82:
+       il 18% della grafica certa via). Ora fra le rimozioni che non toccano il bordo si sceglie quella col punteggio
+       migliore fra le sicure (>= 0,9); se nessuna lo e', resta il file intero. */
     if(!S.sceltaUtente&&S.chosen>=0&&S.cands[S.chosen]&&S.cands[S.chosen].st.kind==='intero'){
-      const i=S.cands.findIndex(c=>c.st.kind!=='intero');
-      if(i>=0&&S.cands[i].keptPct<=0.6&&(S.cands[i].borderTouch||0)<=0.05){S.chosenPrimaCrop=S.chosen;S.chosen=i;S.cropAuto=true;}}
+      let i=-1;
+      for(let k=0;k<S.cands.length;k++){const c=S.cands[k];
+        if(c.st.kind==='intero'||c.keptPct>0.6||(c.borderTouch||0)>0.05)continue;
+        if((c.sicuri===undefined?1:c.sicuri)<0.9)continue;
+        if(i<0||c.score>S.cands[i].score)i=k;}
+      if(i>=0){S.chosenPrimaCrop=S.chosen;S.chosen=i;S.cropAuto=true;}}
     return S.chosen;}
   /* Tornando alla SAGOMA dopo una forma geometrica (SP00680, 26/11/2026): la scelta fatta qui sopra
      per il rettangolo restava appiccicata — maschera cambiata e pulizia delle macchioline accesa —
