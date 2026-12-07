@@ -351,7 +351,7 @@
 	const stageH = $derived(stretto ? (foglio ? 300 : 250) : Math.max(280, Math.min(foglio ? 520 : 480, altoV - 454)));
 	/* etichetta sulla riga della quantita': "Consigliato" sui 100 pezzi, "Più conveniente" sulla quantita' consigliata dal listino */
 	const tagQty = (n: number) => (n === 100 ? 'cons' : n === cfg.recommendedQty ? 'conv' : null);
-	const riga = $derived([opz(tipoSagome, shape?.id ?? '', 'label', shape?.label), misure(w, h), ...(showMaterials ? [opz('materiali', material?.id ?? '', 'label', material?.label)] : []), ...(showFinish && finish?.laminate ? [vernice && finish.id === 'lucida' ? t('configuratore.hint.vernice').toLowerCase() : t('configuratore.nuovo.lamina', { finitura: opz('finiture', finish.id, 'label', finish.label).toLowerCase() })] : []), ...(conBase && baseBianco ? [t('configuratore.hint.baseBianco').toLowerCase()] : [])].filter(Boolean).join(' · '));
+	const riga = $derived([opz(tipoSagome, shape?.id ?? '', 'label', shape?.label), misure(w, h), ...(showMaterials ? [opz('materiali', material?.id ?? '', 'label', material?.label)] : []), ...(showFinish && finish?.laminate ? [vernice && finish.id === 'lucida' ? t('configuratore.hint.vernice').toLowerCase() : finish.id.startsWith('uv-') ? t('configuratore.nuovo.stampaUv', { finitura: opz('finiture', finish.id, 'label', finish.label) }) : t('configuratore.nuovo.lamina', { finitura: opz('finiture', finish.id, 'label', finish.label).toLowerCase() })] : []), ...(conBase && baseBianco ? [t('configuratore.hint.baseBianco').toLowerCase()] : [])].filter(Boolean).join(' · '));
 	const gratis = $derived(toCurrency(cartGross + q.gross, locale.currency) >= locale.freeShipping);
 	const ACCEPT = 'image/png,image/jpeg,image/svg+xml,application/pdf';
 </script>
