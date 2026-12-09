@@ -41,6 +41,16 @@
 			<div class="fz-riga"><span>Entro 30 giorni ({data.pagamenti?.nTrenta ?? 0})</span><span>{money(data.pagamenti?.trenta ?? 0)}</span></div>
 			<div class="osub">Solo le fatture dei fornitori caricate in <u>Fatture fornitori</u>: quello che non è stato caricato qui non si vede.</div>
 		</a>
+		<a class="dcard fz-num" href="/dashboard/finanza/iva">
+			<small>IVA del {data.iva?.n ?? '—'}° trimestre</small>
+			{#if data.iva}
+				<b>{data.iva.daVersare > 0 ? money(data.iva.daVersare) : data.iva.creditoDaRiportare > 0 ? money(data.iva.creditoDaRiportare) : money(0)}</b>
+				<div class="fz-riga"><span>{data.iva.daVersare > 0 ? 'Da versare' : data.iva.creditoDaRiportare > 0 ? 'A credito' : 'Niente da versare'}{data.iva.stato === 'in_corso' ? ', stima a oggi' : ''}</span><span>entro il {dmy(data.iva.scadenza)}</span></div>
+				<div class="fz-riga"><span>Sulle vendite</span><span>{money(data.iva.ivaDebito)}</span></div>
+				<div class="fz-riga"><span>Sugli acquisti</span><span>− {money(data.iva.ivaCredito)}</span></div>
+				<div class="osub">{data.iva.incompleta ? 'Conto incompleto: nella pagina IVA c’è scritto che cosa manca.' : 'Stima dalle fatture emesse e ricevute, con l’1% del versamento trimestrale.'}</div>
+			{:else}<b>—</b><p class="osub">Le fatture non si leggono: apri la pagina IVA per il motivo.</p>{/if}
+		</a>
 	</div>
 
 	{#if daRiconciliare}<a class="dcard fz-avviso fz-avviso--blu" href="/dashboard/finanza/movimenti">🏦 <b>{daRiconciliare}</b> {daRiconciliare === 1 ? 'movimento della banca è' : 'movimenti della banca sono'} da riconciliare →</a>{/if}

@@ -31,7 +31,7 @@ export function fintoDb(iniziale: Record<string, Row[]> = {}): { db: any; tabell
 		return out;
 	};
 	class Q {
-		op = 'select'; sel = '*'; filtri: ((r: Row) => boolean)[] = []; ordini: [string, boolean][] = []; lim?: number; carico: any; opz: any = {}; torna = false; uno: null | 'single' | 'maybe' = null; testa = false;
+		op = 'select'; sel = '*'; filtri: ((r: Row) => boolean)[] = []; ordini: [string, boolean][] = []; lim?: number; da = 0; carico: any; opz: any = {}; torna = false; uno: null | 'single' | 'maybe' = null; testa = false;
 		constructor(public nome: string) {}
 		select(sel = '*', o: any = {}) { if (this.op === 'select') { this.sel = sel; this.testa = !!o.head; } else { this.torna = true; this.sel = sel; } return this; }
 		insert(r: any) { this.op = 'insert'; this.carico = r; return this; }
@@ -44,6 +44,8 @@ export function fintoDb(iniziale: Record<string, Row[]> = {}): { db: any; tabell
 		in(c: string, v: any[]) { this.filtri.push((r) => v.includes(r[c])); return this; }
 		not(c: string, op: string, v: string) { const l = v.replace(/[()]/g, '').split(','); this.filtri.push((r) => (op === 'in' ? !l.includes(r[c]) : true)); return this; }
 		gte(c: string, v: any) { this.filtri.push((r) => r[c] >= v); return this; }
+		lte(c: string, v: any) { this.filtri.push((r) => r[c] <= v); return this; }
+		range(da: number, a: number) { this.da = da; this.lim = a + 1; return this; }
 		lt(c: string, v: any) { this.filtri.push((r) => r[c] < v); return this; }
 		ilike(c: string, v: string) { const q = v.replace(/%/g, '').toLowerCase(); this.filtri.push((r) => String(r[c] ?? '').toLowerCase().includes(q)); return this; }
 		order(c: string, o: any = {}) { this.ordini.push([c, o.ascending !== false]); return this; }
@@ -57,7 +59,7 @@ export function fintoDb(iniziale: Record<string, Row[]> = {}): { db: any; tabell
 				righe = t.filter(passa);
 				for (const [c, asc] of [...this.ordini].reverse()) righe = [...righe].sort((a, b) => (a[c] === b[c] ? 0 : (a[c] > b[c] ? 1 : -1) * (asc ? 1 : -1)));
 				const count = righe.length;
-				if (this.lim != null) righe = righe.slice(0, this.lim);
+				if (this.lim != null || this.da) righe = righe.slice(this.da, this.lim ?? undefined);
 				return this.testa ? { data: null, error: null, count } : this.fine(righe.map((r) => proietta(this.nome, r, this.sel)).filter(Boolean), count);
 			}
 			if (this.op === 'insert' || this.op === 'upsert') {

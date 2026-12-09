@@ -59,6 +59,7 @@
 			{ label: 'Movimenti della banca', href: '/dashboard/finanza/movimenti' },
 			{ label: 'Scadenzario', href: '/dashboard/finanza/scadenzario' },
 			{ label: 'Fatture fornitori', href: '/dashboard/finanza/fornitori' },
+			{ label: 'IVA', href: '/dashboard/finanza/iva' },
 			{ label: 'Conti', href: '/dashboard/finanza/conti' }
 		] },
 		{ id: 'anagrafica', title: 'Anagrafica', items: [

@@ -50,3 +50,13 @@ Non verificato sul servizio vero (da qui i loro siti non sono raggiungibili; end
 - Regole pure con test in `src/lib/finanza/`: `estratto.ts` (file della banca), `riconcilia.ts` (proposte e categorie), `fattura-passiva.ts` (XML e .p7m dei fornitori).
 - Server: `src/lib/server/finanza.ts`, `src/lib/server/unzip.ts` (zip e .xlsx senza librerie).
 - Stile: `src/lib/styles/finanza.css`, prefisso `fz-`.
+
+## IVA (9/12/2026)
+
+Pagina `/dashboard/finanza/iva`: liquidazione **trimestrale** stimata, per sapere prima quanto mettere da parte. La liquidazione ufficiale e l'F24 restano del commercialista.
+
+- Regole pure con test in `src/lib/finanza/iva.ts`; lettura dei dati in `ivaAnno` (`src/lib/server/finanza.ts`), che legge tutte le fatture dell'anno a blocchi da 1000.
+- A debito: IVA di fatture e note di credito emesse (`invoices`, `credit_notes`), per data del documento. A credito: IVA di `supplier_invoices`, per data del documento.
+- Un credito passa al trimestre dopo; un debito fino a 25,82 € non si versa e si somma al trimestre dopo. Versamento con l'1% di interessi entro 16/5, 20/8, 16/11; il quarto trimestre entro il 16/3 dell'anno dopo. Sabato e domenica la scadenza passa al lunedì (le feste no).
+- Non contati, e la pagina lo scrive: inversione contabile degli acquisti esteri, credito dell'anno prima, acconto del 27 dicembre, IVA non detraibile per intero, data di ricezione delle fatture dei fornitori (si usa quella del documento).
+- La Panoramica mostra il trimestre da versare o in corso.

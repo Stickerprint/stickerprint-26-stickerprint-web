@@ -8,6 +8,7 @@
 		{ href: '/dashboard/finanza/movimenti', label: 'Movimenti' },
 		{ href: '/dashboard/finanza/scadenzario', label: 'Scadenzario' },
 		{ href: '/dashboard/finanza/fornitori', label: 'Fatture fornitori' },
+		{ href: '/dashboard/finanza/iva', label: 'IVA' },
 		{ href: '/dashboard/finanza/conti', label: 'Conti' }
 	];
 	const attiva = (s: { href: string; exact?: boolean }) => (s.exact ? page.url.pathname === s.href : page.url.pathname.startsWith(s.href));

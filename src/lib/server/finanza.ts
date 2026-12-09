@@ -217,3 +217,46 @@ export function riepilogoScadenze(s: ScadenzaAperta[], oggi = oggiItalia()) {
 	const scadute = s.filter((x) => x.due < oggi), sette = s.filter((x) => x.due >= oggi && x.due <= tra(7)), trenta = s.filter((x) => x.due >= oggi && x.due <= tra(30));
 	return { totale: somma(s), n: s.length, scaduto: somma(scadute), nScaduto: scadute.length, sette: somma(sette), nSette: sette.length, trenta: somma(trenta), nTrenta: trenta.length };
 }
+
+/* ---------- IVA ---------- */
+import { liquidazione, type DocIva, type Trimestre } from '$lib/finanza/iva';
+
+/** tutte le righe di una lettura, a blocchi da 1000 (PostgREST non ne da' di piu' per volta) */
+async function tutte<T>(leggi: (da: number, a: number) => PromiseLike<{ data: T[] | null; error: { code?: string; message?: string } | null }>): Promise<{ righe: T[]; error: { code?: string; message?: string } | null }> {
+	const righe: T[] = [];
+	for (let da = 0; ; da += 1000) {
+		const { data, error } = await leggi(da, da + 999);
+		if (error) return { righe, error };
+		righe.push(...(data ?? []));
+		if ((data ?? []).length < 1000) return { righe, error: null };
+	}
+}
+const NATURA: Record<string, string> = { 'N3.1': 'esportazione', 'N3.2': 'cessione UE' };
+const nomeDi = (b: Record<string, string> | null, email: string | null) => b?.company || [b?.first_name, b?.last_name].filter(Boolean).join(' ') || email || '—';
+
+export interface IvaAnno { anno: number; trimestri: Trimestre[]; errore: string | null; /** perche' un pezzo del conto manca (mai un numero inventato) */ mancanti: string[] }
+
+/** Liquidazione trimestrale dell'anno: fatture e note di credito emesse, fatture dei fornitori caricate o arrivate dallo SDI */
+export async function ivaAnno(db: DB, anno: number, oggi = oggiItalia()): Promise<IvaAnno> {
+	const da = `${anno}-01-01`, a = `${anno}-12-31`;
+	type Emessa = { number: string; issued_at: string; subtotal_net: number; vat_amount: number; natura: string | null; billing: Record<string, string> | null; email: string | null };
+	type Passiva = { number: string; issued_at: string; supplier_name: string; net: number; vat: number; doc_type: string };
+	const colonne = 'number, issued_at, subtotal_net, vat_amount, natura, billing, email';
+	const [fatture, note, fornitori] = await Promise.all([
+		tutte<Emessa>((x, y) => db.from('invoices').select(colonne).gte('issued_at', da).lte('issued_at', a).order('issued_at').order('number').range(x, y)),
+		tutte<Emessa>((x, y) => db.from('credit_notes').select(colonne).gte('issued_at', da).lte('issued_at', a).order('issued_at').order('number').range(x, y)),
+		tutte<Passiva>((x, y) => db.from('supplier_invoices').select('number, issued_at, supplier_name, net, vat, doc_type').gte('issued_at', da).lte('issued_at', a).order('issued_at').order('number').range(x, y))
+	]);
+	if (fatture.error) return { anno, trimestri: [], errore: `Le fatture emesse non si leggono: ${fatture.error.message}`, mancanti: [] };
+	const mancanti: string[] = [];
+	if (note.error) mancanti.push(tabellaMancante(note.error) ? 'Le note di credito non sono contate: la loro tabella non è ancora attiva.' : `Le note di credito non sono contate: ${note.error.message}`);
+	if (fornitori.error) mancanti.push(tabellaMancante(fornitori.error) ? `L'IVA sugli acquisti manca: ${MIGRAZIONE_MANCANTE}` : `L'IVA sugli acquisti manca: ${fornitori.error.message}`);
+	else if (!fornitori.righe.length) mancanti.push(`L'IVA sugli acquisti è zero perché per il ${anno} non c'è nessuna fattura dei fornitori: arrivano dallo SDI oppure si caricano in Fatture fornitori.`);
+	const emessa = (tipo: 'vendita' | 'nota_credito') => (f: Emessa): DocIva => ({ tipo, date: f.issued_at, number: f.number, name: nomeDi(f.billing, f.email), net: Number(f.subtotal_net), vat: Number(f.vat_amount), nota: f.natura ? (NATURA[f.natura] ?? f.natura) : null });
+	const docs: DocIva[] = [
+		...fatture.righe.map(emessa('vendita')),
+		...(note.error ? [] : note.righe.map(emessa('nota_credito'))),
+		...(fornitori.error ? [] : fornitori.righe.map((f): DocIva => ({ tipo: 'acquisto', date: f.issued_at, number: f.number, name: f.supplier_name, net: Number(f.net), vat: Number(f.vat), nota: f.doc_type === 'TD04' ? 'nota di credito' : null })))
+	];
+	return { anno, trimestri: liquidazione(anno, docs, oggi), errore: null, mancanti };
+}

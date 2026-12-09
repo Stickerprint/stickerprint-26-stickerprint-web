@@ -2,7 +2,7 @@
 .fz-schede { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; background: var(--bg, #f6f7fb); padding: 6px 0; }
 .fz-schede a { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px; text-decoration: none; color: var(--ink); }
 .fz-schede a.is-active { background: var(--navy); color: #fff; border-color: var(--navy); }
-.fz-tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.fz-tre { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
 .fz-num { display: grid; gap: 6px; align-content: start; text-decoration: none; color: inherit; }
 .fz-num small { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .fz-num > b { font-family: var(--font-display); font-size: 30px; line-height: 1.1; }
@@ -28,3 +28,19 @@
 .fz-carica select, .fz-carica input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fff; }
 .fz-esiti { display: grid; gap: 4px; font-size: 13.5px; margin-top: 10px; }
 @media (max-width: 1100px) { .fz-tre { grid-template-columns: 1fr; } .fz-causale { max-width: none; } }
+/* IVA */
+.fz-quattro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.fz-periodo.is-active { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
+.fz-periodo > b { font-size: 22px; }
+.fz-due { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+.fz-calc { display: grid; margin: 10px 0; }
+.fz-calc > div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.fz-calc > div b { white-space: nowrap; }
+.fz-calc__tot { border-bottom: 0 !important; font-family: var(--font-display); font-weight: 800; font-size: 20px !important; padding-top: 14px !important; }
+.fz-barre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 14px 0 10px; text-align: center; }
+.fz-barre__area { height: 140px; display: flex; gap: 4px; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); }
+.fz-barre__area i { width: 22px; min-height: 2px; border-radius: 5px 5px 0 0; background: var(--navy); }
+.fz-barre__area i.is-credito, .fz-punto.is-credito { background: #b9c2e8; }
+.fz-punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--navy); }
+.fz-note { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+@media (max-width: 1100px) { .fz-quattro { grid-template-columns: repeat(2, 1fr); } .fz-due { grid-template-columns: 1fr; } }
