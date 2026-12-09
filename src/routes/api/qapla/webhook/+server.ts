@@ -5,6 +5,7 @@ import { PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { applyQaplaUpdate } from '$lib/server/qapla-status';
 import { trackingPageUrl } from '$lib/server/couriers/qapla';
 import type { RequestHandler } from './$types';
+import { originePerEmail } from '$lib/seo';
 
 /**
  * Webhook Qapla' (Impostazioni canale → Aggiornamenti → Webhook tracking, v1.3):
@@ -33,7 +34,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 			}
 			return json({ result: 'OK', matched });
 		}
-		const r = await applyQaplaUpdate(db, { trackingNumber: String(body.trackingNumber ?? ''), reference: (body.reference as string) ?? null, courier: (body.courier as string) ?? null, date: (body.date as string) ?? null, place: (body.place as string) ?? null, qaplaStatusID: (body.qaplaStatusID as string) ?? '0', qaplaStatus: (body.qaplaStatus as string) ?? null, statusDetails: (body.statusDetails as { id: number; detail: string }[]) ?? [] }, url.origin);
+		const r = await applyQaplaUpdate(db, { trackingNumber: String(body.trackingNumber ?? ''), reference: (body.reference as string) ?? null, courier: (body.courier as string) ?? null, date: (body.date as string) ?? null, place: (body.place as string) ?? null, qaplaStatusID: (body.qaplaStatusID as string) ?? '0', qaplaStatus: (body.qaplaStatus as string) ?? null, statusDetails: (body.statusDetails as { id: number; detail: string }[]) ?? [] }, originePerEmail(url));
 		return json({ result: 'OK', ...r });
 	} catch (e) {
 		console.error('[qapla webhook]', e);

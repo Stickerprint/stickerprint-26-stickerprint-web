@@ -4,6 +4,7 @@ import { env } from '$env/dynamic/private';
 import { PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { remindDueQuotes } from '$lib/server/richieste';
 import { inviaRichiestaRecensione } from '$lib/server/recensioni';
+import { originePerEmail } from '$lib/seo';
 import type { RequestHandler } from './$types';
 
 /**
@@ -54,13 +55,15 @@ export const GET: RequestHandler = async ({ request, url, locals }) => {
 	if (error) return json({ error: error.message }, { status: 500 });
 	const groups = new Map<string, typeof data>();
 	for (const o of data ?? []) { const k = o.checkout_group ?? o.id; if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(o); }
+	/* il cron arriva sull'indirizzo del deployment (vercel.app, protetto da login): nei link va il dominio vero */
+	const origin = originePerEmail(url);
 	const sent: string[] = [];
 	for (const [k, rows] of groups) {
 		if (explicit.length && rows.some((o) => o.status !== 'consegnato')) await db.from('orders').update({ status: 'consegnato', prod_stage: null, delivered_at: new Date().toISOString() }).eq(rows[0].checkout_group ? 'checkout_group' : 'id', k).neq('status', 'consegnato');
-		const r = await inviaRichiestaRecensione(db, rows as never, url.origin);
+		const r = await inviaRichiestaRecensione(db, rows as never, origin);
 		if (r.ok) sent.push(rows[0].number);
 	}
 	// stesso cron (piano Hobby: massimo due): solleciti automatici dei preventivi senza risposta
-	const quotes = explicit.length ? [] : await remindDueQuotes(db, url.origin, true).catch(() => [] as string[]);
+	const quotes = explicit.length ? [] : await remindDueQuotes(db, origin, true).catch(() => [] as string[]);
 	return json({ candidates: groups.size, sent, notFound: explicit.filter((n) => !(data ?? []).some((o) => o.number === n)), quotesReminded: quotes });
 };

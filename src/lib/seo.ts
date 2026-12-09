@@ -18,6 +18,17 @@ export function isProductionHost(host: string | null | undefined): boolean {
 	return h === SITE_HOST || h === `www.${SITE_HOST}`;
 }
 
+/**
+ * Indirizzo da mettere nei link delle email partite da un endpoint (bottone e pixel di apertura).
+ * I cron di Vercel non chiamano stickerprint.it ma l'indirizzo del singolo deployment (…vercel.app), che e' protetto
+ * dal login di Vercel: con `url.origin` il cliente che cliccava finiva su una pagina di accesso di Vercel e il pixel
+ * non si caricava. Dal 25/09 al 9/12/2026 le richieste di recensione automatiche sono partite tutte cosi' (116, mai aperte).
+ * Da un indirizzo vercel.app si scrive sempre il dominio definitivo; in locale e sul dominio vero resta l'origine della richiesta.
+ */
+export function originePerEmail(url: URL): string {
+	return /\.vercel\.app$/i.test(url.hostname) ? SITE_URL : url.origin;
+}
+
 /** percorsi che non vanno mai in indice (area personale, dashboard, checkout, link con token) */
 const PRIVATE_PREFIXES = ['/account', '/dashboard', '/admin', '/checkout', '/login', '/signup', '/logout', '/reset-password', '/auth', '/api', '/fattura', '/preventivo', '/conferma', '/assistenza', '/recensione', '/proof'];
 export function isPrivatePath(pathname: string): boolean {
