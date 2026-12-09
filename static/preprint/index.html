@@ -3816,6 +3816,18 @@ function computeMask(){
     S.bgSrc=tr('colore dominante rimosso');
   }
   if(!S.bgCol){S.bgCol=[255,255,255];S.bgSrc=tr('non rilevabile, uso il bianco');}
+  /* ADESIVO GIA' TONDO (o quadrato) NELLA SUA FORMA (SP00743, 9/12/2026): il fondo tolto sta FUORI dal taglio, non e'
+     il fondo del disegno. Se quel fondo era BIANCO il bordo continua il colore del contorno del disegno: con il fondo
+     bianco del file (design 8) usciva un anello bianco, sull'olografico senza inchiostro, che nella prova del cliente
+     non c'e'. Con un fondo colorato (gli altri 11, neri) resta il colore tolto: il contorno sarebbe il filo neon.
+     S.bgCol NON si tocca (serve ai recuperi e alla pulizia dei bordi): si cambia solo il colore proposto, in buildPalette. */
+  S.bordoForma=null;
+  if(!S.rimuoviSfondo&&S.bgCol&&S.bgCol[0]>=235&&S.bgCol[1]>=235&&S.bgCol[2]>=235&&$('shp').value!=='diecut'&&formaGiaFatta(m,w,h,$('shp').value)){
+    const erB=erodeM(m,w,h,Math.max(1.5,Math.sqrt(w*h)*0.006)),rimB=[];
+    for(let i=0;i<w*h;i++){if(m[i]&&!erB[i]){const p=i*4;if(d[p+3]>=128)rimB.push([d[p],d[p+1],d[p+2]]);}}
+    const rcB=rimB.length>200?modeColor(rimB):null;
+    if(rcB&&rcB[3]>=0.15)S.bordoForma=[Math.round(rcB[0]),Math.round(rcB[1]),Math.round(rcB[2])];
+  }
   /* ------------------------------------------------------------------
      REGOLA ASSOLUTA: la grafica del cliente non si elimina, mai.
      Qualunque cosa abbia deciso lo scontorno, un pixel opaco che NON ha il
@@ -4145,6 +4157,8 @@ function buildPalette(){
     if(pal.length>=4)break;
     if(pal.some(p=>near(p,o.c)))continue;
     pal.push([Math.round(o.c[0]),Math.round(o.c[1]),Math.round(o.c[2])]);}
+  /* adesivo gia' nella sua forma con fondo bianco: il contorno del disegno deve esserci (SP00743) */
+  if(S.bordoForma&&!pal.some(p=>near(p,S.bordoForma))){if(pal.length>=4)pal.splice(3,1);pal.splice(1,0,S.bordoForma.slice());}
   /* se ho tolto uno sfondo opaco, quel colore deve esserci di sicuro */
   if(S.bgCol&&!pal.some(p=>near(p,S.bgCol))){
     if(pal.length>=4)pal.splice(3,1);
@@ -4192,7 +4206,7 @@ function buildPalette(){
        bianco al posto del fucsia, e il cliente costretto a rimediare a mano.
        -------------------------------------------------------------------- */
     const fondoTolto=!bgBianco&&/eliminat/.test(S.bgSrc||'');
-    const target=(!fondoTolto&&!bgBianco&&placcaVera&&dens>=0.45&&order.length&&!near(order[0].c,S.bgCol))
+    const target=S.bordoForma?S.bordoForma:(!fondoTolto&&!bgBianco&&placcaVera&&dens>=0.45&&order.length&&!near(order[0].c,S.bgCol))
                  ?order[0].c:S.bgCol;
     let bd=1e18;
     for(let i=0;i<pal.length;i++){
