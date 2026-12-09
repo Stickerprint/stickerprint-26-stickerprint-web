@@ -51,7 +51,7 @@
 					{:else}<span>Niente da versare</span><span>{money(0)}</span>{/if}
 				</div>
 			</div>
-			<p class="osub">Scadenza dell'F24: <b>{dmy(t.scadenza)}</b>{#if t.stato !== 'chiuso'} (tra {giorniA(t.scadenza)} giorni){:else} (passata){/if}.{#if t.n === 4} Il quarto trimestre si versa con il saldo della dichiarazione annuale.{/if}</p>
+			<p class="osub">Scadenza dell'F24: <b>{dmy(t.scadenza)}</b>{t.stato !== 'chiuso' ? `, tra ${giorniA(t.scadenza)} giorni` : ', già passata'}.{#if t.n === 4} Il quarto trimestre si versa con il saldo della dichiarazione annuale.{/if}</p>
 		</div>
 		<div class="dcard">
 			<h3>A debito e a credito nel {data.anno}</h3>
