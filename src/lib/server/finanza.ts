@@ -234,7 +234,7 @@ async function tutte<T>(leggi: (da: number, a: number) => PromiseLike<{ data: T[
 const NATURA: Record<string, string> = { 'N3.1': 'esportazione', 'N3.2': 'cessione UE' };
 const nomeDi = (b: Record<string, string> | null, email: string | null) => b?.company || [b?.first_name, b?.last_name].filter(Boolean).join(' ') || email || '—';
 
-export interface IvaAnno { anno: number; trimestri: Trimestre[]; errore: string | null; /** perche' un pezzo del conto manca (mai un numero inventato) */ mancanti: string[] }
+export interface IvaAnno { anno: number; trimestri: Trimestre[]; /** tutti i documenti dell'anno, per i grafici della Panoramica */ docs: DocIva[]; errore: string | null; /** perche' un pezzo del conto manca (mai un numero inventato) */ mancanti: string[] }
 
 /** Liquidazione trimestrale dell'anno: fatture e note di credito emesse, fatture dei fornitori caricate o arrivate dallo SDI */
 export async function ivaAnno(db: DB, anno: number, oggi = oggiItalia()): Promise<IvaAnno> {
@@ -247,7 +247,7 @@ export async function ivaAnno(db: DB, anno: number, oggi = oggiItalia()): Promis
 		tutte<Emessa>((x, y) => db.from('credit_notes').select(colonne).gte('issued_at', da).lte('issued_at', a).order('issued_at').order('number').range(x, y)),
 		tutte<Passiva>((x, y) => db.from('supplier_invoices').select('number, issued_at, supplier_name, net, vat, doc_type').gte('issued_at', da).lte('issued_at', a).order('issued_at').order('number').range(x, y))
 	]);
-	if (fatture.error) return { anno, trimestri: [], errore: `Le fatture emesse non si leggono: ${fatture.error.message}`, mancanti: [] };
+	if (fatture.error) return { anno, trimestri: [], docs: [], errore: `Le fatture emesse non si leggono: ${fatture.error.message}`, mancanti: [] };
 	const mancanti: string[] = [];
 	if (note.error) mancanti.push(tabellaMancante(note.error) ? 'Le note di credito non sono contate: la loro tabella non è ancora attiva.' : `Le note di credito non sono contate: ${note.error.message}`);
 	if (fornitori.error) mancanti.push(tabellaMancante(fornitori.error) ? `L'IVA sugli acquisti manca: ${MIGRAZIONE_MANCANTE}` : `L'IVA sugli acquisti manca: ${fornitori.error.message}`);
@@ -258,5 +258,15 @@ export async function ivaAnno(db: DB, anno: number, oggi = oggiItalia()): Promis
 		...(note.error ? [] : note.righe.map(emessa('nota_credito'))),
 		...(fornitori.error ? [] : fornitori.righe.map((f): DocIva => ({ tipo: 'acquisto', date: f.issued_at, number: f.number, name: f.supplier_name, net: Number(f.net), vat: Number(f.vat), nota: f.doc_type === 'TD04' ? 'nota di credito' : null })))
 	];
-	return { anno, trimestri: liquidazione(anno, docs, oggi), errore: null, mancanti };
+	return { anno, trimestri: liquidazione(anno, docs, oggi), docs, errore: null, mancanti };
+}
+
+/* ---------- andamento dell'anno (Panoramica) ---------- */
+import { ordiniAnno, type Ordini, type RigaOrdine } from '$lib/finanza/andamento';
+
+/** Ordini dell'anno divisi tra sito e manuali. Come nell'Analisi margini: fuori gli annullati e quelli del sito mai pagati. */
+export async function ordiniDellAnno(db: DB, anno: number): Promise<{ ordini: Ordini | null; errore: string | null }> {
+	const { righe, error } = await tutte<RigaOrdine>((x, y) => db.from('orders').select('id, checkout_group, channel, created_at, total_net, discount_amount').gte('created_at', `${anno - 1}-12-31`).lt('created_at', `${anno + 1}-01-02`).or('channel.neq.ecommerce,status.neq.attesa_pagamento').neq('status', 'annullato').order('created_at').order('id').range(x, y));
+	if (error) return { ordini: null, errore: `Gli ordini non si leggono: ${error.message}` };
+	return { ordini: ordiniAnno(anno, righe), errore: null };
 }

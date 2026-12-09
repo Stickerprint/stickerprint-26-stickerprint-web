@@ -44,6 +44,8 @@ export function fintoDb(iniziale: Record<string, Row[]> = {}): { db: any; tabell
 		in(c: string, v: any[]) { this.filtri.push((r) => v.includes(r[c])); return this; }
 		not(c: string, op: string, v: string) { const l = v.replace(/[()]/g, '').split(','); this.filtri.push((r) => (op === 'in' ? !l.includes(r[c]) : true)); return this; }
 		gte(c: string, v: any) { this.filtri.push((r) => r[c] >= v); return this; }
+		/** solo la forma `col.neq.val,col.neq.val` */
+		or(e: string) { const pezzi = e.split(',').map((x) => x.split('.')); this.filtri.push((r) => pezzi.some(([c, op, v]) => (op === 'neq' ? String(r[c]) !== v : String(r[c]) === v))); return this; }
 		lte(c: string, v: any) { this.filtri.push((r) => r[c] <= v); return this; }
 		range(da: number, a: number) { this.da = da; this.lim = a + 1; return this; }
 		lt(c: string, v: any) { this.filtri.push((r) => r[c] < v); return this; }

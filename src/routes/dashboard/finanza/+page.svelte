@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { money, dmy } from '$lib/dashboard/orders';
+	import ColonneDoppie from '$lib/components/finanza/ColonneDoppie.svelte';
 	let { data } = $props();
 	const liquidita = $derived(data.conti.reduce((a, c) => a + c.saldo, 0));
 	const daRiconciliare = $derived(data.conti.reduce((a, c) => a + c.da_riconciliare, 0));
+	const fino = $derived(data.anno === data.annoOggi ? Number(data.oggi.slice(5, 7)) : 12);
+	const anni = $derived([data.annoOggi - 2, data.annoOggi - 1, data.annoOggi].filter((a) => a >= 2020));
 </script>
 
 <svelte:head><title>Finanza | Dashboard</title></svelte:head>
@@ -51,6 +54,35 @@
 				<div class="osub">{data.iva.incompleta ? 'Conto incompleto: nella pagina IVA c’è scritto che cosa manca.' : 'Stima dalle fatture emesse e ricevute, con l’1% del versamento trimestrale.'}</div>
 			{:else}<b>—</b><p class="osub">Le fatture non si leggono: apri la pagina IVA per il motivo.</p>{/if}
 		</a>
+	</div>
+
+	<div class="fz-grafici">
+		<div class="dcard">
+			<div class="fz-testa"><h3>Imponibile {data.anno}</h3><div class="year-bar">{#each anni as a (a)}<a href="?anno={a}" class:is-active={a === data.anno}>{a}</a>{/each}</div></div>
+			{#if data.imponibile}
+				{@const im = data.imponibile}
+				<ColonneDoppie a={im.mesi.map((m) => m.costi)} b={im.mesi.map((m) => m.ricavi)} nomeA="Costi" nomeB="Ricavi" coloreA="#f87171" coloreB="#22b573" {fino} />
+				<div class="fz-totali">
+					<div><b>{money(im.ricavi)}</b><span class="fz-verde">↗ Ricavi</span></div>
+					<div><b>{money(im.costi)}</b><span class="fz-rosso">↘ Costi</span></div>
+					<div><b>{money(im.differenza)}</b><span>Differenza</span></div>
+				</div>
+				<p class="osub">Ricavi: imponibile delle fatture emesse, meno le note di credito. Costi: imponibile delle fatture dei fornitori arrivate dallo SDI o caricate; stipendi, imposte e spese senza fattura non ci sono.{#if data.costiMancanti} <b>{data.costiMancanti}</b>{/if}</p>
+			{:else}<p class="osub">Il grafico non si può fare: {data.costiMancanti ?? 'le fatture non si leggono'}.</p>{/if}
+		</div>
+		<div class="dcard">
+			<div class="fz-testa"><h3>Ordini del sito e ordini manuali {data.anno}</h3></div>
+			{#if data.ordini}
+				{@const o = data.ordini}
+				<ColonneDoppie a={o.mesi.map((m) => m.sito)} b={o.mesi.map((m) => m.manuali)} nomeA="Sito" nomeB="Manuali" coloreA="#2563eb" coloreB="#f5b400" {fino} sotto={(m) => `${o.mesi[m].nSito} ordini dal sito, ${o.mesi[m].nManuali} manuali`} />
+				<div class="fz-totali">
+					<div><b>{money(o.sito)}</b><span>Sito · {o.nSito} ordini</span></div>
+					<div><b>{money(o.manuali)}</b><span>Manuali · {o.nManuali} ordini</span></div>
+					<div><b>{o.sito + o.manuali > 0 ? `${Math.round((o.sito / (o.sito + o.manuali)) * 100)}%` : '—'}</b><span>Quota del sito</span></div>
+				</div>
+				<p class="osub">Imponibile degli ordini (listino meno codice sconto) nel mese in cui sono nati. Fuori gli annullati e quelli del sito mai pagati.</p>
+			{:else}<p class="osub">Il grafico non si può fare: {data.erroreOrdini}</p>{/if}
+		</div>
 	</div>
 
 	{#if daRiconciliare}<a class="dcard fz-avviso fz-avviso--blu" href="/dashboard/finanza/movimenti">🏦 <b>{daRiconciliare}</b> {daRiconciliare === 1 ? 'movimento della banca è' : 'movimenti della banca sono'} da riconciliare →</a>{/if}

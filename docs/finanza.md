@@ -60,3 +60,10 @@ Pagina `/dashboard/finanza/iva`: liquidazione **trimestrale** stimata, per saper
 - Un credito passa al trimestre dopo; un debito fino a 25,82 € non si versa e si somma al trimestre dopo. Versamento con l'1% di interessi entro 16/5, 20/8, 16/11; il quarto trimestre entro il 16/3 dell'anno dopo. Sabato e domenica la scadenza passa al lunedì (le feste no).
 - Non contati, e la pagina lo scrive: inversione contabile degli acquisti esteri, credito dell'anno prima, acconto del 27 dicembre, IVA non detraibile per intero, data di ricezione delle fatture dei fornitori (si usa quella del documento).
 - La Panoramica mostra il trimestre da versare o in corso.
+
+## Andamento in Panoramica (9/12/2026)
+
+Due grafici a colonne affiancate (`src/lib/components/finanza/ColonneDoppie.svelte`), regole pure con test in `src/lib/finanza/andamento.ts`, anno scelto con `?anno=`:
+
+- **Imponibile**: ricavi (fatture emesse meno note di credito) e costi (fatture dei fornitori in `supplier_invoices`) mese per mese, con i tre totali. Stipendi, imposte e spese senza fattura non sono costi qui, e il riquadro lo scrive.
+- **Ordini del sito e ordini manuali**: imponibile e numero degli ordini per `channel`, nel mese (italiano) in cui sono nati; un `checkout_group` e' un ordine, vale listino meno codice sconto; fuori gli annullati e quelli del sito mai pagati, come nell'Analisi margini (`ordiniDellAnno`).
