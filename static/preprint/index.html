@@ -3338,6 +3338,31 @@ function autoSegment(){
    alle forme geometriche, dove il taglio non dipende dal disegno.
    Il disegno non si perde lo stesso, perché viene rimesso dentro la sagoma
    ritagliato sul tracciato (vedi buildCut / inkLayer). */
+/* La parte tenuta e' gia' la forma geometrica scelta? Piena (buchi interni < 0,5%), e coincide con il tondo/ovale
+   inscritto nel suo riquadro o con il riquadro stesso (quadrato, rettangolo) per almeno il 96%. Tondo e quadrato
+   vogliono anche il riquadro quasi quadrato. Serve a geoIdx (SP00743). */
+function formaGiaFatta(m,w,h,shp){
+  if(!m||!w||!h||shp==='diecut')return false;
+  const N=w*h,fuori=new Uint8Array(N),st=[];
+  for(let x=0;x<w;x++){for(const i of [x,(h-1)*w+x])if(!m[i]&&!fuori[i]){fuori[i]=1;st.push(i);}}
+  for(let y=0;y<h;y++){for(const i of [y*w,y*w+w-1])if(!m[i]&&!fuori[i]){fuori[i]=1;st.push(i);}}
+  while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;
+    for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!m[j]&&!fuori[j]){fuori[j]=1;st.push(j);}}
+  let x0=w,y0=h,x1=-1,y1=-1,pieno=0,buchi=0;
+  for(let i=0;i<N;i++){if(fuori[i])continue;pieno++;if(!m[i])buchi++;const x=i%w,y=(i/w)|0;
+    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(pieno<0.1*N||buchi>0.005*pieno)return false;
+  const bw=x1-x0+1,bh=y1-y0+1,asp=bw/bh;
+  if((shp==='circle'||shp==='square')&&(asp<0.92||asp>1.08))return false;
+  const tondo=shp==='circle'||shp==='ellipse',cx=x0+bw/2,cy=y0+bh/2,rx=bw/2,ry=bh/2;
+  let inter=0,ideale=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const dentro=tondo?(((x+0.5-cx)/rx)**2+((y+0.5-cy)/ry)**2<=1):true;
+    const f=!fuori[y*w+x];
+    if(dentro){ideale++;if(f)inter++;}}
+  const unione=ideale+pieno-inter;
+  return unione>0&&inter/unione>=(shp==='rounded'?0.93:0.96);
+}
 function geoIdx(){
   if($('shp').value!=='diecut'){
     /* NIENTE RIMOZIONI DA SOLO NELLE FORME GEOMETRICHE (Mattia, 7/12/2026: "togli sta cosa che cancella parti delle
@@ -3348,9 +3373,22 @@ function geoIdx(){
        THE BULL del 7/10/2026 (etichetta piccola in un grande campo): ora quel file resta intero nella forma.
        Anche quando in cima alla classifica c'e' una rimozione, senza una scelta a mano si usa "tieni tutto"; tornando
        alla sagoma si riprende la scelta di partenza (cropAuto, qui sotto). */
-    if(!S.sceltaUtente&&S.chosen>=0&&S.cands[S.chosen]&&S.cands[S.chosen].st.kind!=='intero'){
-      const i=S.cands.findIndex(c=>c.st.kind==='intero');
-      if(i>=0){S.chosenPrimaCrop=S.chosen;S.chosen=i;S.cropAuto=true;}}
+    /* ECCEZIONE: L'ADESIVO GIA' TONDO (o quadrato) SU UN FONDO (SP00743, 9/12/2026: dodici adesivi tondi, ognuno un
+       PNG quadrato con gli angoli neri). Se cio' che resta dopo la rimozione e' GIA' la forma scelta, pieno e senza
+       buchi, la rimozione toglie solo la cornice fuori dal taglio e niente del disegno: si tiene, cosi' il disegno
+       riempie la forma come nella prova del cliente. "Tieni tutto" metteva l'intero quadrato dentro il tondo e
+       l'adesivo restava piccolo in un anello nero. Se la rimozione morde il disegno (lettere, riflessi) non e' la
+       forma e resta il file intero. */
+    if(!S.sceltaUtente&&S.chosen>=0&&S.cands[S.chosen]){
+      const shp=$('shp').value;
+      const ok=k=>{const c=S.cands[k];return c&&c.st.kind!=='intero'&&(c.sicuri===undefined?1:c.sicuri)>=0.9&&formaGiaFatta(c.mask,c.w,c.h,shp);};
+      let best=-1;
+      if(S.cands[S.chosen].st.kind!=='intero'&&ok(S.chosen))best=S.chosen;
+      else for(let k=0;k<S.cands.length;k++)if(ok(k)&&(best<0||S.cands[k].score>S.cands[best].score))best=k;
+      if(best>=0){if(best!==S.chosen){S.chosenPrimaCrop=S.chosen;S.chosen=best;S.cropAuto=true;}}
+      else if(S.cands[S.chosen].st.kind!=='intero'){
+        const i=S.cands.findIndex(c=>c.st.kind==='intero');
+        if(i>=0){S.chosenPrimaCrop=S.chosen;S.chosen=i;S.cropAuto=true;}}}
     return S.chosen;}
   /* Tornando alla SAGOMA dopo una forma geometrica (SP00680, 26/11/2026): la scelta fatta qui sopra
      per il rettangolo restava appiccicata — maschera cambiata e pulizia delle macchioline accesa —
