@@ -5,6 +5,7 @@ import { PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { applyQaplaUpdate } from '$lib/server/qapla-status';
 import { qaplaGet, trackingPageUrl } from '$lib/server/couriers/qapla';
 import type { RequestHandler } from './$types';
+import { originePerEmail } from '$lib/seo';
 
 /**
  * Rete di sicurezza del webhook: ogni ora (cron Vercel) rilegge da Qapla' lo stato delle spedizioni
@@ -26,7 +27,7 @@ export const GET: RequestHandler = async ({ request, url }) => {
 			const st = (sh.status ?? sh) as Record<string, unknown>;
 			const id = Number(st.statusID ?? sh.qaplaStatusID ?? st.id ?? NaN);
 			if (!Number.isFinite(id)) { out[t] = 'stato non letto'; continue; }
-			out[t] = await applyQaplaUpdate(db, { trackingNumber: t, reference: (sh.reference as string) ?? null, courier: ((sh.courier as Record<string, string>)?.code ?? (sh.courier as string)) ?? null, date: (st.date as string) ?? null, place: (st.place as string) ?? null, qaplaStatusID: id, qaplaStatus: (st.status as string) ?? null, statusDetails: st.statusDetailID ? [{ id: Number(st.statusDetailID), detail: String(st.statusDetail ?? '') }] : [] }, url.origin);
+			out[t] = await applyQaplaUpdate(db, { trackingNumber: t, reference: (sh.reference as string) ?? null, courier: ((sh.courier as Record<string, string>)?.code ?? (sh.courier as string)) ?? null, date: (st.date as string) ?? null, place: (st.place as string) ?? null, qaplaStatusID: id, qaplaStatus: (st.status as string) ?? null, statusDetails: st.statusDetailID ? [{ id: Number(st.statusDetailID), detail: String(st.statusDetail ?? '') }] : [] }, originePerEmail(url));
 		} catch (e) { out[t] = e instanceof Error ? e.message : 'errore'; }
 	}
 	/* ordini mandati a Qapla' in attesa di etichetta: il tracking arriva da getOrder */
