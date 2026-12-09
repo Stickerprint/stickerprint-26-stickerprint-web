@@ -421,7 +421,11 @@
 			g.save(); g.translate(a * ppm, a * ppm); g.scale(ppm, ppm); g.clip(bordo); g.setTransform(1, 0, 0, 1, 0, 0);
 			if (lay.sheet.bgImage && fg.sfondo) {
 				try {
-					const im = await caricaImg(fg.sfondo);
+					/* scaricato come blob, come i design: un'immagine presa direttamente dal link firmato di
+					   Supabase "sporca" il canvas e toBlob fallisce (SP00743, foglio con sfondo immagine) */
+					const rs = await fetch(fg.sfondo);
+					if (!rs.ok) throw new Error('sfondo');
+					const im = await caricaImg(URL.createObjectURL(await rs.blob()));
 					const k = Math.max((lay.sheet.w * ppm) / im.width, (lay.sheet.h * ppm) / im.height);
 					const dw = im.width * k, dh = im.height * k;
 					g.drawImage(im, a * ppm + (lay.sheet.w * ppm - dw) / 2, a * ppm + (lay.sheet.h * ppm - dh) / 2, dw, dh);
