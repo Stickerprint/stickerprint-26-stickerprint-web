@@ -291,9 +291,9 @@
 	   tracciato approvato, e i file dei design: lo studio NON rilegge la grafica del foglio, rifa' il foglio
 	   con la stampa vera di ogni design e mette i mezzi tagli dove stanno gli adesivi e il passante sul bordo
 	   (che segue gli adesivi quando sporgono). */
-	let composto = $state<{ layout: FoglioLayout; descr: string; stimati: number; ricostruiti: number } | null>(null);
+	let composto = $state<{ layout: FoglioLayout; descr: string; stimati: number; ricostruiti: number; zoomati?: number } | null>(null);
 	/* il design in lavorazione nel motore nascosto (stessa sagoma e misura del sito) */
-	let recupero = $state<{ file: File; forma: string; w: number; h: number; pathD?: string; border?: number } | null>(null);
+	let recupero = $state<{ file: File; forma: string; w: number; h: number; pathD?: string; border?: number; zoom?: number } | null>(null);
 	let recuperoRef = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'geom') => Promise<{ pathD?: string; cutW?: number; cutH?: number; shape?: string; border?: number }> } | undefined>();
 	let recuperoN = $state(0);
 	let recuperoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -349,6 +349,21 @@
 						}
 					} catch { /* resta il bordo del motore: meglio un design che nessuno */ }
 				}
+				/* L'INGRANDIMENTO DEL CLIENTE (SP00743, 9/12/2026): nel popup del sito il cliente puo' ingrandire il disegno
+				   dentro il tondo; il foglio non lo salva. Lo stima caricaFoglioComposto dal foglio approvato (foglio.png) e
+				   qui si rimette nella scala del disegno (gsc) prima della stampa. */
+				/* la prima stampa sempre al 100% (la stima e' relativa a quella), la seconda alla scala stimata */
+				if (recupero && recupero.forma !== 'sagomato') {
+					try {
+						const voluto = String(Math.max(20, Math.min(400, Math.round(100 * (recupero.zoom || 1)))));
+						const cur = (await ref.studio('stato')) as { stato?: { inp?: Record<string, string> } };
+						if (cur.stato?.inp && (cur.stato.inp.gsc ?? '100') !== voluto) {
+							cur.stato.inp.gsc = voluto;
+							await ref.studio('applica', { stato: cur.stato });
+							await new Promise((ok) => setTimeout(ok, 300));
+						}
+					} catch { /* resta la scala del motore */ }
+				}
 				if (!pathD) {
 					const g0 = await ref.studio('geom');
 					if (g0.pathD) pathD = (await tracciato({ pathD: String(g0.pathD), shape: String(g0.shape ?? 'diecut'), border: Number(g0.border) || 1 })).d;
@@ -361,14 +376,56 @@
 			finally { recuperoInStampa = false; }
 		}, 400);
 	}
-	function stampaDaMotore(file: File, forma: string, w: number, h: number, pathD?: string, border?: number): Promise<Stampa | null> {
+	function stampaDaMotore(file: File, forma: string, w: number, h: number, pathD?: string, border?: number, zoom?: number): Promise<Stampa | null> {
 		return new Promise((ok) => {
 			const fine = (g: Stampa | null) => { if (stampaFine !== fine) return; stampaFine = null; recupero = null; clearTimeout(tempo); ok(g); };
 			const tempo = setTimeout(() => fine(null), 90000);
 			stampaFine = fine;
 			recuperoForzati = 0;
-			recupero = { file, forma, w, h, pathD, border };
+			recupero = { file, forma, w, h, pathD, border, zoom };
 		});
+	}
+	/* Quanto il cliente aveva ingrandito il disegno di un adesivo a forma geometrica: si confronta la stampa del motore
+	   (scala 100%) con lo stesso adesivo nel foglio approvato (foglio.png, 12 px/mm, centro x/y), provando ingrandimenti
+	   da 0,9 a 1,25 e tenendo quello che somiglia di piu' (correlazione della luminosita' dentro la forma). Si usa solo
+	   se la somiglianza e' alta e migliora davvero: altrimenti 1 (SP00743: da 0,3 a 0,9 con +5..11%). */
+	function stimaZoom(fog: HTMLImageElement, s: FoglioAdesivo, img: HTMLImageElement, out: Stampa): number {
+		const lay = data.order!.foglio!.layout, mis = misureFoglio(lay);
+		/* foglio.png puo' avere o no l'aria attorno al foglio: si sceglie la lettura che torna con la sua larghezza */
+		const conAria = Math.abs(fog.naturalWidth - mis.w * FOGLIO_PPM) < Math.abs(fog.naturalWidth - lay.sheet.w * FOGLIO_PPM);
+		const N = 128, ppmF = fog.naturalWidth / (conAria ? mis.w : lay.sheet.w);
+		const a = conAria ? ariaFoglio(lay) : 0;
+		const lum = (draw: (g: CanvasRenderingContext2D) => void) => {
+			const c = document.createElement('canvas'); c.width = N; c.height = N;
+			const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); draw(g);
+			const d = g.getImageData(0, 0, N, N).data, L = new Float32Array(N * N);
+			for (let i = 0; i < N * N; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+			return L;
+		};
+		const F = lum((g) => {
+			g.translate(N / 2, N / 2); g.rotate((-(s.rot || 0) * Math.PI) / 180); g.scale(N / (s.w * ppmF), N / (s.h * ppmF));
+			g.drawImage(fog, -(a + s.x) * ppmF, -(a + s.y) * ppmF);
+		});
+		const ppmI = img.naturalWidth / (out.cutW + 2 * out.bleed);
+		const P = (z: number) => lum((g) => {
+			const sw = (out.cutW * ppmI) / z, sh = (out.cutH * ppmI) / z;
+			const cx = (out.bleed + out.cutW / 2) * ppmI, cy = (out.bleed + out.cutH / 2) * ppmI;
+			g.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, N, N);
+		});
+		const r = (N / 2) * 0.9;
+		const corr = (A: Float32Array, B: Float32Array) => {
+			let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+			for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+				if (Math.hypot(x - N / 2 + 0.5, y - N / 2 + 0.5) > r) continue;
+				const i = y * N + x, p = A[i], q = B[i]; n++; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q;
+			}
+			const den = Math.sqrt((saa - (sa * sa) / n) * (sbb - (sb * sb) / n));
+			return den > 0 ? (sab - (sa * sb) / n) / den : 0;
+		};
+		const c1 = corr(F, P(1));
+		let best = 1, bc = c1;
+		for (let z = 0.9; z <= 1.25001; z += 0.005) { const c = corr(F, P(z)); if (c > bc) { bc = c; best = z; } }
+		return bc >= 0.75 && bc - c1 >= 0.08 && Math.abs(best - 1) > 0.01 ? best : 1;
 	}
 	const caricaImg = (src: string) => new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Non riesco a leggere un file dell’ordine.')); i.src = src; });
 	/* Il foglio si RIFA' qui, non si stampa foglio.png: quello e' l'anteprima del sito (texture del
@@ -389,7 +446,10 @@
 			if (o.finitura && FINISHES.some((x) => x.id === o.finitura)) finitura = o.finitura;
 			/* 1. ogni design stampato dal motore (stessa sagoma e misura del sito, tracciato approvato se c'e') */
 			const stampe: { s: FoglioAdesivo; st: Stampa; img: HTMLImageElement; ricostruito: boolean; approvato: string }[] = [];
-			let ricostruiti = 0, stimati = 0;
+			let ricostruiti = 0, stimati = 0, zoomati = 0;
+			/* il foglio approvato dal cliente (anteprima del sito): serve solo a leggere gli ingrandimenti */
+			let fogRif: HTMLImageElement | null = null;
+			try { const rf = await fetch(fg.url); if (rf.ok) fogRif = await caricaImg(URL.createObjectURL(await rf.blob())); } catch { fogRif = null; }
 			for (const st of lay.stickers) {
 				const d = fg.designs?.[String(st.n)];
 				if (!d) { stimati++; continue; }
@@ -401,9 +461,20 @@
 				   ingrandito o ridotto dopo l'approvazione (SP00663) */
 				const ap = tracciatoApprovato(st);
 				const approvato = ap ? ((st.cut?.shape ?? 'diecut') === 'diecut' ? rifinisci(ap.d, ap.border, Math.max(st.w, st.h)) || ap.d : ap.d) : '';
-				const out = await stampaDaMotore(new File([b], d.name, { type: b.type }), st.forma, st.w, st.h, approvato || undefined, ap?.border);
+				const fileD = new File([b], d.name, { type: b.type });
+				let out = await stampaDaMotore(fileD, st.forma, st.w, st.h, approvato || undefined, ap?.border);
 				if (!out) { stimati++; continue; }
-				const img = await caricaImg(URL.createObjectURL(out.blob));
+				let img = await caricaImg(URL.createObjectURL(out.blob));
+				/* forme geometriche: l'ingrandimento scelto dal cliente nel popup si legge dal foglio approvato */
+				if (fogRif && (st.cut?.shape ?? (st.forma === 'sagomato' ? 'diecut' : st.forma)) !== 'diecut') {
+					try {
+						const z = stimaZoom(fogRif, st, img, out);
+						if (z !== 1) {
+							const out2 = await stampaDaMotore(fileD, st.forma, st.w, st.h, approvato || undefined, ap?.border, z);
+							if (out2) { out = out2; img = await caricaImg(URL.createObjectURL(out2.blob)); zoomati++; }
+						}
+					} catch { /* resta la scala del motore */ }
+				}
 				if (!ap) ricostruiti++;
 				stampe.push({ s: st, st: out, img, ricostruito: !ap, approvato });
 			}
@@ -487,7 +558,7 @@
 			sheetPathD = bordoD;
 			foglioW = Math.round(crop.w * 10) / 10;
 			foglioH = Math.round(crop.h * 10) / 10;
-			composto = { layout: lay, descr: descriviFoglio(lay), stimati, ricostruiti };
+			composto = { layout: lay, descr: descriviFoglio(lay), stimati, ricostruiti, zoomati };
 			if (o.qty) qty = o.qty;
 			pick(f);
 			jobName = o.number;
@@ -1341,6 +1412,7 @@
 					<p class="st-note">{composto.descr}</p>
 					<p class="st-note">Foglio rifatto per la stampa: sfondo pulito (il bianco non si stampa) e la grafica di stampa di ogni design dal motore, al posto scelto dal cliente, con l’abbondanza che segue la sagoma (solo dove il design arriva al taglio con un colore: il bianco non si stampa). {P.pieceCut} su ogni adesivo, {P.sheetCut} sul bordo del foglio{composto.layout.sheet.sagomato ? ', che segue gli adesivi che sporgono' : ''}. File di lavoro {foglioW} × {foglioH} mm.</p>
 					{#if composto.ricostruiti}<p class="st-note">{composto.ricostruiti} {composto.ricostruiti === 1 ? 'tracciato rifatto' : 'tracciati rifatti'} dal motore sul file del design (ordine fatto prima che il sito salvasse quello approvato): controlla con la lente e con l’anteprima del cliente qui sopra.</p>{/if}
+					{#if composto.zoomati}<p class="st-note">{composto.zoomati} {composto.zoomati === 1 ? 'design ingrandito' : 'design ingranditi'} come nel foglio approvato dal cliente (lo zoom del popup del sito, letto dall’anteprima): confronta con la prova qui sopra.</p>{/if}
 					{#if composto.stimati}<p class="st-warn">{composto.stimati} {composto.stimati === 1 ? 'design manca' : 'design mancano'} nella cartella dell’ordine: {composto.stimati === 1 ? 'non è' : 'non sono'} sul foglio. Scarica i file dalla dashboard e controlla.</p>{/if}
 					{#if ordStato === 'errore'}<p class="st-err">{ordErr}</p>{/if}
 				</div>
