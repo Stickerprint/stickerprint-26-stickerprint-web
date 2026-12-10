@@ -119,7 +119,10 @@ export async function inviaRichiestaRecensione(db: DB, rows: RigaOrdine[], origi
 	const q = reqId ? `?r=${reqId}` : '';
 	/* nella lingua del cliente: testi, nomi dei prodotti e pagina della recensione */
 	const L = linguaOrdine(f as Parameters<typeof linguaOrdine>[0]);
-	const href = `${origin}${localizePath(f.user_id ? '/account/recensioni' : `/recensione/${f.checkout_group ?? f.id}`, L.locale)}${q}`;
+	/* sempre la pagina aperta, anche per chi ha un account: /account/recensioni chiede l'accesso, e chi apre l'email
+	   da un telefono dove non e' entrato si ferma li' (10/12/2026: un cliente rimandato due volte al login, nessuna
+	   recensione). La pagina aperta lega comunque la recensione al suo account (user_id dell'ordine). */
+	const href = `${origin}${localizePath(`/recensione/${f.checkout_group ?? f.id}`, L.locale)}${q}`;
 	const mail = reviewRequestEmail({ name: f.shipping?.first_name ?? null, number: f.number, items: rows.map((r) => ({ name: nomeArticolo(r as unknown as Parameters<typeof nomeArticolo>[0], L.lang), qty: r.qty, preview: r.proof_url ?? r.preview_url ?? r.mockup_url ?? null })), href }, L.lang);
 	const html = reqId ? mail.html.replace('</body>', `<img src="${origin}/api/track/open/${reqId}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;"></body>`) : mail.html;
 	const r = await sendEmail({ to: f.email, subject: mail.subject, html, tag: mail.tag, metadata: { order: f.number } });
