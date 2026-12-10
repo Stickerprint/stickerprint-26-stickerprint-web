@@ -236,8 +236,50 @@
 		const f = file;
 		if (f === urlFile) return;
 		urlFile = f;
-		fileUrl = f ? URL.createObjectURL(f) : '';
+		pdfFoglio = null;
+		if (f && MULTI && ePdf(f)) { fileUrl = ''; void apriPdfFoglio(f); }
+		else fileUrl = f ? URL.createObjectURL(f) : '';
 	});
+	/* FOGLIO IN PDF (SP00793, 10/12/2026): il cliente puo' caricare il foglio gia' impaginato come PDF. Il motore lo
+	   legge (lo disegna da solo per cercare gli adesivi), ma un <img> non mostra un PDF (Chrome) e la grafica di stampa
+	   partiva da quell'immagine: anteprima vuota e file di stampa impossibile. La prima pagina si disegna qui con
+	   pdf.js per l'anteprima; in stampa entra la pagina del cliente cosi' com'e', vettoriale (vedi artworkFoglio). */
+	const ePdf = (f: File | null) => !!f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+	type PdfFoglio = { bytes: Uint8Array; /** riquadro visibile della pagina, pt, y verso l'alto */ view: [number, number, number, number]; rotate: number; wMm: number; hMm: number; pages: number };
+	let pdfFoglio = $state.raw<PdfFoglio | null>(null);
+	/** la pagina entra vettoriale solo se si stampa alla sua misura vera e non e' ruotata */
+	const pdfVettoriale = (p: PdfFoglio | null): boolean => !!p && p.rotate === 0 && Math.abs(+foglioW - p.wMm) < 0.06;
+	async function paginaPdfPng(bytes: Uint8Array, lato: (wPt: number, hPt: number) => number): Promise<{ blob: Blob; scale: number; page: { view: number[]; rotate: number }; wPt: number; hPt: number; pages: number }> {
+		const lib = await pdfjs();
+		const doc = await lib.getDocument({ data: bytes.slice() }).promise;
+		const page = await doc.getPage(1);
+		const v1 = page.getViewport({ scale: 1 });
+		const scale = lato(v1.width, v1.height);
+		const vp = page.getViewport({ scale });
+		const c = document.createElement('canvas');
+		c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+		const g = c.getContext('2d')!;
+		g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+		await page.render({ canvasContext: g, viewport: vp }).promise;
+		const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+		if (!blob) throw new Error('pagina non disegnabile');
+		return { blob, scale, page, wPt: v1.width, hPt: v1.height, pages: doc.numPages };
+	}
+	async function apriPdfFoglio(f: File) {
+		try {
+			const bytes = new Uint8Array(await f.arrayBuffer());
+			/* stessa lettura del motore (prima pagina, lato lungo sui 1600-2000 px): basta per guardare */
+			const r = await paginaPdfPng(bytes, (wPt, hPt) => Math.min(6, 2000 / Math.max(wPt, hPt)));
+			if (file !== f) return;
+			const mm = 25.4 / 72;
+			pdfFoglio = { bytes, view: r.page.view.slice(0, 4) as [number, number, number, number], rotate: ((r.page.rotate % 360) + 360) % 360, wMm: r.wPt * mm, hMm: r.hPt * mm, pages: r.pages };
+			fileUrl = URL.createObjectURL(r.blob);
+			/* la misura vera c'e' nel file: il foglio si stampa 1:1 senza doverla scrivere */
+			foglioW = Math.round(r.wPt * mm * 10) / 10;
+		} catch (e) {
+			if (file === f) soggErr = `Non riesco a mostrare l’anteprima di questo PDF (${e instanceof Error ? e.message : String(e)}).`;
+		}
+	}
 	async function anteprimaKo() {
 		const f = file;
 		if (!f) return;
@@ -276,6 +318,8 @@
 			nodiF = nodi;
 			void misuraPulizia(sogg.map((x) => x.pathD).join(' '));
 			if (r.foglio) foglioH = Math.round(r.foglio.h * 10) / 10;
+			/* PDF alla sua misura: l'altezza e' quella della pagina, non quella (arrotondata al pixel) del disegno del motore */
+			if (pdfFoglio && pdfVettoriale(pdfFoglio)) foglioH = Math.round(pdfFoglio.hMm * 10) / 10;
 			unioneUsata = r.unione ?? 0;
 			engCut = { w: foglioW, h: foglioH };
 			rendered = true;
@@ -581,6 +625,22 @@
 	async function artworkFoglio() {
 		if (!file) throw new Error('Carica il file del cliente.');
 		if (!sogg.length) throw new Error('Nessun adesivo riconosciuto nel foglio.');
+		if (ePdf(file)) {
+			const p = pdfFoglio;
+			if (!p) throw new Error('Il PDF del cliente non è ancora stato letto: aspetta l’anteprima e riprova.');
+			const { spostaPath } = await import('$lib/studio/path');
+			const pathD = sogg.map((x) => spostaPath(x.pathD, x.x, x.y)).join(' ');
+			const conta = `${sogg.length} adesivi · ${nodiF} punti di ancoraggio in tutto`;
+			if (pdfVettoriale(p)) {
+				/* la pagina del cliente cosi' com'e': resta vettoriale, con i suoi colori */
+				traceInfo = `${conta} · grafica vettoriale (PDF del cliente 1:1)`;
+				return { pdfPage: { bytes: p.bytes, bboxPt: p.view }, cutW: foglioW, cutH: foglioH, bleed: 0, pathD };
+			}
+			/* larghezza diversa da quella del file, o pagina ruotata: si ridisegna a 300 dpi sulla misura scelta */
+			const r = await paginaPdfPng(p.bytes, (wPt, hPt) => Math.min((+foglioW / 25.4) * 300 / wPt, 9000 / Math.max(wPt, hPt)));
+			traceInfo = `${conta} · grafica a ${Math.round((r.wPt * r.scale / +foglioW) * 25.4)} dpi (PDF ridisegnato: ${p.rotate ? 'pagina ruotata' : 'larghezza diversa da quella del file'})`;
+			return { png: new Uint8Array(await r.blob.arrayBuffer()), cutW: foglioW, cutH: foglioH, bleed: 0, pathD };
+		}
 		const img = await new Promise<HTMLImageElement>((ok, ko) => {
 			const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Non riesco a leggere il file.')); i.src = fileUrl;
 		});
@@ -914,7 +974,7 @@
 
 	/* anteprima: il PDF pulito (senza il tratto del cliente) ritagliato sul taglio + 1 mm */
 	const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-	type PdfJs = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (o: { data: Uint8Array }) => { promise: Promise<{ getPage: (n: number) => Promise<{ getViewport: (o: { scale: number }) => { width: number; height: number; transform: number[] }; render: (o: Record<string, unknown>) => { promise: Promise<void> } }> }> } };
+	type PdfJs = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (o: { data: Uint8Array }) => { promise: Promise<{ numPages: number; getPage: (n: number) => Promise<{ view: number[]; rotate: number; getViewport: (o: { scale: number }) => { width: number; height: number; transform: number[] }; render: (o: Record<string, unknown>) => { promise: Promise<void> } }> }> } };
 	function pdfjs(): Promise<PdfJs> {
 		const w = window as unknown as { pdfjsLib?: PdfJs };
 		if (w.pdfjsLib) return Promise.resolve(w.pdfjsLib);
@@ -1428,6 +1488,7 @@
 						<button type="button" class="st-chip" class:is-on={foglioW === 297} onclick={() => (foglioW = 297)}>A3 (297 mm)</button>
 					</div>
 					<p class="st-note">Il file si stampa 1:1: dalla larghezza del foglio nascono tutte le misure.</p>
+					{#if pdfFoglio}<p class="st-note">PDF del cliente: pagina di {pdfFoglio.wMm.toFixed(1)} × {pdfFoglio.hMm.toFixed(1)} mm{pdfFoglio.pages > 1 ? ` · ${pdfFoglio.pages} pagine, si lavora la prima` : ''}. {pdfVettoriale(pdfFoglio) ? 'In stampa entra la pagina così com’è, vettoriale.' : pdfFoglio.rotate ? 'La pagina è ruotata nel file: in stampa viene ridisegnata a 300 dpi.' : 'Larghezza diversa da quella del file: in stampa viene ridisegnata a 300 dpi sulla misura scritta qui.'}</p>{/if}
 				</div>
 				<div class="st-block">
 					<p class="st-label">Taglio degli adesivi</p>
