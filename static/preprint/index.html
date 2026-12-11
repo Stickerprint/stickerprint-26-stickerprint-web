@@ -3652,6 +3652,23 @@ function soggettiFoglio(o){
   }
   const dev=Math.max(0.45,0.12/mmPerPx);           /* scarto massimo del contorno: 0,12 mm */
   const R=Math.max(1.2,(bordo>0?bordo:1.2)/mmPerPx*1.2);
+  /* ZONE (Mattia, 11/12/2026, SP00762): due sagome non vanno mai una sopra l'altra. Ogni punto del foglio
+     appartiene al soggetto piu' vicino (distanza a smussi con l'etichetta che si propaga); la sagoma di un
+     soggetto resta nella sua zona, a STACCO/2 dal confine con le zone vicine: fra due tagli restano almeno
+     `stacco` mm (2 di base). Dove due disegni sono piu' vicini di cosi' il taglio stringe sul disegno,
+     che non si taglia mai. */
+  const stacco=Math.max(0,+o.stacco>=0?+o.stacco:2), mezzoPx=stacco/2/mmPerPx;
+  let zona=null;
+  if(n>1&&stacco>0){
+    const N=w*h,Dz=new Float32Array(N).fill(1e9);zona=new Int32Array(N).fill(-1);
+    for(let i=0;i<N;i++){const k=lab[i];if(G[i]&&k>=0&&box[k].a>=minArea){Dz[i]=0;zona[i]=k;}}
+    const S2=Math.SQRT2;
+    const passa=(i,j,c)=>{if(zona[j]>=0&&Dz[j]+c<Dz[i]){Dz[i]=Dz[j]+c;zona[i]=zona[j];}};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;
+      if(x>0)passa(i,i-1,1);if(y>0){passa(i,i-w,1);if(x>0)passa(i,i-w-1,S2);if(x<w-1)passa(i,i-w+1,S2);}}
+    for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;
+      if(x<w-1)passa(i,i+1,1);if(y<h-1){passa(i,i+w,1);if(x<w-1)passa(i,i+w+1,S2);if(x>0)passa(i,i+w-1,S2);}}
+  }
   const out=[];
   for(let k=0;k<n;k++){
     if(box[k].a<minArea)continue;
@@ -3662,6 +3679,14 @@ function soggettiFoglio(o){
     for(let y=box[k].y0;y<=box[k].y1;y++)for(let x=box[k].x0;x<=box[k].x1;x++){
       const i=y*w+x; if(m[i]&&lab[i]===k)sub[(y-box[k].y0+pad)*bw+(x-box[k].x0+pad)]=1;}
     let U=unify(sub,bw,bh,offPx,R);
+    if(zona){
+      /* fuori dal file si prende la zona del punto del file piu' vicino */
+      const altri=new Uint8Array(bw*bh);let any=0;
+      for(let y=0;y<bh;y++){const gy=Math.min(h-1,Math.max(0,y+box[k].y0-pad));
+        for(let x=0;x<bw;x++){const gx=Math.min(w-1,Math.max(0,x+box[k].x0-pad)),z=zona[gy*w+gx];
+          if(z>=0&&z!==k){altri[y*bw+x]=1;any=1;}}}
+      if(any){const d2=edt2d(altri,bw,bh),lim=mezzoPx*mezzoPx;for(let i=0;i<bw*bh;i++)if(U[i]&&d2[i]<lim)U[i]=0;}
+    }
     for(let i=0;i<bw*bh;i++)if(sub[i])U[i]=1;
     U=largestComponent(U,bw,bh);
     fillHoles(U,bw,bh);

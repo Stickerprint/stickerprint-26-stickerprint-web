@@ -6,6 +6,7 @@
 	import { showFinishStep, showMaterialStep, minForShape, startSize, sizeProposals, roundHalf, proportionalSize, sizeRule } from '$lib/pricing/engine';
 	import { FOGLIO_PPM, ariaFoglio, bordoFoglio, descriviFoglio, misureFoglio, tracciatoApprovato, type FoglioAdesivo, type FoglioLayout, type SoggettoFoglio } from '$lib/studio/foglio';
 	import { KIT_CAVALLOTTO } from '$lib/studio/products';
+	import { MARGINE_FOGLIO } from '$lib/foglio-spazio';
 	import { STRIP_MATERIALS, SHEET_RULES, SHEET_AUTO_MAX_H, layoutLoose, layoutSheets, type Strip, type Verso } from '$lib/studio/layout';
 	import { angoliVivi, smussa } from '$lib/studio/smussa';
 	import { MARK_MASK, maskFor, markedMargin, sheetFrames, pageWidthFor, DEFAULT_COND, WHITE_PAD, markRects, maskRects, barcodeRects, whiteRects, type MarkStyle } from '$lib/studio/graphtec';
@@ -95,6 +96,7 @@
 
 	function pick(f: File | null | undefined) {
 		if (!f) return;
+		if (f !== fileAllargato) foglioAllargato = null;
 		file = f;
 		rendered = false;
 		sizeKey = '';
@@ -140,6 +142,13 @@
 			if (o.finitura && FINISHES.some((x) => x.id === o.finitura)) finitura = o.finitura;
 			baseBianco = !!(o.engineState && (o.engineState as { baseBianco?: unknown }).baseBianco);
 			pick(f);
+			/* foglio gia' impaginato dal cliente: il sito lo legge sulla larghezza del foglio scelto, con il suo bordo */
+			if (MULTI) {
+				const es = (o.engineState ?? {}) as { foglioW?: unknown; bordo?: unknown };
+				const fw = Number(es.foglioW) > 0 ? Number(es.foglioW) : Number(o.w) > 0 ? Number(o.w) : 0;
+				if (fw >= 30) foglioW = fw;
+				if (Number(es.bordo) >= 0 && es.bordo != null) bordoF = Number(es.bordo);
+			}
 			jobName = `${o.number}${o.fileName ? '_' + o.fileName.replace(/\.[^.]+$/, '') : ''}`;
 			w = o.w; h = o.h;
 			if (o.qty) qty = o.qty;
@@ -295,6 +304,41 @@
 	}
 
 	let soggToken = 0;
+	/* foglio pronto del cliente allargato per tenere le sagome a 5 mm dal bordo */
+	let fileAllargato: File | null = null;
+	let fileOriginale: File | null = null;
+	/* larghezza cambiata a mano dopo l'allargamento: si riparte dal file del cliente con la larghezza nuova */
+	function cambiaLarghezza(v: number) {
+		if (fileOriginale && file === fileAllargato) { const f0 = fileOriginale; fileOriginale = null; fileAllargato = null; pick(f0); }
+		foglioW = v;
+	}
+	let foglioAllargato = $state<{ da: string; a: string; mg: { l: number; t: number; r: number; b: number } } | null>(null);
+	async function allargaFile(f: File, W: number, H: number, mg: { l: number; t: number; r: number; b: number }): Promise<File | null> {
+		const nome = f.name.replace(/\.[^.]+$/, '') + '_margine';
+		if (ePdf(f)) {
+			/* PDF: la pagina del cliente dentro una pagina piu' grande, resta vettoriale */
+			const { PDFDocument } = await import('pdf-lib');
+			const src = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()), { ignoreEncryption: true });
+			const pg = src.getPage(0);
+			if (((pg.getRotation().angle % 360) + 360) % 360) return null;
+			const PT = 72 / 25.4, { width, height } = pg.getSize();
+			const out = await PDFDocument.create();
+			const emb = await out.embedPage(pg);
+			const np = out.addPage([width + (mg.l + mg.r) * PT, height + (mg.t + mg.b) * PT]);
+			np.drawPage(emb, { x: mg.l * PT, y: mg.b * PT, width, height });
+			return new File([(await out.save()) as Uint8Array<ArrayBuffer>], nome + '.pdf', { type: 'application/pdf' });
+		}
+		const img = await caricaImg(URL.createObjectURL(f));
+		const k = img.naturalWidth / W;
+		const cv = document.createElement('canvas');
+		cv.width = Math.round((W + mg.l + mg.r) * k); cv.height = Math.round((H + mg.t + mg.b) * k);
+		const g = cv.getContext('2d');
+		if (!g) return null;
+		g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+		g.drawImage(img, Math.round(mg.l * k), Math.round(mg.t * k));
+		const b = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+		return b ? new File([b], nome + '.png', { type: 'image/png' }) : null;
+	}
 	async function rilevaSoggetti() {
 		if (!engine || !file) return;
 		const W = +foglioW;
@@ -321,6 +365,26 @@
 			/* PDF alla sua misura: l'altezza e' quella della pagina, non quella (arrotondata al pixel) del disegno del motore */
 			if (pdfFoglio && pdfVettoriale(pdfFoglio)) foglioH = Math.round(pdfFoglio.hMm * 10) / 10;
 			unioneUsata = r.unione ?? 0;
+			/* 5 mm dal bordo (Mattia, 11/12/2026, SP00762): una sagoma piu' vicina al bordo del file = il foglio si
+			   allarga con un margine bianco (il disegno resta 1:1 e al suo posto) e si rilegge */
+			if (file && file !== fileAllargato && !composto) {
+				const H = r.foglio?.h ?? foglioH, M = MARGINE_FOGLIO;
+				const su = (v: number) => (v > 0.05 ? Math.ceil(v * 2) / 2 : 0);
+				const mg = { l: su(M - Math.min(...list.map((x) => x.x))), t: su(M - Math.min(...list.map((x) => x.y))), r: su(Math.max(...list.map((x) => x.x + x.w)) - (W - M)), b: su(Math.max(...list.map((x) => x.y + x.h)) - (H - M)) };
+				if (mg.l + mg.t + mg.r + mg.b > 0) {
+					const da = `${W} × ${Math.round(H * 10) / 10}`;
+					const nuovo = await allargaFile(file, W, H, mg).catch(() => null);
+					if (mio !== soggToken) return;
+					if (nuovo) {
+						fileAllargato = nuovo; fileOriginale = file;
+						const pdf = ePdf(nuovo);
+						pick(nuovo);
+						if (!pdf) foglioW = Math.round((W + mg.l + mg.r) * 10) / 10;
+						foglioAllargato = { da, a: `${Math.round((W + mg.l + mg.r) * 10) / 10} × ${Math.round((H + mg.t + mg.b) * 10) / 10}`, mg };
+						return;
+					}
+				}
+			}
 			engCut = { w: foglioW, h: foglioH };
 			rendered = true;
 		} catch (e) {
@@ -1477,6 +1541,7 @@
 					<button type="button" class="st-tool" disabled={!sogg.length} onclick={apriLente}>🔍 Tracciato da vicino</button>
 					{#if !composto}<button type="button" class="st-tool st-tool--blue" disabled={soggBusy} onclick={rilevaSoggetti}>↻ Rileggi</button>{/if}
 					<span class="st-note">{composto ? `${sogg.length} adesivi dal foglio composto sul sito · ${nodiF} punti di ancoraggio` : sogg.length ? `${sogg.length} adesivi riconosciuti · ${nodiF} punti di ancoraggio` : 'Nessun adesivo riconosciuto'}{ritoccato && !composto ? ` · ritoccato (semplifica ${semplifica}, morbido ${morbido})` : ''}</span>
+					{#if foglioAllargato && !composto}<p class="st-warn">Foglio allargato da {foglioAllargato.da} a {foglioAllargato.a} mm (margine bianco{foglioAllargato.mg.l ? ` ${foglioAllargato.mg.l} mm a sinistra` : ''}{foglioAllargato.mg.t ? ` ${foglioAllargato.mg.t} mm sopra` : ''}{foglioAllargato.mg.r ? ` ${foglioAllargato.mg.r} mm a destra` : ''}{foglioAllargato.mg.b ? ` ${foglioAllargato.mg.b} mm sotto` : ''}): ogni sagoma resta ad almeno 5 mm dal bordo. Il disegno del cliente è 1:1, al suo posto.</p>{/if}
 					{#if pulizia && !pulizia.ok}<p class="st-note st-trace" style="color:#b3261e;font-weight:700;width:100%">⚠ Tracciato frastagliato: {pulizia.zigzag100} zig-zag ogni 10 cm di contorno. Guardalo con la lente, alza Semplifica e Morbido prima di stampare.</p>{/if}
 				</div>
 				<!-- il motore serve per riconoscere gli adesivi: resta fuori vista -->
@@ -1499,12 +1564,12 @@
 				<div class="st-block">
 					<p class="st-label">Foglio del cliente</p>
 					<div class="st-row2">
-						<label class="st-field"><span>Larghezza foglio (mm)</span><input class="input" type="number" min="50" max="500" step="1" bind:value={foglioW} /></label>
+						<label class="st-field"><span>Larghezza foglio (mm)</span><input class="input" type="number" min="50" max="500" step="1" value={foglioW} onchange={(e) => cambiaLarghezza(+(e.currentTarget as HTMLInputElement).value)} /></label>
 						<label class="st-field"><span>Altezza (dal file)</span><input class="input" value={foglioH.toFixed(1)} readonly /></label>
 					</div>
 					<div class="st-chips">
-						<button type="button" class="st-chip" class:is-on={foglioW === 210} onclick={() => (foglioW = 210)}>A4 (210 mm)</button>
-						<button type="button" class="st-chip" class:is-on={foglioW === 297} onclick={() => (foglioW = 297)}>A3 (297 mm)</button>
+						<button type="button" class="st-chip" class:is-on={foglioW === 210} onclick={() => cambiaLarghezza(210)}>A4 (210 mm)</button>
+						<button type="button" class="st-chip" class:is-on={foglioW === 297} onclick={() => cambiaLarghezza(297)}>A3 (297 mm)</button>
 					</div>
 					<p class="st-note">Il file si stampa 1:1: dalla larghezza del foglio nascono tutte le misure.</p>
 					{#if pdfFoglio}<p class="st-note">PDF del cliente: pagina di {pdfFoglio.wMm.toFixed(1)} × {pdfFoglio.hMm.toFixed(1)} mm{pdfFoglio.pages > 1 ? ` · ${pdfFoglio.pages} pagine, si lavora la prima` : ''}. {pdfVettoriale(pdfFoglio) ? 'In stampa entra la pagina così com’è, vettoriale.' : pdfFoglio.rotate ? 'La pagina è ruotata nel file: in stampa viene ridisegnata a 300 dpi.' : 'Larghezza diversa da quella del file: in stampa viene ridisegnata a 300 dpi sulla misura scritta qui.'}</p>{/if}
