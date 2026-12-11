@@ -378,7 +378,9 @@
 					if (nuovo) {
 						fileAllargato = nuovo; fileOriginale = file;
 						const pdf = ePdf(nuovo);
+						const nome = jobName;
 						pick(nuovo);
+						jobName = nome;            /* il nome del lavoro resta quello dell'ordine, non del file allargato */
 						if (!pdf) foglioW = Math.round((W + mg.l + mg.r) * 10) / 10;
 						foglioAllargato = { da, a: `${Math.round((W + mg.l + mg.r) * 10) / 10} × ${Math.round((H + mg.t + mg.b) * 10) / 10}`, mg };
 						return;
