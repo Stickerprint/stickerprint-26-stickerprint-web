@@ -5788,7 +5788,13 @@ function vetroUI(){ for(const id of ['ppSfondoSec','ppBordoSec']){ const sec=doc
 S.rilDettagli=false; const RDG_GLOSS='#86a7b3';
 function rilievoMask(){
   if(!S.work||!S.mask||!S.bbox)return null;
-  const key=S.rilGen+'|'+S.palIdx+'|'+(S.rimuoviSfondo?1:0);
+  /* LA MISURA FA PARTE DELLA CHIAVE (MARKO MIX, 11/12/2026). Le regole qui sotto ragionano in millimetri
+     veri (varchi da 0,4 mm, puntini da 0,35 mm2...): la maschera calcolata a 42 mm non vale a 100 mm.
+     Prima restava quella del primo calcolo: caricato il file alla misura predefinita e poi allargato,
+     le soglie erano piu' del doppio del dovuto e due righe di testo vicine venivano unite da ponticelli.
+     Scatti del 10% sulla larghezza: trascinando lo zoom non si ricalcola a ogni pixel. */
+  const scala=(S.art&&S.art.w>0)?Math.round(Math.log(S.art.w)/Math.log(1.1)):0;
+  const key=S.rilGen+'|'+S.palIdx+'|'+(S.rimuoviSfondo?1:0)+'|'+scala;
   if(S.ril&&S.ril.key===key)return S.ril;
   const t0=performance.now();
   /* ======================================================================
@@ -5856,16 +5862,24 @@ function rilievoMask(){
   const Aplate=0.15*artArea, Aedge=0.04*artArea;
   /* 'bordo del disegno' = entro 3 px dal fuori: la sagoma tiene un filo di pixel misti attorno
      al disegno, e una placca che confina con quel filo tocca comunque il bordo */
-  const dNon=(()=>{const nonArt=new Uint8Array(N);for(let i=0;i<N;i++)nonArt[i]=inArt[i]?0:1;return edt2d(nonArt,w,h);})();
+  /* IL BORDO DEL FILE E' BORDO DEL DISEGNO (MARKO MIX, 11/12/2026). In una forma geometrica il file non
+     viene scontornato: riempie tutta l'immagine di lavoro e un 'fuori' non esiste. Senza questa riga
+     nessuna campitura toccava il bordo, lo sfondo bianco del file non veniva riconosciuto e l'intera
+     pagina finiva in rilievo; lo stesso file, sagomato, usciva giusto. Oltre il bordo dell'immagine
+     c'e' il colore del pezzo: conta come fuori, in tutte le sagome. */
+  const dNon=(()=>{const nonArt=new Uint8Array(N);for(let i=0;i<N;i++)nonArt[i]=inArt[i]?0:1;const dd=edt2d(nonArt,w,h);
+    for(let y=0;y<h;y++){const ey=Math.min(y,h-1-y)+1,o=y*w;for(let x=0;x<w;x++){const e=Math.min(ey,x+1,w-x),e2=e*e;if(e2<dd[o+x])dd[o+x]=e2;}}
+    return dd;})();
   const px=[];const regioni=[];   // regioni di colore uniforme abbastanza grandi
   for(let s0=0;s0<N;s0++){if(vis[s0]||!inArt[s0])continue;
-    let top=0;st[top++]=s0;vis[s0]=1;px.length=0;let touch=false;let r=0,g=0,b=0,nBordo=0,nPerim=0,lMin=999,lMax=-1;
+    let top=0;st[top++]=s0;vis[s0]=1;px.length=0;let touch=false,orlo=false;let r=0,g=0,b=0,nBordo=0,nPerim=0,lMin=999,lMax=-1;
     /* la regione cresce a passo locale piccolo sull'immagine sfocata: una sfumatura graduale
        (il disco con la luce al centro) passa, un bordo netto (scritta, pallino) la ferma */
     while(top){const i=st[--top];px.push(i);const p=i*4;r+=db[p];g+=db[p+1];b+=db[p+2];const x=i%w,y=(i/w)|0;
       {const l=0.299*db[p]+0.587*db[p+1]+0.114*db[p+2];if(l<lMin)lMin=l;if(l>lMax)lMax=l;}
       const fuori=dNon[i]<=9;
       if(fuori){touch=true;nBordo++;}
+      if(x<3||y<3||x>=w-3||y>=h-3)orlo=true;
       let perim=fuori;
       const n0=px.length,mr=r/n0,mg=g/n0,mb=b/n0;
       for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1]){if(j<0||!inArt[j])continue;
@@ -5873,7 +5887,7 @@ function rilievoMask(){
       if(perim)nPerim++;}
     if(px.length<0.02*artArea)continue;
     let x0=w,y0=h,x1=0,y1=0;for(const i of px){const x=i%w,y=(i/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-    regioni.push({px:px.slice(),touch,touchFrac:nPerim?nBordo/nPerim:0,col:[r/px.length,g/px.length,b/px.length],box:[x0,y0,x1,y1],plate:false,lum:[Math.round(lMin),Math.round(lMax)]});}
+    regioni.push({px:px.slice(),touch,orlo,touchFrac:nPerim?nBordo/nPerim:0,col:[r/px.length,g/px.length,b/px.length],box:[x0,y0,x1,y1],plate:false,lum:[Math.round(lMin),Math.round(lMax)]});}
   const dcc=(a,c)=>Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1])+Math.abs(a[2]-c[2]);
   /* misure di una regione: raggio massimo inscritto (compattezza) e area dei 'buchi' che
      racchiude (altra grafica dentro di lei) */
@@ -5928,7 +5942,14 @@ function rilievoMask(){
      di GPE o di Grass de Rost) e' un pannello: sfondo, qualunque cosa contenga. */
   const fileBg=(S.bgOpaque&&S.bgCol)?S.bgCol.map(v=>Math.round(v)):null;
   for(const rg of regioni){if(rg.plate)continue;
-    if(fileBg&&rg.touch&&dcc(rg.col,fileBg)<40){segnaPlacca(rg);continue;}
+    if(fileBg&&rg.touch&&dcc(rg.col,fileBg)<40){
+      /* ...e se arriva fino al BORDO DEL FILE e' il margine vuoto della pagina: quello che nel sagomato lo
+         scontorno toglie. Vale come il fuori (sfondo 0), non come una placca: una placca presta il suo
+         colore alla 'cornice' e le scritte sottili di quel colore diventavano sfondo (MARKO MIX in un
+         quadrato: 'spettacolo' usciva a lettere vuote perche' bianco come il margine della pagina). */
+      if(rg.orlo){rg.plate=true;rg.margine=true;for(const i of rg.px){bg[i]=1;bgOf[i]=0;}}
+      else segnaPlacca(rg);
+      continue;}
     const [x0,y0,x1,y1]=rg.box;const bb=(x1-x0+1)*(y1-y0+1);
     if(rg.px.length>=0.75*bb&&bb>=0.85*artArea)segnaPlacca(rg);}   /* riquadro: copre almeno 3/4 del suo rettangolo (le lettere ritagliate tolgono il resto) e il rettangolo e' tutto il disegno */
   /* ---- 1b. un solo colore d'inchiostro? ----
@@ -6191,12 +6212,24 @@ function rilievoMask(){
         placca si chiude solo se sottile (0,4 mm in tutto); le controforme sono piu' alte e restano.
         Si misura l'ALTEZZA TOTALE del varco (sopra + sotto), in un passaggio solo, sul rilievo
         originale: cosi' non si mangia una controforma un pezzetto alla volta */
-     const Lv=(Math.abs(d[p]-cc[0])+Math.abs(d[p+1]-cc[1])+Math.abs(d[p+2]-cc[2])<=60)?L1:L2;
+     const colPlacca=Math.abs(d[p]-cc[0])+Math.abs(d[p+1]-cc[1])+Math.abs(d[p+2]-cc[2])<=60;
+     const Lv=colPlacca?L1:L2;
      const x=i%w,y=(i/w)|0;let a=0,b=0;
      for(let t=1;t<=Lv;t++){const yy=y-t;if(yy<0)break;if(R[yy*w+x]){a=t;break;}}
      if(!a)continue;
      for(let t=1;t<=Lv-a+1;t++){const yy=y+t;if(yy>=h)break;if(R[yy*w+x]){b=t;break;}}
-     if(b&&a+b-1<=Lv)add.push(i);}
+     if(!(b&&a+b-1<=Lv))continue;
+     /* SPAZIO FRA DUE ELEMENTI, NON SFUMATURA (MARKO MIX, 11/12/2026). Fra due righe di testo vicine il
+        varco ha il colore della placca ed e' sottile quanto la riga scura del cromo: chiuderlo univa le
+        lettere di una riga a quelle della riga sotto con dei ponticelli (i "filamenti" sulla l, sulla p,
+        sulla t). La differenza sta nei bordi: una sfumatura arriva al varco SFUMANDO, almeno da un lato
+        il colore accanto e' gia' scuro quasi come la placca; fra due elementi distinti i bordi sono NETTI
+        da tutti e due i lati (bianco pieno, poi placca, poi bianco pieno). Si guarda il colore del rilievo
+        due pixel dentro, sopra e sotto: se da entrambi i lati dista piu' di 180 dalla placca, resta aperto. */
+     if(colPlacca){const dentro=(dir,t0)=>{let yy=y+dir*t0;for(let s=0;s<2;s++){const y2=yy+dir;if(y2<0||y2>=h||!R[y2*w+x])break;yy=y2;}
+         const q=(yy*w+x)*4;return Math.abs(d[q]-cc[0])+Math.abs(d[q+1]-cc[1])+Math.abs(d[q+2]-cc[2]);};
+       if(dentro(-1,a)>180&&dentro(1,b)>180)continue;}
+     add.push(i);}
    for(const i of add)R[i]=1;}
   /* ---- 2c. CORNICE SOTTILE LUNGO IL BORDO (THE BULL, 7/10/2026) ----
      Un filetto o una fascia sottile che corre lungo un lato del pezzo a ridosso del taglio e' la

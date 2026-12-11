@@ -1639,7 +1639,7 @@
 						<p class="st-label">Sagoma</p>
 						<div class="st-chips">
 							{#each SHAPES as s (s.id)}
-								<button type="button" class="st-chip" class:is-on={forma === s.id} onclick={() => { forma = s.id; }}>{s.label}</button>
+								<button type="button" class="st-chip" class:is-on={forma === s.id} onclick={() => { if (forma !== s.id) engCut = null; forma = s.id; }}>{s.label}</button>
 							{/each}
 						</div>
 					</div>
