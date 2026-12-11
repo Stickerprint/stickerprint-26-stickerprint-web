@@ -335,7 +335,7 @@
 	   tracciato approvato, e i file dei design: lo studio NON rilegge la grafica del foglio, rifa' il foglio
 	   con la stampa vera di ogni design e mette i mezzi tagli dove stanno gli adesivi e il passante sul bordo
 	   (che segue gli adesivi quando sporgono). */
-	let composto = $state<{ layout: FoglioLayout; descr: string; stimati: number; ricostruiti: number; zoomati?: number } | null>(null);
+	let composto = $state<{ layout: FoglioLayout; descr: string; stimati: number; ricostruiti: number; zoomati?: number; sistemato?: { da: string; spostati: number; sovrapposti: number; allargato: boolean } | null } | null>(null);
 	/* il design in lavorazione nel motore nascosto (stessa sagoma e misura del sito) */
 	let recupero = $state<{ file: File; forma: string; w: number; h: number; pathD?: string; border?: number; zoom?: number } | null>(null);
 	let recuperoRef = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'geom') => Promise<{ pathD?: string; cutW?: number; cutH?: number; shape?: string; border?: number }> } | undefined>();
@@ -480,8 +480,8 @@
 		if (!o || !fg) return;
 		ordStato = 'carico'; soggBusy = true; soggErr = ''; downloadErr = '';
 		try {
-			const lay = fg.layout;
-			const mis = misureFoglio(lay);
+			let lay = fg.layout;
+			let mis = misureFoglio(lay);
 			const a = ariaFoglio(lay);
 			const ppm = FOGLIO_PPM;
 			const [{ fitPathD, samplePath }, { parsePath, spostaPath, matriceAdesivo, trasformaPath }, { contornoAlpha }] = await Promise.all([import('$lib/studio/fit'), import('$lib/studio/path'), import('$lib/studio/contorno')]);
@@ -524,6 +524,30 @@
 			}
 			recuperoN = 0;
 			if (!stampe.length) throw new Error('Nessun design dell’ordine si può stampare: mancano i file.');
+			const { graficaConAbbondanza, disegnaDesign } = await import('$lib/studio/foglio-stampa');
+			const pezzi = stampe.map(({ s, st, img, ricostruito, approvato }) => {
+				const z = s.w > 0 && st.cutW > 0 ? s.w / st.cutW : 1;
+				const stampa = { img, cutW: st.cutW, cutH: st.cutH, bleed: st.bleed, pathD: st.pathD || approvato };
+				return { s, st, z, stampa, pulita: graficaConAbbondanza(stampa), ricostruito };
+			});
+			/* regola di Mattia (11/12/2026, SP00762): ogni sagoma ad almeno 5 mm dal bordo del foglio e mai una
+			   sopra l'altra. Gli ordini fatti prima che il sito lo impedisse si sistemano qui: chi si sovrappone si
+			   sposta il meno possibile, poi il foglio si allarga dove una sagoma arriva troppo vicino al bordo.
+			   Le grafiche non cambiano misura. Il foglio sagomato (adesivi che sporgono) ha il suo passante. */
+			let sistemato: { da: string; spostati: number; sovrapposti: number; allargato: boolean } | null = null;
+			if (!lay.sheet.sagomato) {
+				const { sistemaFoglio } = await import('$lib/foglio-spazio');
+				const r = sistemaFoglio(lay.sheet.w, lay.sheet.h, pezzi.map((p) => ({ d: trasformaPath(p.stampa.pathD, [p.z, 0, 0, p.z, 0, 0]), w: p.st.cutW * p.z, h: p.st.cutH * p.z, x: p.s.x, y: p.s.y, rot: p.s.rot || 0 })));
+				if (r.cambiato || r.sovrapposti) {
+					const da = `${lay.sheet.w} × ${lay.sheet.h}`;
+					const nuove = new Map(pezzi.map((p, i) => [p.s.n, r.pos[i]]));
+					pezzi.forEach((p, i) => { p.s = { ...p.s, x: r.pos[i].x, y: r.pos[i].y }; });
+					const { l, t } = r.allargato;
+					lay = { ...lay, sheet: { ...lay.sheet, w: r.w, h: r.h }, stickers: lay.stickers.map((x) => ({ ...x, ...(nuove.get(x.n) ?? { x: x.x + l, y: x.y + t }) })) };
+					mis = misureFoglio(lay);
+					sistemato = { da, spostati: r.spostati, sovrapposti: r.sovrapposti, allargato: r.w !== fg.layout.sheet.w || r.h !== fg.layout.sheet.h };
+				}
+			}
 			/* 2. il foglio: sfondo + design al loro posto (12 px/mm come il sito) e, a parte, la maschera per il passante */
 			const W = Math.round(mis.w * ppm), H = Math.round(mis.h * ppm);
 			const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -547,7 +571,6 @@
 				} catch { /* senza sfondo */ }
 			} else if (!bianco) { g.fillStyle = lay.sheet.bgColor; g.fillRect(a * ppm, a * ppm, lay.sheet.w * ppm, lay.sheet.h * ppm); }
 			g.restore();
-			const { graficaConAbbondanza, disegnaDesign } = await import('$lib/studio/foglio-stampa');
 			const list: SoggettoFoglio[] = [];
 			/* la grafica del motore ha attorno la sua ABBONDANZA, che segue la sagoma del taglio: sul foglio
 			   va tutta (dal 29/10/2026; prima si ritagliava il riquadro del taglio e l'abbondanza restava
@@ -556,11 +579,6 @@
 			   La misura e' quella ORDINATA (layout): se il motore ha fatto il pezzo un po' diverso, si riporta
 			   in scala (grafica e tracciato insieme), cosi' il foglio e' quello che il cliente ha visto */
 			const posiziona = (ctx: CanvasRenderingContext2D, s: FoglioAdesivo) => { ctx.translate((a + s.x) * ppm, (a + s.y) * ppm); ctx.rotate(((s.rot || 0) * Math.PI) / 180); };
-			const pezzi = stampe.map(({ s, st, img, ricostruito, approvato }) => {
-				const z = s.w > 0 && st.cutW > 0 ? s.w / st.cutW : 1;
-				const stampa = { img, cutW: st.cutW, cutH: st.cutH, bleed: st.bleed, pathD: st.pathD || approvato };
-				return { s, st, z, stampa, pulita: graficaConAbbondanza(stampa), ricostruito };
-			});
 			for (const p of pezzi) {
 				g.save(); posiziona(g, p.s); disegnaDesign(g, p.pulita, p.stampa, p.z, ppm, 'tutto'); g.restore();
 				/* la maschera del passante prende l'abbondanza intera, bianco compreso: e' il margine attorno agli adesivi che sporgono */
@@ -602,7 +620,7 @@
 			sheetPathD = bordoD;
 			foglioW = Math.round(crop.w * 10) / 10;
 			foglioH = Math.round(crop.h * 10) / 10;
-			composto = { layout: lay, descr: descriviFoglio(lay), stimati, ricostruiti, zoomati };
+			composto = { layout: lay, descr: descriviFoglio(lay), stimati, ricostruiti, zoomati, sistemato };
 			if (o.qty) qty = o.qty;
 			pick(f);
 			jobName = o.number;
@@ -1472,6 +1490,7 @@
 					<p class="st-note">{composto.descr}</p>
 					<p class="st-note">Foglio rifatto per la stampa: sfondo pulito (il bianco non si stampa) e la grafica di stampa di ogni design dal motore, al posto scelto dal cliente, con l’abbondanza che segue la sagoma (solo dove il design arriva al taglio con un colore: il bianco non si stampa). {P.pieceCut} su ogni adesivo, {P.sheetCut} sul bordo del foglio{composto.layout.sheet.sagomato ? ', che segue gli adesivi che sporgono' : ''}. File di lavoro {foglioW} × {foglioH} mm.</p>
 					{#if composto.ricostruiti}<p class="st-note">{composto.ricostruiti} {composto.ricostruiti === 1 ? 'tracciato rifatto' : 'tracciati rifatti'} dal motore sul file del design (ordine fatto prima che il sito salvasse quello approvato): controlla con la lente e con l’anteprima del cliente qui sopra.</p>{/if}
+					{#if composto.sistemato}<p class="st-warn">Sistemato per il taglio (ogni sagoma ad almeno 5 mm dal bordo, nessuna sopra l’altra):{#if composto.sistemato.spostati} {composto.sistemato.spostati} {composto.sistemato.spostati === 1 ? 'adesivo spostato perché si sovrapponeva' : 'adesivi spostati perché si sovrapponevano'}{#if composto.sistemato.allargato};{/if}{/if}{#if composto.sistemato.allargato} foglio allargato da {composto.sistemato.da} a {composto.layout.sheet.w} × {composto.layout.sheet.h} mm{/if}.{#if composto.sistemato.sovrapposti} {composto.sistemato.sovrapposti} {composto.sistemato.sovrapposti === 1 ? 'adesivo resta' : 'adesivi restano'} sovrapposti: non c’era posto vicino, sistemali a mano.{/if} Confronta con la prova del cliente.</p>{/if}
 					{#if composto.zoomati}<p class="st-note">{composto.zoomati} {composto.zoomati === 1 ? 'design ingrandito' : 'design ingranditi'} come nel foglio approvato dal cliente (lo zoom del popup del sito, letto dall’anteprima): confronta con la prova qui sopra.</p>{/if}
 					{#if composto.stimati}<p class="st-warn">{composto.stimati} {composto.stimati === 1 ? 'design manca' : 'design mancano'} nella cartella dell’ordine: {composto.stimati === 1 ? 'non è' : 'non sono'} sul foglio. Scarica i file dalla dashboard e controlla.</p>{/if}
 					{#if ordStato === 'errore'}<p class="st-err">{ordErr}</p>{/if}

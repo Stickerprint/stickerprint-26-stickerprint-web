@@ -20,6 +20,8 @@
 	import { saveCartFile, saveCartPreview } from '$lib/utils/draftStore';
 	import { quoteWith, type EngineConfig } from '$lib/pricing/engine';
 	import { matKindOf, paintSheetBackground } from '$lib/material-texture';
+	import { trasformaPath } from '$lib/studio/path';
+	import { MARGINE_FOGLIO, attorno, dentroFoglio, mascheraImmagine, mascheraTracciato, tocca, type Maschera } from '$lib/foglio-spazio';
 	import { usaLingua } from '$lib/traduzioni';
 	import { formatAmount, sceltaIva, toCurrency } from '$lib/i18n';
 	import { mmToUnit, unitToMm, snapMm, MM_PER_IN } from '$lib/i18n';
@@ -99,6 +101,82 @@
 	const bbox = (s: Slot) => { const a = (s.rot * Math.PI) / 180, c = Math.abs(Math.cos(a)), n = Math.abs(Math.sin(a)); return { w: s.w * c + s.h * n, h: s.w * n + s.h * c }; };
 	const overhang = (s: Slot) => { if (!s.png) return false; const b = bbox(s); return s.x - b.w / 2 < 0 || s.y - b.h / 2 < 0 || s.x + b.w / 2 > sheetW || s.y + b.h / 2 > sheetH; };
 	const sagomato = $derived(filled.some(overhang));
+
+	/* ---- spazio degli adesivi (Mattia, 11/12/2026, SP00762): ogni sagoma di taglio resta ad almeno 5 mm dal
+	   bordo del foglio e fra due sagome restano almeno STACCO mm. Le sagome sono maschere del tracciato di taglio
+	   (o dell'immagine, finche' il tracciato non c'e'), gia' ruotate; si controllano a ogni spostamento ---- */
+	const STACCO = 2;
+	const RES = 2;
+	const imgCache = new Map<string, HTMLImageElement>();
+	const maskCache = new Map<number, { sig: string; m: Maschera | null; ma: Maschera | null }>();
+	let maskTick = $state(0);
+	function imgDi(png: string): HTMLImageElement | null {
+		let im = imgCache.get(png);
+		if (!im) { im = new Image(); im.onload = () => { maskTick++; }; im.src = png; imgCache.set(png, im); if (imgCache.size > 40) imgCache.delete(imgCache.keys().next().value as string); }
+		return im.complete && im.naturalWidth ? im : null;
+	}
+	function maschere(i: number): { m: Maschera; ma: Maschera } | null {
+		const s = slots[i];
+		if (!s?.png || !(s.w > 0 && s.h > 0)) return null;
+		const c = s.cut;
+		const sig = `${s.w}|${s.h}|${s.rot}|${c ? `${c.pathD.length}|${c.w}|${c.h}` : `p${s.png.length}`}`;
+		const k = maskCache.get(i);
+		if (k?.sig === sig) return k.m && k.ma ? { m: k.m, ma: k.ma } : null;
+		let m: Maschera | null = null, ma: Maschera | null = null;
+		if (c?.pathD && c.w > 0 && c.h > 0) {
+			/* il tracciato e' nel riquadro cut.w × cut.h: si porta alla misura dell'adesivo sul foglio (+ e − dopo la conferma) */
+			const kx = s.w / c.w, ky = s.h / c.h;
+			const d = Math.abs(kx - 1) < 0.004 && Math.abs(ky - 1) < 0.004 ? c.pathD : trasformaPath(c.pathD, [kx, 0, 0, ky, 0, 0]);
+			m = mascheraTracciato(d, s.w, s.h, s.rot, RES, 0); ma = mascheraTracciato(d, s.w, s.h, s.rot, RES, STACCO);
+		} else {
+			const im = imgDi(s.png);
+			if (!im) return null;
+			m = mascheraImmagine(im, s.w, s.h, s.rot, RES, 0); ma = mascheraImmagine(im, s.w, s.h, s.rot, RES, STACCO);
+		}
+		maskCache.set(i, { sig, m, ma });
+		return m && ma ? { m, ma } : null;
+	}
+	/** l'adesivo i puo' stare in (x, y)? null = sagoma non ancora pronta */
+	function libero(i: number, x: number, y: number): boolean | null {
+		const mi = maschere(i);
+		if (!mi) return null;
+		if (!dentroFoglio(mi.m, x, y, sheetW, sheetH, MARGINE_FOGLIO)) return false;
+		for (let j = 0; j < MAX; j++) {
+			if (j === i || !slots[j]?.png) continue;
+			const mj = maschere(j);
+			if (mj && tocca(mj.ma, slots[j].x, slots[j].y, mi.m, x, y)) return false;
+		}
+		return true;
+	}
+	/** il posto libero piu' vicino a (x, y); null se sul foglio non ce n'e' */
+	function postoVicino(i: number, x: number, y: number): [number, number] | null {
+		for (const [px, py] of attorno(x, y, Math.hypot(sheetW, sheetH), 1.5)) if (libero(i, px, py) !== false) return [px, py];
+		return null;
+	}
+	/** se l'adesivo i e' in un posto che non va, lo sposta nel posto libero piu' vicino; false se non c'e' posto */
+	function sistemaPosto(i: number): boolean {
+		const s = slots[i];
+		if (!s?.png || libero(i, s.x, s.y) !== false) return true;
+		const p = postoVicino(i, s.x, s.y);
+		if (!p) return false;
+		s.x = p[0]; s.y = p[1];
+		return true;
+	}
+	/* adesivi fuori posto (troppo vicini al bordo o sopra un altro): rossi, e il foglio non va nel carrello */
+	const fuoriPosto = $derived.by(() => {
+		void maskTick;
+		const out: number[] = [];
+		slots.slice(0, MAX).forEach((s, i) => { if (s.png && libero(i, s.x, s.y) === false) out.push(i); });
+		return out;
+	});
+	const firmeViste: string[] = [];
+	/* immagine o tracciato nuovi (adesivo appena confermato, misura cambiata): se il posto non va, si sposta */
+	$effect(() => {
+		void maskTick;
+		const firme = slots.slice(0, MAX).map((s) => (s.png ? `${s.png.length}|${s.w}|${s.h}|${s.rot}|${s.cut?.pathD.length ?? 0}` : ''));
+		untrack(() => firme.forEach((f, i) => { if (f && f !== firmeViste[i] && maschere(i)) { firmeViste[i] = f; if (!drag || drag.i !== i) sistemaPosto(i); } }));
+	});
+
 	const forma = $derived(sagomato ? 'sagomato' : orientamento);
 
 	/* ---- prezzo: dal listino dei fogli, per formato e quantita' ---- */
@@ -305,6 +383,7 @@
 		if (first) return;
 		slots.forEach((s, i) => { if (i >= MAX && s.file) removeSticker(i); });
 		slots.forEach((s, i) => { if (s.file) { const [cx, cy] = cellCenter(i); s.x = cx; s.y = cy; } });
+		untrack(() => slots.forEach((s, i) => { if (s.file) sistemaPosto(i); }));
 	});
 
 	/* ---- il foglio a schermo: scala mm → px, trascinamento ---- */
@@ -347,23 +426,51 @@
 		if (!drag) return;
 		const s = slots[drag.i];
 		const x = drag.x0 + (e.clientX - drag.sx) / scale, y = drag.y0 + (e.clientY - drag.sy) / scale;
-		/* puo' uscire dal foglio, ma resta con almeno meta' adesivo dentro: cosi' il foglio sagomato ha sempre un aggancio */
-		const b = bbox(s);
-		s.x = Math.max(b.w * 0.25, Math.min(sheetW - b.w * 0.25, x));
-		s.y = Math.max(b.h * 0.25, Math.min(sheetH - b.h * 0.25, y));
+		/* resta ad almeno 5 mm dal bordo e non va sopra gli altri: se il posto non va scivola lungo l'ostacolo
+		   (solo in orizzontale o solo in verticale), altrimenti si ferma. Se e' gia' fuori posto si muove libero,
+		   cosi' si puo' portarlo dove va */
+		const mi = maschere(drag.i), b = bbox(s);
+		/* il bordo: i 5 mm si tengono sulla sagoma vera, non sul riquadro */
+		const lx = mi ? [MARGINE_FOGLIO - mi.m.minX, sheetW - MARGINE_FOGLIO - mi.m.maxX] : [b.w / 2, sheetW - b.w / 2];
+		const ly = mi ? [MARGINE_FOGLIO - mi.m.minY, sheetH - MARGINE_FOGLIO - mi.m.maxY] : [b.h / 2, sheetH - b.h / 2];
+		const cx = Math.max(lx[0], Math.min(lx[1], x)), cy = Math.max(ly[0], Math.min(ly[1], y));
+		const ora = libero(drag.i, s.x, s.y);
+		if (ora === null || ora === false) { s.x = cx; s.y = cy; return; }
+		/* il posto chiesto, o scivolando lungo l'ostacolo; se no fin dove si arriva sulla stessa linea */
+		const prove: [number, number][] = [[cx, cy], [cx, s.y], [s.x, cy]];
+		for (const [px, py] of prove) {
+			if (libero(drag.i, px, py)) { s.x = px; s.y = py; return; }
+			let lo = 0, hi = 1;
+			for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (libero(drag.i, s.x + (px - s.x) * m, s.y + (py - s.y) * m)) lo = m; else hi = m; }
+			if (lo > 0.02) { s.x += (px - s.x) * lo; s.y += (py - s.y) * lo; return; }
+		}
 	}
-	function up() { drag = null; }
+	function up() { const d = drag; drag = null; if (d) sistemaPosto(d.i); }
 	/* adesivo selezionato: sopra compare la barra con rotazione e misura */
 	let selected = $state<number | null>(null);
-	function rotate(i: number, deg: number) { const s = slots[i]; s.rot = ((s.rot + deg) % 360 + 360) % 360; }
+	function rotate(i: number, deg: number) {
+		const s = slots[i], prima = { rot: s.rot, x: s.x, y: s.y };
+		s.rot = ((s.rot + deg) % 360 + 360) % 360;
+		if (!sistemaPosto(i)) { Object.assign(s, prima); flash = t('fogli.builder.noSpazio'); }
+	}
 	function resize(i: number, k: number) {
 		const s = slots[i]; const long = Math.max(s.w, s.h);
 		const target = Math.round(Math.max(FREE_MIN, Math.min(freeMax, long * k)) * 2) / 2;
-		const f = target / long; s.w = Math.round(s.w * f * 10) / 10; s.h = Math.round(s.h * f * 10) / 10; s.misura = Math.max(s.w, s.h);
+		const f = target / long;
+		/* piu' grande solo se sul foglio c'e' posto (5 mm dal bordo, mai sopra un altro) */
+		if (f > 1) {
+			const prima = { w: s.w, h: s.h, x: s.x, y: s.y };
+			s.w = Math.round(s.w * f * 10) / 10; s.h = Math.round(s.h * f * 10) / 10;
+			const ok = sistemaPosto(i);
+			Object.assign(s, prima);
+			if (!ok) { flash = t('fogli.builder.noSpazio'); return; }
+		}
+		s.w = Math.round(s.w * f * 10) / 10; s.h = Math.round(s.h * f * 10) / 10; s.misura = Math.max(s.w, s.h);
+		sistemaPosto(i);
 		/* anche il motore passa alla nuova misura: cosi' l'adesivo viene ridisegnato alla risoluzione giusta e la misura resta quando cambia il materiale */
 		if (s.cfgW && s.cfgH) { s.cfgW = Math.round(s.cfgW * f * 2) / 2; s.cfgH = Math.round(s.cfgH * f * 2) / 2; s.busy = true; setTimeout(() => { if (slots[i]?.busy) slots[i].busy = false; }, 15000); }
 	}
-	function centerAll() { slots.forEach((s, i) => { if (s.file) { const [cx, cy] = cellCenter(i); s.x = cx; s.y = cy; } }); }
+	function centerAll() { slots.forEach((s, i) => { if (s.file) { const [cx, cy] = cellCenter(i); s.x = cx; s.y = cy; } }); slots.forEach((s, i) => { if (s.file) sistemaPosto(i); }); }
 
 	/* ---- file di stampa e anteprima: il foglio composto (sfondo + adesivi) a 12 px/mm, trasparente fuori dal taglio ---- */
 	const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
@@ -385,7 +492,7 @@
 		}
 		return new Promise((res) => c.toBlob(res, 'image/png'));
 	}
-	const readyToAdd = $derived(pronto ? !!readyFile && !soggBusy : n > 0 && slots.every((s) => !s.busy));
+	const readyToAdd = $derived(pronto ? !!readyFile && !soggBusy : n > 0 && slots.every((s) => !s.busy) && !fuoriPosto.length);
 	// Dal telefono il bottone verde, finche' manca il file, apre subito la galleria invece di restare spento
 	let quickInput = $state<HTMLInputElement>();
 	const firstEmpty = $derived(slots.slice(0, MAX).findIndex((s) => !s.file));
@@ -449,7 +556,7 @@
 				</div>
 				{#each slots.slice(0, MAX) as s, i (i)}
 					{#if s.png}
-						<img class="sheet__stk" class:is-out={overhang(s)} class:is-sel={selected === i} class:busy={s.busy} src={s.png} alt={t('fogli.builder.designAlt', { n: i + 1 })} draggable="false" style="left:{px(PAD + s.x - s.w / 2)}px;top:{px(PAD + s.y - s.h / 2)}px;width:{px(s.w)}px;height:{px(s.h)}px;transform:rotate({s.rot}deg)" onpointerdown={(e) => down(e, i)} />
+						<img class="sheet__stk" class:is-out={overhang(s) || fuoriPosto.includes(i)} class:is-sel={selected === i} class:busy={s.busy} src={s.png} alt={t('fogli.builder.designAlt', { n: i + 1 })} draggable="false" style="left:{px(PAD + s.x - s.w / 2)}px;top:{px(PAD + s.y - s.h / 2)}px;width:{px(s.w)}px;height:{px(s.h)}px;transform:rotate({s.rot}deg)" onpointerdown={(e) => down(e, i)} />
 						{#if selected === i}
 							<div class="sheet__tools" bind:clientWidth={toolsW} style="left:{toolsPos(s).left}px;top:{toolsPos(s).top}px">
 								<button type="button" title={t('fogli.builder.ruotaSx')} onclick={() => rotate(i, -15)}>↺</button>
@@ -467,6 +574,7 @@
 			{/if}
 			<div class="sheet__size">{misure(sheetW, sheetH)}{#if sagomato} · {t('fogli.builder.sagomato')}{/if}</div>
 		</div>
+		{#if fuoriPosto.length && !pronto}<p class="kit__tip sheet__warn">{t('fogli.builder.fuoriPosto')}</p>{/if}
 		{#if n && !pronto}<p class="kit__tip">{t('fogli.builder.tip')} <button type="button" class="link-btn" onclick={centerAll}>{t('fogli.builder.riallinea')}</button></p>{/if}
 	</div>
 
