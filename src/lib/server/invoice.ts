@@ -52,6 +52,13 @@ export function normalizeLines(lines: InvoiceLine[], discountNet: number, credit
 	out[out.length - 1].total_net = Math.round((out[out.length - 1].total_net + diff) * 100) / 100;
 	return out.map((l) => ({ ...l, unit_net: Math.round((l.total_net / l.qty) * 10000) / 10000 }));
 }
+/**
+ * Percorso del PDF di una fattura nel bucket `invoices`: `<cartella>/<anno>/<numero>.pdf` (cartella = id del cliente, `guest` o `staff`).
+ * La numerazione riparte ogni anno (SPF00001 esiste nel 2026 e nel 2027): senza l'anno nel percorso il PDF nuovo
+ * sovrascriverebbe quello dell'anno prima. La prima cartella resta l'id del cliente: e' quella che guardano le policy dello storage.
+ */
+export const percorsoPdfFattura = (cartella: string, number: string, issuedAt: string): string => `${cartella}/${String(issuedAt).slice(0, 4)}/${number}.pdf`;
+
 export const PAYMENT_TEXT: Record<string, string> = { paypal: 'PayPal', stripe: 'Carta di credito (Stripe)', test: 'Test' };
 
 
