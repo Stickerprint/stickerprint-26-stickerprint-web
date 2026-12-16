@@ -248,6 +248,9 @@
 			}
 			return;
 		}
+		/* dalla vetrina dei materiali in home: /adesivi-personalizzati?materiale=oro apre il preventivatore su quel materiale */
+		const chiesto = new URLSearchParams(location.search).get('materiale');
+		if (chiesto && MATERIALS.some((m) => m.id === chiesto)) materiale = chiesto;
 		// entrando in una pagina prodotto si parte dalla drop zone; il file della home
 		// si riprende solo quando si arriva da "Continua la configurazione" (#configura)
 		if (location.hash !== '#configura') return;

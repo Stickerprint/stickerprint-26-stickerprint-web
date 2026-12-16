@@ -14,6 +14,7 @@
 	import SamplesBlock from '$lib/components/SamplesBlock.svelte';
 	import FinalCta from '$lib/components/FinalCta.svelte';
 	import HowTo from '$lib/components/HowTo.svelte';
+	import MaterialShowcase from '$lib/components/MaterialShowcase.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { homeLd } from '$lib/seo-home';
 	import { usaLingua } from '$lib/traduzioni';
@@ -59,8 +60,10 @@
 	});
 	$effect(() => {
 		const leggi = async () => { try { const r = await fetch('/api/instagram'); if (r.ok) ig = await r.json(); } catch { /* si ritenta al giro dopo */ } };
-		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero
-		if (ig.source === 'static') leggi();
+		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero.
+		/* untrack: `leggi` riscrive `ig`; se l'effetto leggesse `ig.source` come dipendenza ripartirebbe a ogni
+		   risposta e, finche' il feed resta statico (Instagram non risponde), rileggerebbe senza sosta */
+		if (untrack(() => ig.source) === 'static') leggi();
 		const id = setInterval(leggi, 60000);
 		return () => clearInterval(id);
 	});
@@ -123,6 +126,9 @@
 	</div>
 	<p style="margin-top:32px"><a class="link" href={path('/prodotti')}>{t('home.prodotti.tutti')}</a></p>
 </section>
+
+<!-- MATERIALI: lo stesso adesivo su sei materiali -->
+<MaterialShowcase />
 
 <!-- ANTEPRIMA AUTOMATICA -->
 <section class="section container" id="anteprima">
