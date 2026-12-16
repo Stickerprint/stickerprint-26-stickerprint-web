@@ -59,8 +59,10 @@
 	});
 	$effect(() => {
 		const leggi = async () => { try { const r = await fetch('/api/instagram'); if (r.ok) ig = await r.json(); } catch { /* si ritenta al giro dopo */ } };
-		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero
-		if (ig.source === 'static') leggi();
+		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero.
+		/* untrack: `leggi` riscrive `ig`; se l'effetto leggesse `ig.source` come dipendenza ripartirebbe a ogni
+		   risposta e, finche' il feed resta statico (Instagram non risponde), rileggerebbe senza sosta */
+		if (untrack(() => ig.source) === 'static') leggi();
 		const id = setInterval(leggi, 60000);
 		return () => clearInterval(id);
 	});
