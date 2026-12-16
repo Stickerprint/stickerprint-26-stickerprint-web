@@ -6358,6 +6358,22 @@ function rilievoMask(){
    il cliente vede con "Effetto rilievo") diventa contorni in millimetri, nello stesso
    riquadro del taglio, pronti da mettere nel file di stampa.
    ========================================================================== */
+/* NIENTE RILIEVO OLTRE IL TAGLIO (OKEANA, SP00773, 16/12/2026). Il bordo del disco nero nel file cadeva 0,4 mm
+   fuori dal taglio: nell'anteprima non si vede, ma nel file di stampa usciva un anello di rilievo sull'abbondanza
+   e con un taglio appena spostato finiva sull'adesivo. Una zona che dentro il taglio ha meno di 0,35 mm2 (la
+   soglia dei puntini) si toglie tutta; quelle che il taglio attraversa restano intere, abbondanza compresa. */
+function rilievoDentroTaglio(M,w,h,A,mm2){
+  if(!S.pathD)return;
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.setTransform(w/A.w,0,0,h/A.h,-A.x*w/A.w,-A.y*h/A.h);g.fill(new Path2D(S.pathD));
+  const T=g.getImageData(0,0,w,h).data,visto=new Uint8Array(w*h),pila=[];
+  for(let s=0;s<w*h;s++){if(!M[s]||visto[s])continue;
+    const zona=[s];let dentro=0;visto[s]=1;pila.push(s);
+    while(pila.length){const i=pila.pop(),x=i%w,y=(i/w)|0;if(T[i*4+3]>=128)dentro++;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;
+        const j=Y*w+X;if(M[j]&&!visto[j]){visto[j]=1;zona.push(j);pila.push(j);}}}
+    if(dentro*mm2<0.35)for(const i of zona)M[i]=0;}}
 function rilievoVettoriale(){
   const m=rilievoMask(); const A=artRect();
   if(!m||!A)throw new Error('Nessuna zona in rilievo da vettorializzare');
@@ -6373,9 +6389,10 @@ function rilievoVettoriale(){
   const q=g.getImageData(0,0,w,h).data;
   const M=new Uint8Array(w*h);
   for(let i=0;i<w*h;i++)M[i]=q[i*4+3]>=102?1:0;      /* 40% */
+  const kx=A.w/w, ky=A.h/h;                          /* pixel della maschera -> mm sul pezzo */
+  rilievoDentroTaglio(M,w,h,A,kx*ky);
   const loops=traceLoops(M,w,h);
   if(!loops.length)throw new Error('Nessuna zona in rilievo');
-  const kx=A.w/w, ky=A.h/h;                          /* pixel della maschera -> mm sul pezzo */
   /* scarto 0,12 mm: il rilievo non si taglia, quindi non serve la precisione del taglio, e con
      meno nodi il file resta leggero e modificabile in Illustrator */
   const dev=Math.max(0.6,0.12/Math.max(kx,ky));
