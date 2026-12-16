@@ -84,8 +84,8 @@ const it = {
 		altPost: 'Post Instagram di Stickerprint',
 		seguici: 'Seguici su Instagram' },
 	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
-	materiali: { tag: '6 materiali', titolo: 'Stesso adesivo,', evidenza: 'sei effetti.', testo: 'Il materiale cambia tutto: scegli quello che fa per il tuo logo. Il prezzo lo vedi subito, l’anteprima prima di pagare.', cta: 'Stampa su questo materiale', tutti: 'Non sai quale scegliere? Prova il kit campioni →', scegli: 'Scegli il materiale', precedente: 'Materiale precedente', successivo: 'Materiale successivo', pausa: 'Ferma lo scorrimento', riprendi: 'Riprendi lo scorrimento', alt: 'Adesivo sagomato Stickerprint su vinile {materiale}',
-		voci: { bianco: 'Il classico che sta bene ovunque: colori pieni, è il più scelto.', olografico: 'Riflessi arcobaleno che cambiano a ogni movimento.', glitterato: 'Brillantini in superficie che si accendono alla luce.', trasparente: 'Sparisce il fondo, resta solo la grafica: perfetto su vetro e packaging.', argento: 'Effetto cromo a specchio, per i loghi che vogliono farsi notare.', oro: 'Cromo oro: elegante su etichette e confezioni premium.' } },
+	materiali: { scegli: 'Scegli il materiale', precedente: 'Materiale precedente', successivo: 'Materiale successivo', pausa: 'Ferma lo scorrimento', riprendi: 'Riprendi lo scorrimento', alt: 'Adesivo sagomato Stickerprint su vinile {materiale}', configura: 'Configura',
+		extra: { rilievo: { nome: 'Rilievo', alt: 'Adesivo Stickerprint con dettagli in rilievo' }, resinato: { nome: 'Resinato', alt: 'Adesivo Stickerprint resinato, con cupola in resina' } } },
 	carosello: {
 		ruolo: 'carosello',
 		precedente: 'Immagine precedente',
@@ -175,8 +175,8 @@ const en: Home = {
 		altPost: 'Stickerprint Instagram post',
 		seguici: 'Follow us on Instagram' },
 	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
-	materiali: { tag: '6 materials', titolo: 'Same sticker,', evidenza: 'six looks.', testo: 'The material changes everything: pick the one that fits your logo. You see the price right away and the preview before you pay.', cta: 'Print on this material', tutti: 'Not sure which one? Try the sample kit →', scegli: 'Choose a material', precedente: 'Previous material', successivo: 'Next material', pausa: 'Pause the slideshow', riprendi: 'Resume the slideshow', alt: 'Stickerprint die-cut sticker on {materiale} vinyl',
-		voci: { bianco: 'The classic that works everywhere: solid colors, our most popular.', olografico: 'Rainbow reflections that shift every time it moves.', glitterato: 'Surface sparkles that light up when the light hits.', trasparente: 'The background disappears and only your art stays: great on glass and packaging.', argento: 'Mirror chrome finish, for logos that want to be noticed.', oro: 'Gold chrome: elegant on labels and premium packaging.' } },
+	materiali: { scegli: 'Choose a material', precedente: 'Previous material', successivo: 'Next material', pausa: 'Pause the slideshow', riprendi: 'Resume the slideshow', alt: 'Stickerprint die-cut sticker on {materiale} vinyl', configura: 'Configure',
+		extra: { rilievo: { nome: 'Embossed', alt: 'Stickerprint sticker with embossed details' }, resinato: { nome: 'Domed', alt: 'Stickerprint domed sticker with a resin dome' } } },
 	carosello: {
 		ruolo: 'carousel',
 		precedente: 'Previous image',
@@ -265,8 +265,8 @@ const es: Home = {
 		altPost: 'Publicación de Instagram de Stickerprint',
 		seguici: 'Síguenos en Instagram' },
 	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
-	materiali: { tag: '6 materiales', titolo: 'La misma pegatina,', evidenza: 'seis efectos.', testo: 'El material lo cambia todo: elige el que mejor le va a tu logo. Ves el precio al momento y la vista previa antes de pagar.', cta: 'Imprimir en este material', tutti: '¿No sabes cuál elegir? Prueba el kit de muestras →', scegli: 'Elige el material', precedente: 'Material anterior', successivo: 'Material siguiente', pausa: 'Pausar el pase', riprendi: 'Reanudar el pase', alt: 'Pegatina troquelada de Stickerprint en vinilo {materiale}',
-		voci: { bianco: 'El clásico que queda bien en todas partes: colores plenos, el más elegido.', olografico: 'Reflejos arcoíris que cambian con cada movimiento.', glitterato: 'Brillos en la superficie que se encienden con la luz.', trasparente: 'El fondo desaparece y solo queda tu diseño: perfecto sobre cristal y packaging.', argento: 'Efecto cromo espejo, para logos que quieren hacerse notar.', oro: 'Cromo dorado: elegante en etiquetas y envases premium.' } },
+	materiali: { scegli: 'Elige el material', precedente: 'Material anterior', successivo: 'Material siguiente', pausa: 'Pausar el pase', riprendi: 'Reanudar el pase', alt: 'Pegatina troquelada de Stickerprint en vinilo {materiale}', configura: 'Configurar',
+		extra: { rilievo: { nome: 'Relieve', alt: 'Pegatina Stickerprint con detalles en relieve' }, resinato: { nome: 'Resinado', alt: 'Pegatina Stickerprint resinada, con cúpula de resina' } } },
 	carosello: {
 		ruolo: 'carrusel',
 		precedente: 'Imagen anterior',
@@ -355,8 +355,8 @@ const fr: Home = {
 		altPost: 'Publication Instagram de Stickerprint',
 		seguici: 'Suivez-nous sur Instagram' },
 	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
-	materiali: { tag: '6 matières', titolo: 'Le même sticker,', evidenza: 'six effets.', testo: 'La matière change tout : choisissez celle qui va à votre logo. Vous voyez le prix tout de suite et l’aperçu avant de payer.', cta: 'Imprimer sur cette matière', tutti: 'Vous hésitez ? Essayez le kit d’échantillons →', scegli: 'Choisissez la matière', precedente: 'Matière précédente', successivo: 'Matière suivante', pausa: 'Mettre le défilement en pause', riprendi: 'Reprendre le défilement', alt: 'Sticker Stickerprint découpé à la forme sur vinyle {materiale}',
-		voci: { bianco: 'Le classique qui va partout : des couleurs pleines, le plus choisi.', olografico: 'Des reflets arc-en-ciel qui changent à chaque mouvement.', glitterato: 'Des paillettes en surface qui s’allument à la lumière.', trasparente: 'Le fond disparaît, il ne reste que votre visuel : parfait sur verre et packaging.', argento: 'Effet chrome miroir, pour les logos qui veulent se faire remarquer.', oro: 'Chrome doré : élégant sur les étiquettes et les emballages premium.' } },
+	materiali: { scegli: 'Choisissez la matière', precedente: 'Matière précédente', successivo: 'Matière suivante', pausa: 'Mettre le défilement en pause', riprendi: 'Reprendre le défilement', alt: 'Sticker Stickerprint découpé à la forme sur vinyle {materiale}', configura: 'Configurer',
+		extra: { rilievo: { nome: 'Relief', alt: 'Sticker Stickerprint avec détails en relief' }, resinato: { nome: 'Résiné', alt: 'Sticker Stickerprint résiné, avec dôme en résine' } } },
 	carosello: {
 		ruolo: 'carrousel',
 		precedente: 'Image précédente',
@@ -445,8 +445,8 @@ const de: Home = {
 		altPost: 'Instagram-Beitrag von Stickerprint',
 		seguici: 'Folge uns auf Instagram' },
 	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
-	materiali: { tag: '6 Materialien', titolo: 'Derselbe Aufkleber,', evidenza: 'sechs Effekte.', testo: 'Das Material macht den Unterschied: Wähle das, das zu deinem Logo passt. Den Preis siehst du sofort, die Vorschau vor dem Bezahlen.', cta: 'Auf diesem Material drucken', tutti: 'Unsicher? Probier das Muster-Set →', scegli: 'Material wählen', precedente: 'Vorheriges Material', successivo: 'Nächstes Material', pausa: 'Wechsel anhalten', riprendi: 'Wechsel fortsetzen', alt: 'Konturgeschnittener Stickerprint-Aufkleber auf Vinyl {materiale}',
-		voci: { bianco: 'Der Klassiker, der überall passt: satte Farben, unser Bestseller.', olografico: 'Regenbogenreflexe, die sich bei jeder Bewegung ändern.', glitterato: 'Glitzer auf der Oberfläche, der im Licht aufleuchtet.', trasparente: 'Der Hintergrund verschwindet, nur dein Motiv bleibt: ideal auf Glas und Verpackungen.', argento: 'Spiegelnder Chrom-Effekt für Logos, die auffallen wollen.', oro: 'Gold-Chrom: edel auf Etiketten und Premium-Verpackungen.' } },
+	materiali: { scegli: 'Material wählen', precedente: 'Vorheriges Material', successivo: 'Nächstes Material', pausa: 'Wechsel anhalten', riprendi: 'Wechsel fortsetzen', alt: 'Konturgeschnittener Stickerprint-Aufkleber auf Vinyl {materiale}', configura: 'Konfigurieren',
+		extra: { rilievo: { nome: 'Relief', alt: 'Stickerprint-Aufkleber mit erhabenen Details' }, resinato: { nome: 'Doming', alt: 'Stickerprint-Doming-Aufkleber mit Harzkuppel' } } },
 	carosello: {
 		ruolo: 'Karussell',
 		precedente: 'Vorheriges Bild',
@@ -535,8 +535,8 @@ const nl: Home = {
 		altPost: 'Instagram-post van Stickerprint',
 		seguici: 'Volg ons op Instagram' },
 	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
-	materiali: { tag: '6 materialen', titolo: 'Dezelfde sticker,', evidenza: 'zes effecten.', testo: 'Het materiaal verandert alles: kies wat bij je logo past. De prijs zie je meteen, het voorbeeld voordat je betaalt.', cta: 'Drukken op dit materiaal', tutti: 'Weet je het niet? Probeer het proefpakket →', scegli: 'Kies het materiaal', precedente: 'Vorig materiaal', successivo: 'Volgend materiaal', pausa: 'Wisselen pauzeren', riprendi: 'Wisselen hervatten', alt: 'Contourgesneden Stickerprint-sticker op {materiale} vinyl',
-		voci: { bianco: 'De klassieker die overal past: volle kleuren, het meest gekozen.', olografico: 'Regenboogreflecties die bij elke beweging veranderen.', glitterato: 'Glitters op het oppervlak die oplichten in het licht.', trasparente: 'De achtergrond verdwijnt, alleen je ontwerp blijft: perfect op glas en verpakkingen.', argento: 'Spiegelend chroomeffect, voor logo’s die willen opvallen.', oro: 'Goudchroom: stijlvol op etiketten en premium verpakkingen.' } },
+	materiali: { scegli: 'Kies het materiaal', precedente: 'Vorig materiaal', successivo: 'Volgend materiaal', pausa: 'Wisselen pauzeren', riprendi: 'Wisselen hervatten', alt: 'Contourgesneden Stickerprint-sticker op {materiale} vinyl', configura: 'Configureren',
+		extra: { rilievo: { nome: 'Reliëf', alt: 'Stickerprint sticker met details in reliëf' }, resinato: { nome: 'Doming', alt: 'Stickerprint doming sticker met een laag hars' } } },
 	carosello: {
 		ruolo: 'carrousel',
 		precedente: 'Vorige afbeelding',

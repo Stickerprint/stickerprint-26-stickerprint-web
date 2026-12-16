@@ -91,8 +91,8 @@
 			<div class="pills"><div class="pills__row"><span class="pill pill--green">{t('home.hero.pillAnteprima')}</span><span class="pill pill--yellow">{t('home.hero.pillCredito')}</span></div></div>
 			<p class="hero__ship"><span class="hero__rocket" aria-hidden="true">🚀</span><span class="hero__ship-txt"><span>{t('home.hero.spedizioneStimata')}</span><i class="hero__ship-sep">&nbsp;</i><b>{shipDate}</b><i class="hero__ship-sep">,&nbsp;</i><span>{t('home.hero.gratuitaDa', { soglia })}</span></span></p>
 		</div>
-		<!-- al posto della pila di adesivi: lo stesso adesivo sui sei materiali, a giro -->
-		<MaterialShowcase hero />
+		<!-- al posto della pila di adesivi: lo stesso adesivo sui materiali, in rilievo e resinato, che si muove -->
+		<MaterialShowcase />
 	</div>
 </section>
 </div>
