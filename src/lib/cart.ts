@@ -23,6 +23,8 @@ export interface CartItem {
 	note?: string;
 	/** regolazioni del motore approvate dal cliente (bordo, zoom, sfondo, tracciato): lo studio le rimette uguali */
 	engineState?: Record<string, unknown> | null;
+	/** foglio o kit composto sul sito: al checkout la sua disposizione (`<id>:layout`) deve esserci, altrimenti ci si ferma */
+	composto?: boolean;
 	addedAt: number;
 }
 
@@ -42,7 +44,13 @@ export function addToCart(item: Omit<CartItem, 'id' | 'addedAt'>): CartItem {
 	const items = readCart();
 	const it: CartItem = { ...item, id: crypto.randomUUID(), addedAt: Date.now() };
 	items.push(it);
-	localStorage.setItem(KEY, JSON.stringify(items));
+	try { localStorage.setItem(KEY, JSON.stringify(items)); }
+	catch {
+		/* memoria del browser piena: si toglie solo il tracciato (lo studio lo rifa'), le scelte del cliente restano */
+		if (!it.engineState?.pathD) throw new Error('carrello pieno');
+		it.engineState = { ...it.engineState, pathD: null };
+		localStorage.setItem(KEY, JSON.stringify(items));
+	}
 	emit(items);
 	segnalaAggiunta(it);
 	return it;

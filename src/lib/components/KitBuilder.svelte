@@ -12,8 +12,8 @@
 	import FreeShippingBar from './FreeShippingBar.svelte';
 	import { readCart, cartGross as cartGrossOf, onCartChange } from '$lib/cart';
 	import { onMount } from 'svelte';
-	import { addToCart } from '$lib/cart';
-	import { saveCartFile, saveCartPreview } from '$lib/utils/draftStore';
+	import { addToCart, removeFromCart } from '$lib/cart';
+	import { deleteCartFile, saveCartFile, saveCartPreview } from '$lib/utils/draftStore';
 	import { kitQuote, KIT_QTY, KIT_SIZES, KIT_MAX } from '$lib/pricing/kit';
 	import { MM_PER_IN, mmToUnit, unitToMm, snapMm } from '$lib/i18n';
 	import type { EngineConfig } from '$lib/pricing/engine';
@@ -41,11 +41,14 @@
 	/* regolazioni fatte a mano nel motore (zoom, spostamento): si rimettono quando l'anteprima si rifa' */
 	type View = { zoom: number; dx: number; dy: number };
 	type Cut = { x: number; y: number; w: number; h: number };
-	type Render = { png: string; w: number; h: number; view: View | null; cut: Cut | null };
-	type Slot = { file: File | null; png: string | null; w: number; h: number; cfgW: number; cfgH: number; misura: number; forma: string; x: number; y: number; rot: number; dropped: boolean; landed: boolean; busy: boolean };
-	const blank = (): Slot => ({ file: null, png: null, w: 0, h: 0, cfgW: 0, cfgH: 0, misura: 50, forma: 'sagomato', x: 0, y: 0, rot: 0, dropped: false, landed: false, busy: false });
+	/** regolazioni del motore che hanno prodotto l'anteprima */
+	type Stato = Record<string, unknown>;
+	type Render = { png: string; w: number; h: number; view: View | null; cut: Cut | null; stato: Stato | null };
+	type Slot = { file: File | null; png: string | null; w: number; h: number; cfgW: number; cfgH: number; misura: number; forma: string; x: number; y: number; rot: number; dropped: boolean; landed: boolean; busy: boolean; stato: Stato | null };
+	const blank = (): Slot => ({ file: null, png: null, w: 0, h: 0, cfgW: 0, cfgH: 0, misura: 50, forma: 'sagomato', x: 0, y: 0, rot: 0, dropped: false, landed: false, busy: false, stato: null });
 	let slots = $state<Slot[]>(Array.from({ length: KIT_MAX }, blank));
-	let cav = $state<{ file: File | null; png: string | null }>({ file: null, png: null });
+	/* `prova` = l'istantanea intera del motore (png e' gia' ritagliato a misura): e' quella che lo studio confronta */
+	let cav = $state<{ file: File | null; png: string | null; prova: string | null; stato: Stato | null }>({ file: null, png: null, prova: null, stato: null });
 	/* misura libera: lato lungo fra questi limiti */
 	const FREE_MIN = 15, FREE_MAX = 120;
 	const clampMM = (v: number) => snapMm(Math.max(FREE_MIN, Math.min(FREE_MAX, v || 0)), unit);
@@ -126,7 +129,7 @@
 		const zoom = Math.round((ratio >= card ? ratio / card : card / ratio) * 100);
 		engRefs[pop.key]?.post('zoom', { value: Math.min(400, zoom) });   /* un A4 verticale su 80x40 vuole il 283% */
 	}
-	type R = { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; srcMM?: { w: number; h: number } | null; view?: View | null; cut?: Cut | null };
+	type R = { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; srcMM?: { w: number; h: number } | null; view?: View | null; cut?: Cut | null; stato?: Stato | null };
 	const ENGINE_SHAPE: Record<string, string> = { sagomato: 'diecut', tondo: 'circle', quadrato: 'square', ovale: 'ellipse', rettangolare: 'rect' };
 	function engRender(e: Eng, r: R) {
 		if (!r.png) return;
@@ -134,9 +137,9 @@
 		if (pop && pop.key === e.key) { popRender(r); return; }
 		/* popup chiuso: e' il file confermato che si ridisegna (materiale cambiato). Un file caricato
 		   e poi annullato non deve sovrascrivere quello confermato */
-		if (e.kind === 'cav') { if (e.file === cav.file) cropCut(r.png, r.cut ?? null).then((png) => { if (cav.file === e.file && cav.png !== png) cav.png = png; }); return; }
+		if (e.kind === 'cav') { if (e.file === cav.file) cropCut(r.png, r.cut ?? null).then((png) => { if (cav.file === e.file && cav.png !== png) { cav.png = png; cav.prova = r.png; cav.stato = r.stato ?? null; } }); return; }
 		const s = slots[e.index]; if (!s || s.file !== e.file) return;
-		if (s.png !== r.png) { s.png = r.png; s.w = r.w; s.h = r.h; }
+		if (s.png !== r.png) { s.png = r.png; s.stato = r.stato ?? null; s.w = r.w; s.h = r.h; }
 		s.busy = false;
 	}
 	function popRender(r: R) {
@@ -150,7 +153,7 @@
 			engRefs[pop.key]?.post('config', { config: { forma: pop.forma, w: pop.w, h: pop.h, materiale: cav_ ? 'bianco' : materiale, lamina: cav_ ? 'nessuna' : finitura, prodotto: 'sticker', noang: cav_ } });
 			return;
 		}
-		pop.last = { png: r.png, w: r.w, h: r.h, view: r.view ?? null, cut: r.cut ?? null }; pop.busy = false;
+		pop.last = { png: r.png, w: r.w, h: r.h, view: r.view ?? null, cut: r.cut ?? null, stato: r.stato ?? null }; pop.busy = false;
 		if (pop.kind === 'sticker' && pop.forma === 'sagomato' && r.w > 0 && r.h > 0 && !pop.ratio) { pop.ratio = r.w / r.h; setPopSize(pop.misura); }
 		if (pop.kind === 'cav' && !pop.covered) { pop.covered = true; coverCav(r.srcMM); }
 	}
@@ -173,11 +176,11 @@
 		if (pop.kind === 'cav') {
 			/* il cavallotto si ritaglia a misura esatta (senza il margine dell'istantanea): copre tutta la linguetta */
 			const p = pop, last = pop.last; pop = null;
-			cropCut(last.png, last.cut).then((png) => { cav = { file: p.file, png }; });
+			cropCut(last.png, last.cut).then((png) => { cav = { file: p.file, png, prova: last.png, stato: last.stato }; });
 			if (step === 'cavallotto') step = 'adesivi'; return;
 		}
 		const s = slots[pop.index];
-		s.file = pop.file; s.png = pop.last.png; s.w = pop.last.w; s.h = pop.last.h; s.cfgW = pop.w; s.cfgH = pop.h; s.misura = pop.misura; s.forma = pop.forma;
+		s.file = pop.file; s.png = pop.last.png; s.stato = pop.last.stato ? $state.snapshot(pop.last.stato) : null; s.w = pop.last.w; s.h = pop.last.h; s.cfgW = pop.w; s.cfgH = pop.h; s.misura = pop.misura; s.forma = pop.forma;
 		s.rot = Math.round((Math.random() * 24 - 12) * 10) / 10;
 		s.x = Math.round(Math.random() * 30 - 15); s.y = -Math.min(5, filled.length - 1) * 7;
 		s.dropped = true; s.landed = false;
@@ -295,9 +298,22 @@
 		try {
 			const photo = await kitPhoto();
 			const quote = kitQuote(cfg, { materiale, finitura, misura: misuraMedia, n, qty });
-			const item = addToCart({ product: 'kit_adesivi', productName: t('checkout.carrello.kitNome'), engineProduct: 'sticker', forma: `kit${n}`, materiale, finitura, w: misuraMedia, h: misuraMedia, qty, net: quote.net, gross: quote.gross, fileName: t('checkout.carrello.kitFile', { n }) });
-			if (cav.file) { await saveCartFile(item.id, cav.file); await saveCartFile(item.id + ':cav', cav.file); }
-			let k = 0; for (const s of slots) if (s.file) { k++; await saveCartFile(`${item.id}:s${k}`, s.file); }
+			const item = addToCart({ composto: true, product: 'kit_adesivi', productName: t('checkout.carrello.kitNome'), engineProduct: 'sticker', forma: `kit${n}`, materiale, finitura, w: misuraMedia, h: misuraMedia, qty, net: quote.net, gross: quote.gross, fileName: t('checkout.carrello.kitFile', { n }) });
+			try {
+				/* 16/12/2026: con i file parte anche la CONFIGURAZIONE di ogni pezzo (sagoma, misura, zoom, posizione, colore)
+				   e la sua anteprima approvata: lo studio riapre ogni adesivo del kit com'e' uscito dal popup */
+				const pezzi = filled.map((s, i) => ({ n: i + 1, file: s.file?.name, forma: s.forma, w: s.w, h: s.h, stato: s.stato }));
+				const layout = { kit: { materiale, finitura }, cavallotto: { file: cav.file?.name, w: CAV.w, h: CAV.h, stato: cav.stato }, pezzi };
+				await saveCartFile(`${item.id}:layout`, new File([JSON.stringify(layout)], 'layout.json', { type: 'application/json' }));
+				const png = async (chiave: string, src: string | null) => { if (src) await saveCartFile(`${item.id}:${chiave}`, new File([await (await fetch(src)).blob()], 'prova.png', { type: 'image/png' })); };
+				if (cav.file) { await saveCartFile(item.id, cav.file); await saveCartFile(item.id + ':cav', cav.file); await png('pcav', cav.prova); }
+				let k = 0; for (const s of filled) if (s.file) { k++; await saveCartFile(`${item.id}:s${k}`, s.file); await png(`p${k}`, s.png); }
+			} catch (e) {
+				removeFromCart(item.id); void deleteCartFile(item.id);
+				flash = t('checkout.errori.fileNonCaricato', { nome: item.fileName ?? '', errore: e instanceof Error ? e.message : String(e) });
+				step = 'adesivi';
+				return;
+			}
 			if (photo) await saveCartPreview(item.id, photo);
 			track.addToCart({ product: 'kit_adesivi', productName: 'Kit di adesivi', forma: `kit${n}`, w: misuraMedia, h: misuraMedia, materiale, finitura, qty, gross: quote.gross });
 			klaviyo.addedToCart({ productId: `kit_adesivi_kit${n}`, productName: `Kit di adesivi (${n} adesivi)`, quantity: qty, dimension: `${misuraMedia} x ${misuraMedia} mm`, material: materiale, price: quote.gross });

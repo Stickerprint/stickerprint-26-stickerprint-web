@@ -3131,6 +3131,17 @@ function togliCorniceAdesivo(){
   S.corniceTolta=Object.assign(mis,{pixel:dipinti});S.corniceMisure=Object.assign({esito:'tolta'},S.corniceTolta);
   console.debug('[adesivo IA] bordo e ombra tolti',S.corniceTolta);}
 
+/* LE PULIZIE FATTE DA SOLO viaggiano con l'ordine (16/12/2026, SP00723 e SP00708): dal 26/11 il motore toglie tratteggio e
+   bordo bianco degli sticker dell'IA. Un ordine approvato PRIMA aveva quel bordo, e riaperto lo perdeva. Qui si riparte dal
+   file com'e' arrivato e si fanno solo le pulizie che c'erano quando il cliente ha approvato. true = il file e' cambiato */
+const pulizieFatte=()=>({tratteggio:!!S.tratteggioTolto,cornice:!!S.corniceTolta});
+function rifaiPulizie(p){
+  if(!p||!S.srcVero)return false;
+  const ora=pulizieFatte();if(!!p.tratteggio===ora.tratteggio&&!!p.cornice===ora.cornice)return false;
+  S.src=S.srcVero;S.tratteggioTolto=null;S.corniceTolta=null;
+  if(p.tratteggio)try{togliTratteggio();}catch(e){}
+  if(p.cornice)try{togliCorniceAdesivo();}catch(e){}
+  S.seeds=[];S.lineSeed=null;return true;}
 async function loadFile(f){
   const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   if(!isPdf&&!/^image\//.test(f.type)&&!/\.(svg|png|jpe?g|webp)$/i.test(f.name)){
@@ -3143,6 +3154,7 @@ async function loadFile(f){
   try{
     const r=isPdf?await rasterPDF(f):await rasterImage(f);
     S.src=r.canvas;S.srcW=r.canvas.width;S.srcH=r.canvas.height;S.srcMM=r.mm;
+    S.srcVero=r.canvas;S.tratteggioTolto=null;S.corniceTolta=null;   /* il file com'e' arrivato: vedi rifaiPulizie */
     /* linea di taglio disegnata dal cliente a trattini: via prima di tutto il resto */
     try{togliTratteggio();}catch(e){console.warn('pulizia tratteggio saltata',e);}
     /* sticker gia' fatto dall'IA: bordo bianco e ombra via prima di tutto il resto */
@@ -8703,9 +8715,14 @@ function ppGeoUI(){
           if(i===0&&mat==='clear')o.img='checker'; else if(i===0&&bare)o.img=materialTexture(48,48,mat).toDataURL(); return o; }); }catch(e){}
       /* rettangolo del taglio dentro l'istantanea (px) e regolazioni a mano: il sito ritaglia
          il cavallotto a misura esatta e rimette zoom/spostamento quando rifa' l'anteprima */
-      let cut=null,view=null; try{ const a=S._an; if(a&&!a.sheet&&a.ppm){const o=(a.pad+a.b)*a.ppm; cut={x:o,y:o,w:S.cutW*a.ppm,h:S.cutH*a.ppm};}
+      let cut=null,view=null,cella=null; try{ const a=S._an; if(a&&!a.sheet&&a.ppm){const o=(a.pad+a.b)*a.ppm; cut={x:o,y:o,w:S.cutW*a.ppm,h:S.cutH*a.ppm};}
+        /* foglio di etichette: il riquadro della PRIMA etichetta, per confrontarla da vicino con la prova */
+        if(a&&a.sheet&&a.ppm)cella={x:(a.pad+a.sheet.x0)*a.ppm,y:(a.pad+a.sheet.y0)*a.ppm,w:a.sheet.w*a.ppm,h:a.sheet.h*a.ppm};
         view={zoom:+($('lvZoom').value)||100,dx:+($('gdx').value)||0,dy:+($('gdy').value)||0}; }catch(e){}
-      send('render',{name:S.name||null,shape:CL.shape,w:+((S.cutW||0)).toFixed(1),h:+((S.cutH||0)).toFixed(1),srcMM:S.srcMM||null,cut,view,
+      /* [16/12/2026] con ogni istantanea parte anche la CONFIGURAZIONE che l'ha prodotta: chi salva l'anteprima (carrello,
+         foglio, kit, offerte) salva insieme le regolazioni esatte, senza richiederle dopo e senza poterle perdere */
+      let stato=null; try{ if(S.src&&S.pathD)stato=statoMotore(); }catch(e){}
+      send('render',{stato,name:S.name||null,shape:CL.shape,w:+((S.cutW||0)).toFixed(1),h:+((S.cutH||0)).toFixed(1),srcMM:S.srcMM||null,cut,cella,view,
         materiale:(typeof matKind==='function')?matKind():null,png,palette,palIdx:S.palIdx,rimuovi:!!S.rimuoviSfondo,
         foglio:(S.foglio&&S.cutW)?(()=>{try{const L=layoutFoglio();return L?{n:L.n,cols:L.cols,rows:L.rows,w:L.SW,h:L.SH}:null;}catch(e){return null;}})():null});
       try{console.debug('[motore] istantanea: attesa',Math.round(t0-(window.__busyOff||t0)),'ms · inquadratura',Math.round(t1-t0),'ms · png',Math.round(t2-t1),'ms ·',cv.width+'x'+cv.height);}catch(e){}
@@ -8725,16 +8742,54 @@ function ppGeoUI(){
        notte, n. 1 allora; riaperto nello Studio il n. 1 era il crema e il file di stampa usciva col bordo crema) */
     let palCol=null; try{ if(S.palette&&S.palette[S.palIdx])palCol=hexOf(S.palette[S.palIdx]); }catch(e){}
     return {v:1,prod:S.prod,shape:CL.shape,bord:CL.bord,corner:CL.corner,rrad:CL.rrad,arad:CL.arad,inp,lamina:S.lamina,palIdx:S.palIdx,palCol,custom,
-      rimuovi:!!S.rimuoviSfondo,senzaResina:!!S.senzaResina,autoBordFrac:S.autoBordFrac||null,baseBianco:!!S.baseBianco,
+      rimuovi:!!S.rimuoviSfondo,pulizie:pulizieFatte(),senzaResina:!!S.senzaResina,autoBordFrac:S.autoBordFrac||null,baseBianco:!!S.baseBianco,
       chosen:S.chosen,chosenKind:cand?cand.st.kind:null,chosenLabel:cand?cand.label:null,sceltaUtente:!!S.sceltaUtente,
       /* [16/12/2026, SP00773] e l'INQUADRATURA: lo zoom e' una percentuale di una grandezza di partenza che il motore
          ricava dallo scontorno; se quella cambia con una versione nuova, la stessa percentuale da' un altro disegno */
       quadro:(CL.shape!=='diecut'&&S.quadro)?S.quadro:null,
+      /* [16/12/2026, SP00831] dove sta il disegno rispetto al taglio (mm): con il tracciato basta a rifare il pezzo uguale */
+      art:(CL.shape==='diecut'&&S.art)?{x:S.art.x,y:S.art.y,w:S.art.w,h:S.art.h}:null,
       cutW:S.cutW,cutH:S.cutH,pathD:S.pathD};
   }
+  /* [16/12/2026] un 'config' arrivato un attimo prima lascia in coda il suo ricalcolo: se parte DOPO che lo Studio ha
+     rimesso le regolazioni dell'ordine le cancella in parte (il colore di fondo scelto a mano tornava bianco). Ogni
+     'applica' cambia questo numero: il ricalcolo in coda lo vede e si limita a ridisegnare. */
+  let statoGen=0, statoMis=null;
+  /* IL TAGLIO APPROVATO (16/12/2026, SP00831): sul sagomato il contorno si ricava dai pixel, e telefono e computer non
+     leggono i pixel proprio uguali: rifatto qui si scostava fino a 1 mm da quello che il cliente aveva visto. Si riprende
+     il SUO tracciato, e il disegno si rimette nella stessa posizione: quella salvata con l'ordine o, per gli ordini di
+     prima, quella che si ricava sovrapponendo i due contorni. Se i due contorni sono davvero diversi non si tocca niente:
+     lo Studio avvisa. Restituisce lo scarto trovato in mm (null = non applicabile) */
+  function campiona(d,passo){
+    const out=[];for(const pezzo of String(d).split(/(?=M)/).filter(x=>x.trim())){
+      const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',pezzo);const L=p.getTotalLength();if(!(L>0))continue;
+      const n=Math.max(24,Math.min(3000,Math.round(L/passo))),q=[];for(let i=0;i<n;i++){const t=p.getPointAtLength(L*i/n);q.push([t.x,t.y]);}out.push(q);}
+    return out;}
+  function taglioApprovato(st){
+    if(CL.shape!=='diecut'||!st.pathD||!(st.cutW>0)||!(st.cutH>0)||!S.pathD||!S.art)return null;
+    let B;try{B=campiona(st.pathD,0.2);}catch(e){return null;}
+    if(!B.length)return null;
+    const A=campiona(S.pathD,Math.max(0.25,S.cutW/300)).flat(),T=campiona(st.pathD,Math.max(0.15,st.cutW/500)).flat();
+    /* scala e spostamento che portano il contorno rifatto su quello approvato (punto piu' vicino, pochi giri) */
+    let k=1,dx=0,dy=0;const vicino=(x,y)=>{let m=1e9,o=null;for(const t of T){const d=(t[0]-x)**2+(t[1]-y)**2;if(d<m){m=d;o=t;}}return [o,m];};
+    for(let giro=0;giro<14;giro++){
+      let n=0,ax=0,ay=0,bx=0,by=0;const co=[];
+      for(const a of A){const x=a[0]*k+dx,y=a[1]*k+dy,[t]=vicino(x,y);co.push([a,t]);n++;ax+=a[0];ay+=a[1];bx+=t[0];by+=t[1];}
+      ax/=n;ay/=n;bx/=n;by/=n;let num=0,den=0;
+      for(const [a,t] of co){num+=(a[0]-ax)*(t[0]-bx)+(a[1]-ay)*(t[1]-by);den+=(a[0]-ax)**2+(a[1]-ay)**2;}
+      const nk=Math.max(0.97,Math.min(1.03,den>0?num/den:1)),nx=bx-ax*nk,ny=by-ay*nk,fermo=Math.abs(nk-k)<1e-5&&Math.hypot(nx-dx,ny-dy)<1e-3;
+      k=nk;dx=nx;dy=ny;if(fermo)break;}
+    let peggio=0;for(const a of A)peggio=Math.max(peggio,vicino(a[0]*k+dx,a[1]*k+dy)[1]);peggio=Math.sqrt(peggio);
+    if(peggio>Math.max(1.5,Math.max(st.cutW,st.cutH)*0.025))return null;
+    const sa=st.art&&st.art.w>0?st.art:null,ar=S.art.w/S.art.h;
+    /* la posizione salvata vale se la maschera ha le stesse proporzioni (stesso file, stessa lettura) */
+    S.art=(sa&&Math.abs(sa.w/sa.h-ar)<0.01)?{x:+sa.x,y:+sa.y,w:+sa.w,h:+sa.h}:{x:S.art.x*k+dx,y:S.art.y*k+dy,w:S.art.w*k,h:S.art.h*k};
+    S.pathD=String(st.pathD);S.polys=B;S.cutW=+st.cutW;S.cutH=+st.cutH;
+    return peggio;}
   function applicaStato(st){
     if(!st||!st.inp||!S.src)return;
-    const rimuovi=!!st.rimuovi, cambiaScontorno=rimuovi!==!!S.rimuoviSfondo;
+    statoGen++; try{deb(()=>{},0);}catch(e){}
+    const rimuovi=!!st.rimuovi, cambiaFile=rifaiPulizie(st.pulizie), cambiaScontorno=cambiaFile||rimuovi!==!!S.rimuoviSfondo;
     S.rimuoviSfondo=rimuovi; const rb=$('ppRimuovi'); if(rb)rb.classList.toggle('on',rimuovi);
     if(st.shape)CL.shape=st.shape; if(st.bord!=null)CL.bord=+st.bord; if(st.corner!=null)CL.corner=+st.corner;
     /* ordini di prima del selettore: resinati 2 mm (era fisso), adesivi il livello scelto allora (0 / 2 / 4 mm) */
@@ -8784,7 +8839,11 @@ function ppGeoUI(){
     }
     else if(st.palIdx!=null&&S.palette&&st.palIdx<S.palette.length){S.palIdx=+st.palIdx;try{paintPalette();paintSwatch();}catch(e){}}
     try{ppGeoUI();}catch(e){}
-    buildCut();draw();try{computeLayout();}catch(e){}
+    buildCut();
+    try{taglioApprovato(st);}catch(e){console.warn('taglio approvato non ripreso',e);}
+    draw();try{computeLayout();}catch(e){}
+    /* la misura VERA del taglio: se il sito la rimanda arrotondata non e' una misura nuova, il tracciato non si tocca */
+    statoMis={w:+S.cutW.toFixed(1),h:+S.cutH.toFixed(1)};
   }
   addEventListener('message',e=>{
     if(e.origin!==origin)return; const d=e.data||{}; if(d.source!=='sito')return;
@@ -8808,7 +8867,13 @@ function ppGeoUI(){
            'applica' = le rimette com'erano, cosi' lo studio rifa' ESATTAMENTE il pezzo approvato */
         if(d.what==='stato'){ send('studio',{id:d.id,ok:true,stato:statoMotore()}); return; }
         if(d.what==='applica'){ applicaStato(d.stato||{}); window.__busyOff=performance.now(); snapshot();
-          send('studio',{id:d.id,ok:true,pathD:S.pathD,cutW:S.cutW,cutH:S.cutH,scelte:(S.cands||[]).length,scelta:S.chosen}); return; }
+          send('studio',{id:d.id,ok:true,pathD:S.pathD,cutW:S.cutW,cutH:S.cutH,scelte:(S.cands||[]).length,scelta:S.chosen,pulizie:pulizieFatte(),art:(CL.shape==='diecut'&&S.art)?{x:S.art.x,y:S.art.y,w:S.art.w,h:S.art.h}:null}); return; }
+        /* 'vicino' = etichette in fogli: l'etichetta singola, per confrontarla con una prova fatta con la lente.
+           La vista sullo schermo non cambia */
+        if(d.what==='vicino'){ const l0=S.lente; let o={png:null,cut:null}; S.lente=true;
+          try{ draw(); const cv=$('preview'),a=S._an; o.png=cv.toDataURL('image/png'); if(a&&!a.sheet&&a.ppm){const t=(a.pad+a.b)*a.ppm;o.cut={x:t,y:t,w:S.cutW*a.ppm,h:S.cutH*a.ppm};} }
+          finally{ S.lente=l0; draw(); }
+          send('studio',{id:d.id,ok:true,png:o.png,cut:o.cut,shape:CL.shape}); return; }
         /* 'geom' = solo il contorno (per ricavarne il tracciato leggero dello studio) */
         /* 'soggetti' = foglio di adesivi: un tracciato per ogni adesivo del file */
         /* 'rilievo' = le zone in rilievo in tracciato (tinta RDG_GLOSS nel file di stampa) */
@@ -8888,7 +8953,8 @@ function ppGeoUI(){
         if(m&&$('mat')&&$('mat').value!==m){$('mat').value=m;try{syncMatChips();}catch(e){}mat=true;}
         if(c.lamina){const L=String(c.lamina).toLowerCase();const nl=L.indexOf('op')>=0?'opaca':(L.indexOf('ness')>=0?'nessuna':'lucida');if(nl!==S.lamina){S.lamina=nl;document.querySelectorAll('#cLam .chip').forEach(e=>e.classList.toggle('on',e.dataset.l===S.lamina));mat=true;}}
         if(c.w){const w=Math.max(8,+c.w||50),h=Math.max(8,+(c.h||c.w)||w);
-          if($('wmm').value!==w.toFixed(1)||$('hmm').value!==h.toFixed(1)){$('wmm').value=w.toFixed(1);$('hmm').value=h.toFixed(1);syncRatio();geom=true;
+          const stessa=statoMis&&!geom&&Math.abs(statoMis.w-w)<0.051&&Math.abs(statoMis.h-h)<0.051; if(!stessa)statoMis=null;
+          if(!stessa&&($('wmm').value!==w.toFixed(1)||$('hmm').value!==h.toFixed(1))){$('wmm').value=w.toFixed(1);$('hmm').value=h.toFixed(1);syncRatio();geom=true;
             /* il contorno resta in proporzione al disegno: a 5x5 come a 8x8 l'effetto e' lo stesso.
                Prima il bordo in mm restava quello della misura precedente, e al primo clic su
                piccolo/medio/grande faceva un salto */
@@ -8899,7 +8965,9 @@ function ppGeoUI(){
              buttato a ogni cambio). Il ricalcolo in coda si annulla: quello che segue fa gia' tutto, istantanea compresa. */
           try{deb(()=>{},0);}catch(e){}
           busy(true,'Aggiorno…');
+          const miaGen=statoGen;
           setTimeout(()=>{
+            if(miaGen!==statoGen){ try{draw();}catch(e){} window.__busyOff=performance.now(); snapshot(); busy(false); return; }
             const t0=performance.now(); let t1=t0,t2=t0;
             /* il taglio si rifa' solo se cambiano sagoma o misura; per materiale e lamina basta ridisegnare */
             try{if(rimaschera&&S.work){computeMask();if(!S.bbox)throw new Error('maschera vuota');}if(geom)buildCut();t1=performance.now();draw();t2=performance.now();}catch(e){console.error('[motore] config',e);}

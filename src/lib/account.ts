@@ -23,6 +23,8 @@ export interface Order {
 	product_slug: string;
 	preview_url: string | null;
 	file_path?: string | null;
+	/** regolazioni del motore approvate: un riordino le porta con se' */
+	engine_state?: Record<string, unknown> | null;
 	tracking_url: string | null;
 	created_at: string;
 	/** valuta pagata (dal 21/10/2026, migrazione 0059): gli ordini dal sito USA sono in dollari senza IVA */

@@ -26,7 +26,8 @@
 	const q = $derived(quoteWith(cfg, { w, h, forma: order.forma ?? 'sagomato', materiale: order.materiale ?? 'bianco', finitura: order.finitura ?? 'nessuna', qty: n, vatIncluded: true }));
 
 	function reorder() {
-		addToCart({ product: order.product_slug, productName: order.product_name, forma: order.forma ?? 'sagomato', materiale: order.materiale ?? 'bianco', finitura: order.finitura ?? undefined, w, h, qty: n, net: q.net, gross: q.gross, fileName: order.file_path ? order.file_path.split('/').pop() : t('configuratore.riordina.fileOrdine', { numero: order.number }), filePath: order.file_path ?? `riordino:${order.number}`, reorderOf: order.number, previewUrl: order.preview_url ?? null, note: t('configuratore.riordina.nota', { numero: order.number }) });
+		/* stesso file, stessa configurazione: il riordino porta con se' le regolazioni approvate */
+		addToCart({ engineState: order.engine_state ? $state.snapshot(order.engine_state) : null, product: order.product_slug, productName: order.product_name, forma: order.forma ?? 'sagomato', materiale: order.materiale ?? 'bianco', finitura: order.finitura ?? undefined, w, h, qty: n, net: q.net, gross: q.gross, fileName: order.file_path ? order.file_path.split('/').pop() : t('configuratore.riordina.fileOrdine', { numero: order.number }), filePath: order.file_path ?? `riordino:${order.number}`, reorderOf: order.number, previewUrl: order.preview_url ?? null, note: t('configuratore.riordina.nota', { numero: order.number }) });
 		added = true;
 	}
 	function onkey(e: KeyboardEvent) {

@@ -161,6 +161,7 @@
 	let note = $state('');
 	let added = $state(false);
 	let fileInput = $state<HTMLInputElement | undefined>();
+	let lastStato: Record<string, unknown> | null = null; // la configurazione che ha prodotto lastPng
 	let lastPng: string | null = null; // ultima anteprima generata dal motore (con tracciato di taglio)
 	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'stato', opts?: Record<string, unknown>) => Promise<{ stato?: Record<string, unknown> }> }>();
 	let palette = $state<{ hex: string; img?: string }[]>([]);
@@ -276,8 +277,8 @@
 		customQty = n; custom = true; qty = n;
 	}
 
-	function onRender(s: { png?: string | null; w: number; h: number; srcMM: { w: number; h: number } | null; palette?: { hex: string; img?: string }[]; palIdx?: number; rimuovi?: boolean; foglio?: { n: number; cols: number; rows: number; w: number; h: number } | null }) {
-		if (s.png) lastPng = s.png;
+	function onRender(s: { png?: string | null; w: number; h: number; srcMM: { w: number; h: number } | null; palette?: { hex: string; img?: string }[]; palIdx?: number; rimuovi?: boolean; foglio?: { n: number; cols: number; rows: number; w: number; h: number } | null; stato?: Record<string, unknown> | null }) {
+		if (s.png) { lastPng = s.png; lastStato = s.stato ?? null; }
 		perSheet = s.foglio ?? null;
 		if (s.palette) { palette = s.palette; palIdx = s.palIdx ?? 0; rimuovi = !!s.rimuovi; }
 		const key = `${file?.name ?? ''}|${file?.size ?? 0}|${forma}`;
@@ -329,12 +330,14 @@
 	async function addCart() {
 		if (!file) return;
 		/* regolazioni del motore (bordo, zoom, sfondo, tracciato): con l'ordine arrivano allo studio,
-		   che rifa' ESATTAMENTE il pezzo approvato. Se il motore non risponde subito si va avanti senza. */
+		   che rifa' ESATTAMENTE il pezzo approvato. Se il motore non risponde subito (telefoni lenti) valgono quelle
+		   arrivate con l'ultima anteprima: un ordine non parte mai senza (16/12/2026). */
 		let engineState: Record<string, unknown> | null = null;
 		try {
 			const r = await Promise.race([engine?.studio('stato'), new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
 			engineState = r?.stato ?? null;
-		} catch { /* si ordina lo stesso */ }
+		} catch { /* sotto: quelle dell'ultima anteprima */ }
+		engineState ??= lastStato;
 		const it = addToCart({ engineState, product, productName: productName.replace(/^(i tuoi|le tue) /, ''), engineProduct, forma, materiale, finitura: showFinish ? finitura : undefined, w, h, qty, net: q.net, gross: q.gross, promoId: promoOk && promo ? promo.id : undefined, fileName: file.name, note });
 		track.addToCart(trackItem());
 		klaviyo.addedToCart({ productId: `${product}_${forma}`, productName: `${it.productName} ${forma}`, quantity: qty, dimension: `${w} x ${h} mm`, material: materiale, price: q.gross });

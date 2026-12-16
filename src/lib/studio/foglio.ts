@@ -28,6 +28,8 @@ export interface FoglioAdesivo {
 	rot: number;
 	/** tracciato del motore approvato dal cliente (mm, origine nell'angolo del riquadro); manca negli ordini vecchi */
 	cut?: { pathD: string; w: number; h: number; shape?: string | null; border?: number | null } | null;
+	/** regolazioni del motore approvate dal cliente per questo design (dal 16/12/2026; negli ordini prima manca) */
+	stato?: Record<string, unknown> | null;
 }
 
 export interface FoglioLayout {

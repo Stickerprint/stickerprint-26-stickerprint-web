@@ -67,6 +67,14 @@ export const load: PageServerLoad = async ({ url, request, locals: { supabase, u
 	return { ...base, profile, addresses: addresses ?? [], credit: Number(credit ?? 0), loyalty, orderCount: groups.size, lifetimeValue, savedCards, canSaveCard: savedCardsOn() };
 };
 
+/** Le regolazioni approvate dal cliente. Mai perderle per la mole: se lo stato e' enorme si toglie solo il tracciato, che lo studio rifa'. */
+function statoOrdine(s: unknown): Record<string, unknown> | null {
+	if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+	const o = s as Record<string, unknown>;
+	if (JSON.stringify(o).length < 300_000) return o;
+	const senza = { ...o, pathD: null };
+	return JSON.stringify(senza).length < 300_000 ? senza : null;
+}
 interface Line { id: string; product: string; forma: string; materiale: string; finitura?: string; w: number; h: number; qty: number; filePath: string | null; fileName: string | null; previewUrl?: string | null; note?: string; reorderOf?: string | null; engineState?: Record<string, unknown> | null }
 /** Tutti i prodotti hanno l'anteprima automatica: il file generato dal configuratore e' quello confermato dal cliente, si va dritti in produzione */
 const AUTO_PROOF = new Set(['adesivi_personalizzati', 'adesivi_resinati', 'etichette', 'campioni', 'adesivi_rilievo', 'fogli', 'vetrofanie', 'kit_adesivi']);
@@ -243,7 +251,7 @@ export const actions: Actions = {
 				total_paid: r2(toPay * share),
 				locale, currency, fx_rate: fx, vat_rate: vatRate, zona, total_paid_currency: r2(toPayCurrency * share),
 				// regolazioni del motore approvate (per Stickerprint Studio); scartate se anomale
-				engine_state: l.engineState && typeof l.engineState === 'object' && JSON.stringify(l.engineState).length < 300_000 ? l.engineState : null
+				engine_state: statoOrdine(l.engineState)
 			};
 			let { error } = await db.from('orders').insert(row);
 			/* colonne lingua/valuta non ancora create (migrazione 0059): l'ordine passa senza */

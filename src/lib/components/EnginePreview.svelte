@@ -60,7 +60,7 @@
 		/** testo della targhetta della misura (solo con `nuovo`) */
 		dimLabel?: string;
 		busy?: boolean;
-		onrender?: (s: { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; srcMM: { w: number; h: number } | null; cut?: { x: number; y: number; w: number; h: number } | null; view?: { zoom: number; dx: number; dy: number } | null; palette?: { hex: string; img?: string }[]; palIdx?: number; rimuovi?: boolean; foglio?: { n: number; cols: number; rows: number; w: number; h: number } | null }) => void;
+		onrender?: (s: { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; srcMM: { w: number; h: number } | null; cut?: { x: number; y: number; w: number; h: number } | null; cella?: { x: number; y: number; w: number; h: number } | null; view?: { zoom: number; dx: number; dy: number } | null; palette?: { hex: string; img?: string }[]; palIdx?: number; rimuovi?: boolean; foglio?: { n: number; cols: number; rows: number; w: number; h: number } | null; /** la configurazione del motore che ha prodotto questa anteprima */ stato?: Record<string, unknown> | null }) => void;
 	} = $props();
 
 	let frame = $state<HTMLIFrameElement | undefined>();
@@ -102,9 +102,11 @@
 		frame?.contentWindow?.postMessage({ source: 'sito', type, ...detail }, location.origin);
 	}
 	/** Stickerprint Studio: chiede al motore mockup ('mockup') o grafica di stampa + tracciato ('print') */
-	type StudioExport = { blob?: Blob; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; name?: string | null; shape?: string; dpi?: number; border?: number; stato?: Record<string, unknown>; scelte?: number; scelta?: number };
+	/** posizione del disegno rispetto al taglio, mm */
+	type Art = { x: number; y: number; w: number; h: number };
+	type StudioExport = { blob?: Blob; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; name?: string | null; shape?: string; dpi?: number; border?: number; stato?: Record<string, unknown>; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; art?: Art | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null };
 	const pending = new Map<string, { ok: (v: StudioExport) => void; ko: (e: Error) => void }>();
-	export function studio(what: 'mockup' | 'print' | 'geom' | 'stato' | 'applica' | 'soggetti' | 'rilievo' | 'bianco', opts: Record<string, unknown> = {}): Promise<StudioExport> {
+	export function studio(what: 'mockup' | 'print' | 'geom' | 'stato' | 'applica' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts: Record<string, unknown> = {}): Promise<StudioExport> {
 		const id = Math.random().toString(36).slice(2);
 		return new Promise((ok, ko) => {
 			if (!frame?.contentWindow) return ko(new Error(lingua.t('anteprima.nonPronta')));
@@ -228,7 +230,7 @@
 				console.debug('[anteprima] misura del sito rimandata al motore', { w, h, rw, rh });
 				postCfg(cfgNow());
 			}
-			onrender?.({ png: d.detail.png, name: d.detail.name ?? null, shape: d.detail.shape ?? null, w: d.detail.w ?? 0, h: d.detail.h ?? 0, srcMM: d.detail.srcMM ?? null, cut: d.detail.cut ?? null, view: d.detail.view ?? null, palette: d.detail.palette ?? [], palIdx: d.detail.palIdx ?? 0, rimuovi: !!d.detail.rimuovi, foglio: d.detail.foglio ?? null });
+			onrender?.({ png: d.detail.png, name: d.detail.name ?? null, shape: d.detail.shape ?? null, w: d.detail.w ?? 0, h: d.detail.h ?? 0, srcMM: d.detail.srcMM ?? null, cut: d.detail.cut ?? null, cella: d.detail.cella ?? null, view: d.detail.view ?? null, palette: d.detail.palette ?? [], palIdx: d.detail.palIdx ?? 0, rimuovi: !!d.detail.rimuovi, foglio: d.detail.foglio ?? null, stato: d.detail.stato ?? null });
 			frame?.contentWindow?.postMessage({ source: 'sito', type: 'cut', on: showCut }, location.origin);
 			postMisura();
 			if (stale) flush();

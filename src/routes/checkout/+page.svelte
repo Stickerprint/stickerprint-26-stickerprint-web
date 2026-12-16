@@ -245,15 +245,18 @@
 					const { error } = await data.supabase.storage.from('order-files').uploadToSignedUrl(path, String(r.token), kf, { contentType: kf.type || undefined });
 					if (error) throw new Error(t('checkout.errori.fileNonCaricato', { nome: kf.name, errore: error.message }));
 				};
-				if (it.product === 'kit_adesivi') {
+				/* riordino (filePath c'e' gia'): la cartella e' quella dell'ordine di prima, non se ne crea una vuota */
+				if (it.product === 'kit_adesivi' && !it.filePath) {
 					/* kit di adesivi: piu' file in una cartella dell'ordine (cavallotto + adesivo-1..6); file_path = la cartella */
 					const dir = `${data.user?.id ?? 'guest'}/${it.id}`;
 					const n = Number(String(it.forma).replace(/\D/g, '')) || 0;
-					const keys = [':cav', ...Array.from({ length: n }, (_, k) => `:s${k + 1}`)];
+					/* disposizione (regolazioni di ogni pezzo) e anteprime approvate pezzo per pezzo: servono allo studio */
+					const keys = [':cav', ':layout', ':pcav', ...Array.from({ length: n }, (_, k) => [`:s${k + 1}`, `:p${k + 1}`]).flat()];
+					if (it.composto) for (const key of [':cav', ':layout', ...Array.from({ length: n }, (_, k) => `:s${k + 1}`)]) if (!(await getCartFile(it.id + key))) throw new Error(t('checkout.errori.fileNonDisponibile', { nome: it.fileName ?? '' }));
 					for (const key of keys) {
 						const kf = await getCartFile(it.id + key);
 						if (!kf) continue;
-						const name = key === ':cav' ? 'cavallotto' : `adesivo-${key.slice(2)}`;
+						const name = key === ':cav' ? 'cavallotto' : key === ':layout' ? 'layout' : key === ':pcav' ? 'prova-cavallotto' : key.startsWith(':p') ? `prova-${key.slice(2)}` : `adesivo-${key.slice(2)}`;
 						await putFile(`${dir}/${name}.${extOf(kf)}`, kf);
 					}
 					filePath = `${dir}/`;
@@ -268,6 +271,9 @@
 						await putFile(`${dir}/${name}.${extOf(kf)}`, kf);
 					}
 					filePath = `${dir}/`;
+				} else if (it.product === 'fogli_adesivi' && it.composto && !filePath) {
+					/* foglio composto ma la disposizione non c'e' piu' nel browser: con la sola anteprima non si stampa (SP00818) */
+					throw new Error(t('checkout.errori.fileNonDisponibile', { nome: it.fileName ?? '' }));
 				} else if (f) {
 					const ext = extOf(f);
 					const path = `${data.user?.id ?? 'guest'}/${it.id}.${ext}`;

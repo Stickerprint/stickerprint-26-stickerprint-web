@@ -57,11 +57,11 @@
 	const ACCEPT = ['image/png', 'image/jpeg', 'image/svg+xml', 'application/pdf'];
 
 	/* popup: file, sagoma, misura calcolata, ultima anteprima */
-	type Render = { png: string; w: number; h: number };
+	type Render = { png: string; w: number; h: number; stato: Record<string, unknown> | null };
 	let pop = $state<{ file: File; forma: string; w: number; h: number; ratio: number; last: Render | null; busy: boolean; forced: number } | null>(null);
 	let popEngine = $state<EnginePreview | undefined>();
 	/* risultato confermato: anteprima al posto del caricamento */
-	let done = $state<{ file: File; png: string; w: number; h: number; forma: string } | null>(null);
+	let done = $state<{ file: File; png: string; w: number; h: number; forma: string; stato: Record<string, unknown> | null } | null>(null);
 	let adding = $state(false);
 	let added = $state(false);
 	const equal = (f: string) => f === 'tondo' || f === 'quadrato';
@@ -81,7 +81,7 @@
 	function setShape(forma: string) { if (!pop) return; pop.forma = forma; pop.forced = 0; pop.busy = true; pop.last = null; Object.assign(pop, sizeFor(forma, pop.ratio)); }
 	/* sagoma del sito → sagoma del motore: un'istantanea di un'altra sagoma (arrivata in ritardo dopo un cambio) va ignorata */
 	const ENGINE_SHAPE: Record<string, string> = { sagomato: 'diecut', tondo: 'circle', quadrato: 'square', ovale: 'ellipse', rettangolare: 'rect' };
-	function popRender(r: { png: string | null; name?: string | null; shape?: string | null; w: number; h: number }) {
+	function popRender(r: { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; stato?: Record<string, unknown> | null }) {
 		if (!pop || !r.png) return;
 		if (r.name && r.name !== pop.file.name.replace(/\.[^.]+$/, '')) return;
 		if (r.shape && ENGINE_SHAPE[pop.forma] && r.shape !== ENGINE_SHAPE[pop.forma]) return;
@@ -92,11 +92,11 @@
 			popEngine?.post('config', { config: { forma: pop.forma, w: pop.w, h: pop.h, materiale: promo?.materiale, lamina: promo?.finitura ?? 'nessuna', prodotto: engineInfo?.engineProduct ?? 'sticker' } });
 			return;
 		}
-		pop.last = { png: r.png, w: r.w, h: r.h }; pop.busy = false;
+		pop.last = { png: r.png, w: r.w, h: r.h, stato: r.stato ?? null }; pop.busy = false;
 	}
 	function confirmPop() {
 		if (!pop?.last) return;
-		done = { file: pop.file, png: pop.last.png, w: pop.last.w, h: pop.last.h, forma: pop.forma };
+		done = { file: pop.file, png: pop.last.png, w: pop.last.w, h: pop.last.h, forma: pop.forma, stato: pop.last.stato };
 		pop = null;
 	}
 	async function addCart() {
@@ -105,7 +105,8 @@
 		try {
 			const gross = price, net = Math.round((gross / engine.vat) * 100) / 100;
 			const name = engineInfo?.name ?? promo.product_label;
-			const it = addToCart({ product: promo.product_slug, productName: name, engineProduct: engineInfo?.engineProduct ?? 'sticker', forma: done.forma, materiale: promo.materiale, finitura: promo.finitura ?? undefined, w: done.w, h: done.h, qty: promo.qty, net, gross, promoId: promo.id, fileName: done.file.name });
+			/* engineState: le regolazioni approvate, come nel configuratore (senza, lo Studio non sapeva rifare il pezzo) */
+			const it = addToCart({ engineState: done.stato ? $state.snapshot(done.stato) : null, product: promo.product_slug, productName: name, engineProduct: engineInfo?.engineProduct ?? 'sticker', forma: done.forma, materiale: promo.materiale, finitura: promo.finitura ?? undefined, w: done.w, h: done.h, qty: promo.qty, net, gross, promoId: promo.id, fileName: done.file.name });
 			try { await saveCartFile(it.id, done.file); const blob = await (await fetch(done.png)).blob(); await saveCartPreview(it.id, blob); } catch { /* il file si ricarica al checkout */ }
 			track.addToCart({ product: promo.product_slug, productName: name, forma: done.forma, w: done.w, h: done.h, materiale: promo.materiale, finitura: promo.finitura, qty: promo.qty, gross });
 			klaviyo.addedToCart({ productId: `${promo.product_slug}_${done.forma}`, productName: `${name} ${done.forma}`, quantity: promo.qty, dimension: `${done.w} x ${done.h} mm`, material: promo.materiale, price: gross });

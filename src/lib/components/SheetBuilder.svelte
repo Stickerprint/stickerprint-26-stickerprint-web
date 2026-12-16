@@ -16,8 +16,8 @@
 	import { klaviyo } from '$lib/klaviyo';
 	import FreeShippingBar from './FreeShippingBar.svelte';
 	import EnginePreview from './EnginePreview.svelte';
-	import { addToCart, cartGross as cartGrossOf, onCartChange } from '$lib/cart';
-	import { saveCartFile, saveCartPreview } from '$lib/utils/draftStore';
+	import { addToCart, cartGross as cartGrossOf, onCartChange, removeFromCart } from '$lib/cart';
+	import { deleteCartFile, saveCartFile, saveCartPreview } from '$lib/utils/draftStore';
 	import { quoteWith, type EngineConfig } from '$lib/pricing/engine';
 	import { matKindOf, paintSheetBackground } from '$lib/material-texture';
 	import { trasformaPath } from '$lib/studio/path';
@@ -86,11 +86,14 @@
 	/* ---- gli adesivi sul foglio ---- */
 	type View = { zoom: number; dx: number; dy: number };
 	type Cut = { x: number; y: number; w: number; h: number };
-	type Render = { png: string; w: number; h: number; view: View | null; cut: Cut | null };
+	/** regolazioni del motore che hanno prodotto l'anteprima (zoom, posizione, colore, sfondo): vanno nell'ordine, in
+	    layout.json, e lo studio le rimette uguali (16/12/2026: prima si salvava solo il taglio e il resto si stimava) */
+	type Stato = Record<string, unknown>;
+	type Render = { png: string; w: number; h: number; view: View | null; cut: Cut | null; stato: Stato | null };
 	/** tracciato di taglio approvato (dal motore, mm nel riquadro w×h): lo studio lo rimette uguale sul foglio */
 	type SlotCut = { pathD: string; w: number; h: number; shape: string | null; border: number | null };
-	type Slot = { file: File | null; png: string | null; w: number; h: number; cfgW: number; cfgH: number; misura: number; forma: string; x: number; y: number; rot: number; busy: boolean; cut: SlotCut | null };
-	const blank = (): Slot => ({ file: null, png: null, w: 0, h: 0, cfgW: 0, cfgH: 0, misura: 40, forma: 'sagomato', x: 0, y: 0, rot: 0, busy: false, cut: null });
+	type Slot = { file: File | null; png: string | null; w: number; h: number; cfgW: number; cfgH: number; misura: number; forma: string; x: number; y: number; rot: number; busy: boolean; cut: SlotCut | null; stato: Stato | null };
+	const blank = (): Slot => ({ file: null, png: null, w: 0, h: 0, cfgW: 0, cfgH: 0, misura: 40, forma: 'sagomato', x: 0, y: 0, rot: 0, busy: false, cut: null, stato: null });
 	let slots = $state<Slot[]>(Array.from({ length: 12 }, blank));
 	const filled = $derived(slots.slice(0, MAX).filter((s) => s.file));
 	const n = $derived(filled.length);
@@ -270,7 +273,7 @@
 		else if (e.file !== file) e.file = file;
 		else setTimeout(() => engRefs[key]?.post('snapshot'), 150);
 	}
-	type R = { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; view?: View | null; cut?: Cut | null };
+	type R = { png: string | null; name?: string | null; shape?: string | null; w: number; h: number; view?: View | null; cut?: Cut | null; stato?: Stato | null };
 	const ENGINE_SHAPE: Record<string, string> = { sagomato: 'diecut', tondo: 'circle', quadrato: 'square', ovale: 'ellipse', rettangolare: 'rect' };
 	const baseName = (f: File) => f.name.replace(/\.[^.]+$/, '');
 	function engRender(e: Eng, r: R) {
@@ -278,7 +281,7 @@
 		if (r.name && r.name !== baseName(e.file)) return;
 		if (pop && pop.key === e.key) { popRender(r); return; }
 		const s = slots[e.index]; if (!s || s.file !== e.file) return;
-		cropCut(r.png, r.cut ?? null).then((png) => { if (slots[e.index]?.file === e.file) { slots[e.index].png = png; slots[e.index].w = r.w; slots[e.index].h = r.h; slots[e.index].busy = false; } });
+		cropCut(r.png, r.cut ?? null).then((png) => { if (slots[e.index]?.file === e.file) { slots[e.index].png = png; slots[e.index].stato = r.stato ?? null; slots[e.index].w = r.w; slots[e.index].h = r.h; slots[e.index].busy = false; } });
 		/* il motore ha ridisegnato l'adesivo gia' confermato (misura cambiata con + e −): anche il tracciato dell'ordine
 		   passa alla misura nuova, altrimenti in layout.json restano w/h nuovi con il taglio di prima (SP00663).
 		   Se la richiesta fallisce resta il tracciato precedente: lo studio lo riporta in scala */
@@ -296,7 +299,7 @@
 			engRefs[pop.key]?.post('config', { config: { forma: pop.forma, w: pop.w, h: pop.h, materiale, lamina: finitura, prodotto: 'sticker' } });
 			return;
 		}
-		pop.last = { png: r.png, w: r.w, h: r.h, view: r.view ?? null, cut: r.cut ?? null }; pop.busy = false;
+		pop.last = { png: r.png, w: r.w, h: r.h, view: r.view ?? null, cut: r.cut ?? null, stato: r.stato ?? null }; pop.busy = false;
 		if (pop.forma === 'sagomato' && r.w > 0 && r.h > 0 && !pop.ratio) { pop.ratio = r.w / r.h; setPopSize(pop.misura); }
 	}
 	function setPopSize(m: number) {
@@ -327,7 +330,7 @@
 		const p = pop, last = pop.last; pop = null;
 		const s = slots[p.index];
 		const isNew = !s.file;
-		s.file = p.file; s.w = last.w; s.h = last.h; s.cfgW = p.w; s.cfgH = p.h; s.misura = p.misura; s.forma = p.forma; s.busy = true; s.cut = null;
+		s.file = p.file; s.w = last.w; s.h = last.h; s.cfgW = p.w; s.cfgH = p.h; s.misura = p.misura; s.forma = p.forma; s.busy = true; s.cut = null; s.stato = last.stato ? $state.snapshot(last.stato) : null;
 		if (isNew) { const [cx, cy] = cellCenter(p.index); s.x = cx; s.y = cy; }
 		cropCut(last.png, last.cut).then((png) => { if (slots[p.index]?.file === p.file) { slots[p.index].png = png; slots[p.index].busy = false; } });
 		/* il tracciato di questo adesivo, com'e' adesso nel motore: va nell'ordine (layout.json) per lo studio */
@@ -517,15 +520,24 @@
 			} else {
 				/* nome del file e nota nella lingua del cliente (le vede al checkout); l'impaginato per la produzione sta in layout.json */
 				const design = t(n === 1 ? 'checkout.carrello.designUno' : 'checkout.carrello.designTanti', { n });
-				const item = addToCart({ product: 'fogli_adesivi', productName: t('checkout.carrello.fogliNome'), engineProduct: 'sticker', forma, materiale, finitura, w: sheetW, h: sheetH, qty, net: quote.net, gross: quote.gross, fileName: t('checkout.carrello.foglioFile', { formato: fmtLabel, design }), note: t('checkout.carrello.foglioNota', { orientamento: opz(orientamento, 'label', orientamento).toLowerCase(), formato: fmtLabel, sagomato: sagomato ? t('checkout.carrello.foglioSagomato') : '', design, sfondo: bgFile ? t('checkout.carrello.sfondoImmagine') : bgColor }) });
+				const item = addToCart({ composto: true, product: 'fogli_adesivi', productName: t('checkout.carrello.fogliNome'), engineProduct: 'sticker', forma, materiale, finitura, w: sheetW, h: sheetH, qty, net: quote.net, gross: quote.gross, fileName: t('checkout.carrello.foglioFile', { formato: fmtLabel, design }), note: t('checkout.carrello.foglioNota', { orientamento: opz(orientamento, 'label', orientamento).toLowerCase(), formato: fmtLabel, sagomato: sagomato ? t('checkout.carrello.foglioSagomato') : '', design, sfondo: bgFile ? t('checkout.carrello.sfondoImmagine') : bgColor }) });
+				try {
+				/* la disposizione PRIMA di tutto, poi i file: se il browser non riesce a salvarne uno la riga si toglie e il
+				   cliente lo sa (SP00818: arrivato senza disposizione ne' design, solo con l'anteprima) */
+				const layout = { sheet: { w: sheetW, h: sheetH, orientamento, formato, sagomato, bgColor, bgImage: !!bgFile, materiale, finitura, pad: PAD, raggio: 4, ppm: 12 }, stickers: filled.map((s, i) => ({ n: i + 1, file: s.file?.name, forma: s.forma, w: s.w, h: s.h, x: s.x, y: s.y, rot: s.rot, cut: s.cut, stato: s.stato })) };
+				await saveCartFile(`${item.id}:layout`, new File([JSON.stringify(layout, null, 2)], 'layout.json', { type: 'application/json' }));
 				const print = await sheetPng(12);
 				if (print) { const pf = new File([print], 'foglio.png', { type: 'image/png' }); await saveCartFile(item.id, pf); await saveCartFile(`${item.id}:foglio`, pf); }
 				const preview = await sheetPng(3);
 				if (preview) await saveCartPreview(item.id, preview);
 				if (bgFile) await saveCartFile(`${item.id}:bg`, bgFile);
 				let k = 0; for (const s of filled) if (s.file) { k++; await saveCartFile(`${item.id}:s${k}`, s.file); }
-				const layout = { sheet: { w: sheetW, h: sheetH, orientamento, formato, sagomato, bgColor, bgImage: !!bgFile, materiale, finitura, pad: PAD, raggio: 4, ppm: 12 }, stickers: filled.map((s, i) => ({ n: i + 1, file: s.file?.name, forma: s.forma, w: s.w, h: s.h, x: s.x, y: s.y, rot: s.rot, cut: s.cut })) };
-				await saveCartFile(`${item.id}:layout`, new File([JSON.stringify(layout, null, 2)], 'layout.json', { type: 'application/json' }));
+				} catch (e) {
+					removeFromCart(item.id); void deleteCartFile(item.id);
+					flash = t('checkout.errori.fileNonCaricato', { nome: item.fileName ?? '', errore: e instanceof Error ? e.message : String(e) });
+					step = 'adesivi';
+					return;
+				}
 			}
 			track.addToCart({ product: 'fogli_adesivi', productName: 'Fogli di adesivi', forma, w: sheetW, h: sheetH, materiale, finitura, qty, gross: quote.gross });
 			klaviyo.addedToCart({ productId: `fogli_adesivi_${forma}`, productName: `Fogli di adesivi ${fmtLabel}`, quantity: qty, dimension: fmtLabel, material: materiale, price: quote.gross });

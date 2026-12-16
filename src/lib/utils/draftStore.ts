@@ -90,7 +90,14 @@ function fromStored(v: StoredFile | File | Blob | null): File | null {
 /** File del cliente per una riga del carrello (chiave = id della riga) */
 export const saveCartFile = async (id: string, file: File) => put(FILES, id, await toStored(file, file.name, file.lastModified));
 export const getCartFile = async (id: string) => fromStored(await get<StoredFile | File>(FILES, id));
-export const deleteCartFile = (id: string) => Promise.all([del(FILES, id), del(FILES, id + ':preview')]).then(() => {});
+/* con la riga se ne vanno anche i file che le appartengono (`<id>:preview`, `:layout`, `:s1`...: fogli e kit) */
+export const deleteCartFile = (id: string): Promise<void> => openDb().then((db) => new Promise<void>((resolve) => {
+	const tx = db.transaction(FILES, 'readwrite');
+	tx.objectStore(FILES).delete(id);
+	tx.objectStore(FILES).delete(IDBKeyRange.bound(id + ':', id + ':\uffff'));
+	tx.oncomplete = () => { db.close(); resolve(); };
+	tx.onerror = () => { db.close(); resolve(); };
+}));
 /** Anteprima generata dal sistema (PNG con tracciato di taglio) per una riga del carrello */
 export const saveCartPreview = async (id: string, blob: Blob) => put(FILES, id + ':preview', await toStored(blob, 'anteprima.png'));
 export const getCartPreview = async (id: string): Promise<Blob | null> => fromStored(await get<StoredFile | Blob>(FILES, id + ':preview'));
