@@ -10,6 +10,8 @@
 	import { onMount } from 'svelte';
 	import { usaLingua } from '$lib/traduzioni';
 	const { t, path } = usaLingua();
+	/* `hero`: solo il palco, su fondo scuro, al posto dell'immagine di apertura della home */
+	let { hero = false }: { hero?: boolean } = $props();
 
 	const MATERIALI = [
 		{ id: 'bianco', foto: 'camp1', mini: 'white' },
@@ -35,6 +37,8 @@
 
 	onMount(() => {
 		calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		/* in apertura la prima foto parte subito, le altre cinque appena la pagina e' ferma */
+		if (hero) { const id = setTimeout(() => (caricate = true), 900); return () => clearTimeout(id); }
 	});
 	function guarda(el: HTMLElement) {
 		if (typeof IntersectionObserver === 'undefined') { visibile = caricate = true; return; }
@@ -67,6 +71,43 @@
 	};
 </script>
 
+{#snippet palco()}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="mv__palco" ontouchstart={giu} ontouchend={su}>
+		{#each MATERIALI as m, n (m.id)}
+			<div class="mv__scena mv__scena--{m.id}" class:is-on={n === i} aria-hidden={n !== i}>
+				<span class="mv__parola" style="--n:{Math.max(4, m.nome.length)}" aria-hidden="true">{m.nome}</span>
+				{#if n === 0 || caricate}
+					<img class="mv__adesivo" src="/images/campioni/{m.foto}.webp" alt={t('home.materiali.alt', { materiale: m.nome.toLowerCase() })} width="1009" height="799" loading={hero && n === 0 ? 'eager' : 'lazy'} fetchpriority={hero && n === 0 ? 'high' : undefined} decoding="async" />
+				{/if}
+			</div>
+		{/each}
+		<div class="mv__comandi">
+			<span class="mv__conta" aria-live={inPausa || calmo ? 'polite' : 'off'}><b>{due(i + 1)}</b><i></i>{due(N)}{#if hero}<a class="mv__nome" href="{path('/adesivi-personalizzati')}?materiale={attuale.id}" title={t('home.materiali.cta')}>{attuale.nome}</a>{:else}<em>{attuale.nome}</em>{/if}</span>
+			{#if hero}
+				<div class="mv__punti" role="group" aria-label={t('home.materiali.scegli')}>
+					{#each MATERIALI as m, n (m.id)}
+						<button type="button" class:is-on={n === i} aria-pressed={n === i} aria-label={m.nome} title={m.nome} onclick={() => scegli(n)}><img src="/images/estimator/{m.mini}.webp" alt="" width="28" height="28" loading="lazy" /></button>
+					{/each}
+				</div>
+			{/if}
+			<button type="button" class="mv__tasto" aria-label={t('home.materiali.precedente')} onclick={() => scegli(i - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+			<button type="button" class="mv__tasto" aria-label={t('home.materiali.successivo')} onclick={() => scegli(i + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+			{#if !calmo}
+				<button type="button" class="mv__tasto" aria-label={inPausa ? t('home.materiali.riprendi') : t('home.materiali.pausa')} onclick={() => (inPausa = !inPausa)}>
+					{#if inPausa}<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pieno" d="M8 5l11 7-11 7z" /></svg>{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>{/if}
+				</button>
+			{/if}
+		</div>
+	</div>
+{/snippet}
+
+{#if hero}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="mv mv--hero" use:guarda onmouseenter={() => (sopra = true)} onmouseleave={() => (sopra = false)} onfocusin={() => (sopra = true)} onfocusout={() => (sopra = false)}>
+		{@render palco()}
+	</div>
+{:else}
 <section class="section container" use:guarda>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="mv" onmouseenter={() => (sopra = true)} onmouseleave={() => (sopra = false)} onfocusin={() => (sopra = true)} onfocusout={() => (sopra = false)}>
@@ -87,29 +128,10 @@
 				<a class="link" href={path('/campioni')}>{t('home.materiali.tutti')}</a>
 			</div>
 		</div>
-
-		<div class="mv__palco" ontouchstart={giu} ontouchend={su}>
-			{#each MATERIALI as m, n (m.id)}
-				<div class="mv__scena mv__scena--{m.id}" class:is-on={n === i} aria-hidden={n !== i}>
-					<span class="mv__parola" style="--n:{Math.max(4, m.nome.length)}" aria-hidden="true">{m.nome}</span>
-					{#if n === 0 || caricate}
-						<img class="mv__adesivo" src="/images/campioni/{m.foto}.webp" alt={t('home.materiali.alt', { materiale: m.nome.toLowerCase() })} width="1009" height="799" loading="lazy" decoding="async" />
-					{/if}
-				</div>
-			{/each}
-			<div class="mv__comandi">
-				<span class="mv__conta" aria-live={inPausa || calmo ? 'polite' : 'off'}><b>{due(i + 1)}</b><i></i>{due(N)}<em>{attuale.nome}</em></span>
-				<button type="button" class="mv__tasto" aria-label={t('home.materiali.precedente')} onclick={() => scegli(i - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-				<button type="button" class="mv__tasto" aria-label={t('home.materiali.successivo')} onclick={() => scegli(i + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
-				{#if !calmo}
-					<button type="button" class="mv__tasto" aria-label={inPausa ? t('home.materiali.riprendi') : t('home.materiali.pausa')} onclick={() => (inPausa = !inPausa)}>
-						{#if inPausa}<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pieno" d="M8 5l11 7-11 7z" /></svg>{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>{/if}
-					</button>
-				{/if}
-			</div>
-		</div>
+		{@render palco()}
 	</div>
 </section>
+{/if}
 
 <style>
 	.mv { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(20px, 3vw, 44px); align-items: stretch; background: var(--sky); border-radius: var(--radius); padding: clamp(22px, 3.2vw, 48px); overflow: hidden; }
@@ -157,17 +179,41 @@
 	.mv__tasto svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 	.mv__tasto svg .pieno { fill: currentColor; stroke-width: 1.5; }
 
+	/* forma «hero»: solo il palco, senza riquadro, sul blu scuro dell'apertura della home */
+	.mv--hero { display: block; background: none; padding: 0; border-radius: 0; overflow: visible; min-width: 0; }
+	.mv--hero .mv__palco { min-height: 0; aspect-ratio: 1 / 0.9; border-radius: 0; overflow: visible; background: radial-gradient(50% 46% at 50% 38%, rgba(72, 150, 255, 0.62), rgba(14, 139, 255, 0.22) 55%, rgba(14, 139, 255, 0) 78%); }
+	.mv--hero .mv__parola { top: 82%; font-size: min(21cqw, calc(146cqw / var(--n))); }
+	.mv--hero .mv__scena { padding-bottom: 24%; }
+	.mv--hero .mv__adesivo { width: min(74%, 460px); filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5)); }
+	.mv--hero .mv__scena--bianco .mv__parola { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35)); }
+	.mv--hero .mv__scena--trasparente .mv__parola { -webkit-text-stroke: 2px rgba(255, 255, 255, 0.6); }
+	.mv--hero .mv__comandi { padding: 0 4px; }
+	.mv--hero .mv__conta { color: rgba(255, 255, 255, 0.6); }
+	.mv--hero .mv__conta b { color: #fff; }
+	.mv__nome { margin-left: 8px; color: #fff; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; padding: 6px 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+	.mv__nome:hover { background: #fff; color: var(--ink); }
+	.mv__punti { display: flex; gap: 6px; margin-right: 8px; }
+	.mv__punti button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; opacity: 0.8; transition: opacity 0.2s, border-color 0.2s, transform 0.2s; }
+	.mv__punti button:hover { opacity: 1; transform: translateY(-1px); }
+	.mv__punti button.is-on { opacity: 1; border-color: #fff; }
+	.mv__punti img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+	.mv--hero .mv__tasto { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; }
+	.mv--hero .mv__tasto:hover { background: #fff; color: var(--ink); }
+	@container (max-width: 520px) { .mv__punti { display: none; } }
+
 	@media (max-width: 900px) {
 		/* una colonna: titolo, poi il palco, poi l'elenco e il bottone (il blocco di testo si «scioglie» nella colonna) */
-		.mv { display: flex; flex-direction: column; gap: 0; }
+		.mv:not(.mv--hero) { display: flex; flex-direction: column; gap: 0; }
 		.mv__testo { display: contents; }
 		.mv__testo .tag { align-self: flex-start; }
-		.mv__palco { order: 1; min-height: 0; aspect-ratio: 1 / 0.98; margin-top: 20px; }
+		.mv:not(.mv--hero) .mv__palco { order: 1; min-height: 0; aspect-ratio: 1 / 0.98; margin-top: 20px; }
+		.mv--hero { max-width: 560px; margin-inline: auto; width: 100%; }
 		.mv__lista { order: 2; }
 		.mv__azioni { order: 3; }
 	}
 	@media (max-width: 700px) {
-		.mv { padding: 16px 16px 22px; margin-inline: -4px; }
+		.mv:not(.mv--hero) { padding: 16px 16px 22px; margin-inline: -4px; }
+		.mv__nome { display: none; }
 		/* sul telefono l'elenco diventa una fila che scorre col dito: solo miniatura e nome */
 		.mv__lista { display: flex; overflow-x: auto; gap: 8px; margin: 18px -16px 0; padding: 4px 16px 8px; width: auto; align-self: stretch; scrollbar-width: none; scroll-snap-type: x proximity; }
 		.mv__lista::-webkit-scrollbar { display: none; }

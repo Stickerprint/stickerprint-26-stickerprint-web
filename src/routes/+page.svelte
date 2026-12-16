@@ -91,11 +91,8 @@
 			<div class="pills"><div class="pills__row"><span class="pill pill--green">{t('home.hero.pillAnteprima')}</span><span class="pill pill--yellow">{t('home.hero.pillCredito')}</span></div></div>
 			<p class="hero__ship"><span class="hero__rocket" aria-hidden="true">🚀</span><span class="hero__ship-txt"><span>{t('home.hero.spedizioneStimata')}</span><i class="hero__ship-sep">&nbsp;</i><b>{shipDate}</b><i class="hero__ship-sep">,&nbsp;</i><span>{t('home.hero.gratuitaDa', { soglia })}</span></span></p>
 		</div>
-		<div class="hero__visual hero__visual--pile">
-			<img src="/images/hero-pila-adesivi.webp" alt={t('home.hero.altPila')} width="1400" height="660" fetchpriority="high" />
-			<div class="hero__sticker" style="left:18px;bottom:18px">{t('home.hero.stickerAnteprima')}</div>
-			<div class="hero__sticker" style="right:18px;top:18px">{t('home.hero.stickerSpedizione', { giorno: shipDate })}</div>
-		</div>
+		<!-- al posto della pila di adesivi: lo stesso adesivo sui sei materiali, a giro -->
+		<MaterialShowcase hero />
 	</div>
 </section>
 </div>
@@ -126,9 +123,6 @@
 	</div>
 	<p style="margin-top:32px"><a class="link" href={path('/prodotti')}>{t('home.prodotti.tutti')}</a></p>
 </section>
-
-<!-- MATERIALI: lo stesso adesivo su sei materiali -->
-<MaterialShowcase />
 
 <!-- ANTEPRIMA AUTOMATICA -->
 <section class="section container" id="anteprima">
