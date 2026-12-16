@@ -14,6 +14,7 @@
 	import { pickArchivio, savedArchivio, grantArchivio, salvaNellArchivio, type ArchivioDir } from '$lib/studio/archivio';
 	import { pickVersaworks, savedVersaworks, grantVersaworks, stampanti, mappaSalvata, salvaMappa, inviaAStampante, RUOLO_LABEL, type VwDir, type Ruolo as VwRuolo } from '$lib/studio/versaworks';
 	import { SPOTS, WHITE } from '$lib/studio/spots';
+	import { confrontaProva, PROVA_UGUALE, type Istantanea } from '$lib/studio/confronto-prova';
 	import { parsePath, perimetroPath, puntiPer10cm, PUNTI_FITTI } from '$lib/studio/path';
 
 	let { data } = $props();
@@ -32,7 +33,7 @@
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | undefined>();
 	let colInput = $state<HTMLInputElement | undefined>();
-	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number }> }>();
+	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number }> }>();
 
 	/* kit: si lavora un adesivo del kit oppure il cavallotto */
 	let pezzo = $state<'adesivo' | 'cavallotto'>('adesivo');
@@ -113,6 +114,9 @@
 	/* ------------------------------------------------------------ ordine dalla dashboard */
 	/* stato: carico il file -> rimetto le regolazioni approvate -> confronto il tracciato */
 	let ordStato = $state<'' | 'carico' | 'applico' | 'identico' | 'diverso' | 'senza' | 'prova' | 'errore'>('');
+	/* la GRAFICA riaperta contro la prova approvata: 'si' uguale, 'no' diversa (non stampare), 'nd' non confrontabile */
+	let grafica = $state<'' | 'si' | 'no' | 'nd'>('');
+	let ultima: Istantanea | null = null; // l'ultima istantanea del motore, quella che si confronta
 	let ordErr = $state('');
 	/* Cosa si apre dall'ordine: SEMPRE il file originale del cliente con le regolazioni approvate
 	   (Mattia, 26/09/2026: la prova puo' contenere errori, si riparte dall'originale).
@@ -173,9 +177,28 @@
 	async function applicaOrdine() {
 		const st = data.order?.engineState;
 		if (!st) { ordStato = 'senza'; return; }
-		ordStato = 'applico';
+		ordStato = 'applico'; grafica = '';
 		try {
-			const r = await engine!.studio('applica', { stato: st });
+			let r = await engine!.studio('applica', { stato: st });
+			/* IL DISEGNO, non solo il taglio (SP00773): su un tondo il tracciato e' sempre lo stesso cerchio. Se la grafica
+			   non e' quella della prova si provano gli altri scontorni del motore e si tiene quello che la ridà uguale. */
+			const url = data.order?.previewUrl;
+			const prova = url ? await fetch(url).then((x) => (x.ok ? x.blob() : null)).catch(() => null) : null;
+			const voto = async () => (prova && ultima ? await confrontaProva(ultima, prova).catch(() => null) : null);
+			let v = await voto();
+			if (v !== null && v < PROVA_UGUALE && forma !== 'sagomato' && (r.scelte ?? 0) > 1) {
+				const partenza = r.scelta ?? -1;
+				let bv = v, bi = partenza;
+				for (let i = 0; i < Math.min(r.scelte ?? 0, 8) && bv < PROVA_UGUALE; i++) {
+					if (i === partenza) continue;
+					r = await engine!.studio('applica', { stato: { ...st, forzaScelta: i } });
+					const vi = await voto();
+					if (vi !== null && vi > bv + 0.02) { bv = vi; bi = i; }
+				}
+				if (r.scelta !== bi) r = await engine!.studio('applica', { stato: bi === partenza ? st : { ...st, forzaScelta: bi } });
+				v = bv;
+			}
+			grafica = v === null ? 'nd' : v >= PROVA_UGUALE ? 'si' : 'no';
 			if (r.cutW && r.cutH) { w = Math.round(r.cutW * 10) / 10; h = Math.round(r.cutH * 10) / 10; }
 			ordStato = r.pathD && r.pathD === st.pathD ? 'identico' : 'diverso';
 		} catch (e) { ordStato = 'errore'; ordErr = e instanceof Error ? e.message : String(e); }
@@ -185,9 +208,10 @@
 	/* misura VERA del taglio come la calcola il motore (sul sagomato l'altezza la decide il contorno,
 	   non il campo misura): e' quella che conta per impaginare la striscia */
 	let engCut = $state<{ w: number; h: number } | null>(null);
-	function onRender(s: { w: number; h: number; palette?: { hex: string; img?: string }[]; palIdx?: number; rimuovi?: boolean; shape?: string | null }) {
+	function onRender(s: { png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null; w: number; h: number; palette?: { hex: string; img?: string }[]; palIdx?: number; rimuovi?: boolean; shape?: string | null }) {
 		rendered = true;
 		renders++;
+		ultima = { png: s.png ?? null, cut: s.cut ?? null, shape: s.shape ?? null };
 		/* motore ricaricato (nuovo iframe): gli si riaccende il bottone «Stampa del bianco» */
 		engine?.post('biancoStudio', { rientro: rientroBianco() });
 		/* foglio composto sul sito: misure e tagli vengono dal layout dell'ordine, non dal motore */
@@ -1410,7 +1434,7 @@
 	{/if}
 
 	{#if ORD}
-		<div class="st-ord" class:is-ok={ordStato === 'identico'} class:is-warn={ordStato === 'diverso' || ordStato === 'senza'} class:is-err={ordStato === 'errore'}>
+		<div class="st-ord" class:is-ok={ordStato === 'identico' && grafica !== 'no'} class:is-warn={(ordStato === 'diverso' && grafica !== 'no') || ordStato === 'senza'} class:is-err={ordStato === 'errore' || ((ordStato === 'identico' || ordStato === 'diverso') && grafica === 'no')}>
 			{#if ORD.previewUrl}<a class="st-ord__img" href={ORD.previewUrl} target="_blank" rel="noopener" title="Anteprima approvata dal cliente"><img src={ORD.previewUrl} alt="Anteprima approvata" /></a>{/if}
 			<div class="st-ord__txt">
 				<p class="st-ord__t">Ordine <b>{ORD.number}</b> · {ORD.productName} · {ORD.qty} pz · {ORD.w}×{ORD.h} mm</p>
@@ -1424,7 +1448,10 @@
 					{:else if ordStato === 'carico'}Carico il file…
 					{:else if composto}✓ Foglio composto sul sito: mezzo taglio su ogni adesivo come approvato dal cliente, passante sul bordo del foglio.
 					{:else if ordStato === 'applico'}Rimetto le regolazioni approvate dal cliente…
-					{:else if ordStato === 'identico'}✓ Regolazioni del cliente applicate: il tracciato è <b>identico</b> a quello che ha approvato.
+					{:else if grafica === 'no' && (ordStato === 'identico' || ordStato === 'diverso')}⚠️ <b>Non stampare così:</b> la grafica riaperta non combacia con la prova approvata dal cliente. Sistema zoom, posizione e sfondo guardando l’anteprima qui a fianco.
+					{:else if ordStato === 'identico' && grafica === 'si'}✓ Regolazioni del cliente applicate: grafica e tracciato sono <b>uguali alla prova approvata</b>.
+					{:else if ordStato === 'identico'}✓ Regolazioni del cliente applicate: il tracciato è <b>identico</b> a quello che ha approvato. La grafica confrontala con l’anteprima qui a fianco.
+					{:else if ordStato === 'diverso' && grafica === 'si'}Regolazioni del cliente applicate: la grafica è <b>uguale alla prova approvata</b>, ma il tracciato non coincide al millesimo: confrontalo con l’anteprima qui a fianco prima di stampare.
 					{:else if ordStato === 'diverso'}Regolazioni del cliente applicate, ma il tracciato non coincide al millesimo con quello approvato: confronta con l’anteprima qui a fianco prima di stampare.
 					{:else if ordStato === 'senza'}Ordine fatto prima del salvataggio delle regolazioni: imposta bordo, zoom e sfondo guardando l’anteprima approvata qui a fianco.
 					{:else if ordStato === 'errore'}Non riesco ad aprire l’ordine: {ordErr}

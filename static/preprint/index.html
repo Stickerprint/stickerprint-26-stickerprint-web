@@ -3285,6 +3285,7 @@ function coloreSfondo(d,w,h){
 }
 
 function autoSegment(){
+  S.sceltaOrdine=null;S.quadroOrdine=null;
   /* --------------------------------------------------------------------
      RIMUOVI SFONDO
      Niente ricerca fra novanta ipotesi: qui il cliente ha gia' dato la
@@ -3379,6 +3380,14 @@ function geoIdx(){
        riempie la forma come nella prova del cliente. "Tieni tutto" metteva l'intero quadrato dentro il tondo e
        l'adesivo restava piccolo in un anello nero. Se la rimozione morde il disegno (lettere, riflessi) non e' la
        forma e resta il file intero. */
+    /* ORDINE RIAPERTO NELLO STUDIO (SP00773, 16/12/2026): la scelta salvata con l'ordine comanda finche' non si cambia
+       sagoma o si sceglie altro a mano. Le regole qui sotto cambiano da una versione all'altra del motore: il cliente
+       aveva approvato "tieni tutto", riaperto dopo il 9/12 il motore sceglieva il ritaglio tondo e la grafica usciva
+       ingrandita di una volta e mezza, fuori dal taglio. */
+    if(S.sceltaOrdine&&!S.sceltaUtente){
+      if(S.sceltaOrdine===$('shp').value&&S.cands[S.chosen])return S.chosen;
+      if(S.cropAuto&&S.cands[S.chosenPrimaCrop]){S.chosen=S.chosenPrimaCrop;S.cropAuto=false;}
+      S.sceltaOrdine=null;}
     if(!S.sceltaUtente&&S.chosen>=0&&S.cands[S.chosen]){
       const shp=$('shp').value;
       const ok=k=>{const c=S.cands[k];return c&&c.st.kind!=='intero'&&(c.sicuri===undefined?1:c.sicuri)>=0.9&&formaGiaFatta(c.mask,c.w,c.h,shp);};
@@ -4332,7 +4341,7 @@ function ensureRsafe(targetW){
 
 function buildCut(){
   const sh=$('shp').value,off=borderMM(),bleed=+$('bld').value;
-  const targetW=+$('wmm').value,targetH=+$('hmm').value,bb=S.bbox;
+  const targetW=+$('wmm').value,targetH=+$('hmm').value;let bb=S.bbox;
   S.bleed=bleed;S.quality=null;
   const lev=+$('lev').value/100, sem=+$('sem').value/100, rie=+$('rie').value/100;
   const cornerDeg=20+lev*70, smooth=0.55+lev*0.45;
@@ -4507,7 +4516,11 @@ function buildCut(){
        misura sui pixel veri del disegno (un logo tondo riempie il tondo; il
        rettangolo che lo contiene lo terrebbe al 70%). */
     let fit;
-    if(sh==='circle'||sh==='ellipse'){
+    /* ordine riaperto nello Studio: grandezza di partenza e centro del disegno sono quelli con cui il cliente ha
+       approvato, non si ricalcolano (vedi statoMotore). Decade se cambiano sagoma o scontorno. */
+    const Q=(S.quadroOrdine&&S.quadroOrdine.shp===sh&&S.quadroOrdine.gen===S.rilGen&&S.quadroOrdine.mw===S.mw&&S.quadroOrdine.mh===S.mh)?S.quadroOrdine:null;
+    if(Q){bb=Q.bb;fit=Q.fit*Math.min(aw/Q.aw,ah/Q.ah);}
+    else if(sh==='circle'||sh==='ellipse'){
       const ra=aw/2, rb=ah/2, cxm=bb.x+bb.w/2, cym=bb.y+bb.h/2;
       const step=Math.max(1,Math.floor(Math.max(bb.w,bb.h)/400));
       let m2=0;
@@ -4518,6 +4531,7 @@ function buildCut(){
       }
       fit=m2>0 ? 0.985/Math.sqrt(m2) : 1/Math.hypot(bb.w/aw,bb.h/ah);
     } else fit=Math.min(aw/bb.w,ah/bb.h);
+    S.quadro={shp:sh,bb:{x:bb.x,y:bb.y,w:bb.w,h:bb.h},fit,aw,ah,mw:S.mw,mh:S.mh};
     const k=fit*(+$('gsc').value/100);
     const cw=bb.w*k,ch=bb.h*k;
     /* [sito] il centro del disegno non esce dalla forma (vedi limiteSposta) */
@@ -5786,6 +5800,29 @@ S.vistaBianco=false; S.vistaRientro=0.1; S.biancoStudio=false; S.baseBianco=fals
 function vetroUI(){ for(const id of ['ppSfondoSec','ppBordoSec']){ const sec=document.getElementById(id); if(sec)sec.style.display=S.vetro?'none':''; } }
 /* [sito] 'Dettagli rilievo': solo sagoma e zone in rilievo in tinta piatta RDG_GLOSS (#86a7b3) */
 S.rilDettagli=false; const RDG_GLOSS='#86a7b3';
+/* COLORE AL TAGLIO (OKEANA, SP00773, 16/12/2026). In una forma geometrica il taglio attraversa il fondo
+   dell'adesivo: il colore che sta lungo il taglio E' il fondo, qualunque sia il colore del pezzo o lo sfondo tolto
+   dal file. 240 punti appena dentro il contorno, letti dal file dove il disegno arriva e dal colore del pezzo dove
+   non arriva. Vale solo se almeno l'85% ha lo stesso colore; null nel sagomato (li' il contorno e' il soggetto). */
+function coloreAlTaglio(){
+  const A=S.art,P=S.polys&&S.polys[0];
+  if(CL.shape==='diecut'||!A||!P||P.length<4||!S.work||!S.mask||!S.cutW)return null;
+  const d=S.work.data,W=S.cutW,H=S.cutH,ins=Math.min(0.6,0.04*Math.min(W,H)),sx=1-2*ins/W,sy=1-2*ins/H;
+  const hx=contourColor(),pz=[1,3,5].map(k=>parseInt(hx.substr(k,2),16));
+  let L=0;const seg=P.map((a,i)=>{const b=P[(i+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);L+=l;return l;});
+  const col=[],pt=[];let i=0,acc=0,fuori=0;
+  for(let n=0;n<240;n++){const t=(n+0.5)/240*L;while(i<P.length-1&&acc+seg[i]<t){acc+=seg[i];i++;}
+    const a=P[i],b=P[(i+1)%P.length],f=seg[i]?(t-acc)/seg[i]:0;
+    const x=W/2+(a[0]+(b[0]-a[0])*f-W/2)*sx,y=H/2+(a[1]+(b[1]-a[1])*f-H/2)*sy;
+    const px=Math.floor((x-A.x)/A.w*S.mw),py=Math.floor((y-A.y)/A.h*S.mh);
+    if(px<0||py<0||px>=S.mw||py>=S.mh||!S.mask[py*S.mw+px]){col.push(pz);fuori++;continue;}
+    pt.push([(px+0.5)/S.mw,(py+0.5)/S.mh]);
+    const q=(py*S.mw+px)*4,al=d[q+3]/255;col.push([0,1,2].map(k=>d[q+k]*al+pz[k]*(1-al)));}
+  const vic=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<60;
+  let best=null,bn=0;for(let k=0;k<col.length;k+=6){const n=col.filter(c=>vic(c,col[k])).length;if(n>bn){bn=n;best=col[k];}}
+  if(!best||bn<0.85*col.length)return null;
+  const v=col.filter(c=>vic(c,best));const r=[0,1,2].map(k=>v.reduce((t,c)=>t+c[k],0)/v.length);
+  r.pt=pt;r.fuori=fuori/col.length;return r;}   /* pt = i punti caduti sul disegno (0-1 nel file), fuori = quota caduta sul bordo del pezzo */
 function rilievoMask(){
   if(!S.work||!S.mask||!S.bbox)return null;
   /* LA MISURA FA PARTE DELLA CHIAVE (MARKO MIX, 11/12/2026). Le regole qui sotto ragionano in millimetri
@@ -5794,7 +5831,8 @@ function rilievoMask(){
      le soglie erano piu' del doppio del dovuto e due righe di testo vicine venivano unite da ponticelli.
      Scatti del 10% sulla larghezza: trascinando lo zoom non si ricalcola a ogni pixel. */
   const scala=(S.art&&S.art.w>0)?Math.round(Math.log(S.art.w)/Math.log(1.1)):0;
-  const key=S.rilGen+'|'+S.palIdx+'|'+(S.rimuoviSfondo?1:0)+'|'+scala;
+  const fondoT=coloreAlTaglio();
+  const key=S.rilGen+'|'+S.palIdx+'|'+(S.rimuoviSfondo?1:0)+'|'+scala+'|'+(fondoT?fondoT.map(v=>Math.round(v/16)).join(','):'-');
   if(S.ril&&S.ril.key===key)return S.ril;
   const t0=performance.now();
   /* ======================================================================
@@ -5952,6 +5990,27 @@ function rilievoMask(){
       continue;}
     const [x0,y0,x1,y1]=rg.box;const bb=(x1-x0+1)*(y1-y0+1);
     if(rg.px.length>=0.75*bb&&bb>=0.85*artArea)segnaPlacca(rg);}   /* riquadro: copre almeno 3/4 del suo rettangolo (le lettere ritagliate tolgono il resto) e il rettangolo e' tutto il disegno */
+  /* ---- 1a-bis. IL FONDO E' IL COLORE CHE STA AL TAGLIO (OKEANA, SP00773, 16/12/2026) ----
+     Disco nero con scritta bianca, punto azzurro e filetto bianco, disegnato su una pagina bianca: il bianco degli
+     angoli (fuori dal taglio) passava per la carta, quindi il nero era "l'unico inchiostro" e andava tutto in rilievo,
+     mentre le lettere, bianche come la carta, restavano piatte. Nelle forme geometriche non c'e' da indovinare: le
+     campiture di quel colore attraversate dal taglio sono il fondo, e presta il colore a quelle chiuse dentro un
+     filetto (regola "stesso colore di una placca", piu' sotto). Serve pero' che sopra ci sia della grafica di altro
+     colore: un sole pieno da solo resta il soggetto. */
+  let fondoOk=false;
+  if(fondoT){let n=0,tot=0;
+    /* la grafica sopra il fondo si conta solo DENTRO il taglio: gli angoli della pagina non sono grafica */
+    const A=S.art,ell=CL.shape==='circle'||CL.shape==='ellipse',W=S.cutW,H=S.cutH;
+    for(let i=0;i<N;i++){if(!inArt[i])continue;const x=A.x+((i%w)+0.5)/w*A.w,y=A.y+(((i/w)|0)+0.5)/h*A.h;
+      if(x<0||y<0||x>W||y>H)continue;if(ell&&((x/W-0.5)**2+(y/H-0.5)**2)>0.24)continue;
+      tot++;if(Math.abs(db[i*4]-fondoT[0])+Math.abs(db[i*4+1]-fondoT[1])+Math.abs(db[i*4+2]-fondoT[2])>120)n++;}
+    fondoOk=tot>0&&n>=0.005*tot;
+    if(fondoOk){const al=new Uint8Array(N);
+      for(const [u,v] of fondoT.pt){const x=Math.min(w-1,Math.floor(u*w)),y=Math.min(h-1,Math.floor(v*h));al[y*w+x]=1;}
+      for(const rg of regioni){if(rg.plate||dcc(rg.col,fondoT)>=40)continue;
+        let n=0;for(const i of rg.px)n+=al[i];
+        /* attraversata dal taglio; se il taglio cade sul bordo del pezzo, quella che arriva al bordo del disegno */
+        if(n>=3||(fondoT.fuori>=0.5&&rg.touch))segnaPlacca(rg);}}}
   /* ---- 1b. un solo colore d'inchiostro? ----
      Se, tolti il riempimento del pezzo e lo sfondo del file, il disegno e' fatto quasi tutto
      (>=90%) di UN colore (lo stemma verde di Misinto con le sagome bianche, un logo nero su
@@ -5973,7 +6032,8 @@ function rilievoMask(){
      const cr=best.r/best.n,cg=best.g/best.n,cb=best.b/best.n;let vicini=0;
      for(let i=0;i<N;i++){if(!inArt[i]||bg[i]||!isInk(i)||!piatto(i))continue;const p=i*4;
        if(Math.abs(db[p]-cr)+Math.abs(db[p+1]-cg)+Math.abs(db[p+2]-cb)<=60)vicini++;}
-     mono=vicini>=0.9*nInk;}}
+     /* l'unico inchiostro e' il colore che sta al taglio: e' il fondo del pezzo, non il disegno */
+     mono=vicini>=0.9*nInk&&!(fondoOk&&Math.abs(cr-fondoT[0])+Math.abs(cg-fondoT[1])+Math.abs(cb-fondoT[2])<60);}}
   for(const rg of regioni){if((mono&&!rg.touch)||rg.plate||rg.px.length<Aedge)continue;
     const {rmax,nBuchi,buchiC,maxB}=misura(rg);const compat=rmax/Math.sqrt(rg.px.length);rg.m={rmax:Math.round(rmax),compat:+compat.toFixed(3),nBuchi,bc:+(buchiC/rg.px.length).toFixed(3),mb:+(maxB/rg.px.length).toFixed(3),R0:Math.round(R0)};
     /* Una placca e' sfondo perche' CONTIENE altra grafica: almeno 6 buchi apprezzabili (le
@@ -8650,6 +8710,9 @@ function ppGeoUI(){
     return {v:1,prod:S.prod,shape:CL.shape,bord:CL.bord,corner:CL.corner,rrad:CL.rrad,arad:CL.arad,inp,lamina:S.lamina,palIdx:S.palIdx,palCol,custom,
       rimuovi:!!S.rimuoviSfondo,senzaResina:!!S.senzaResina,autoBordFrac:S.autoBordFrac||null,baseBianco:!!S.baseBianco,
       chosen:S.chosen,chosenKind:cand?cand.st.kind:null,chosenLabel:cand?cand.label:null,sceltaUtente:!!S.sceltaUtente,
+      /* [16/12/2026, SP00773] e l'INQUADRATURA: lo zoom e' una percentuale di una grandezza di partenza che il motore
+         ricava dallo scontorno; se quella cambia con una versione nuova, la stessa percentuale da' un altro disegno */
+      quadro:(CL.shape!=='diecut'&&S.quadro)?S.quadro:null,
       cutW:S.cutW,cutH:S.cutH,pathD:S.pathD};
   }
   function applicaStato(st){
@@ -8671,14 +8734,28 @@ function ppGeoUI(){
     if(cambiaScontorno){buildWork();autoSegment();}
     /* la scelta fatta dal cliente (o dall'operatore) sullo scontorno comanda: per etichetta della proposta,
        altrimenti per tipo (file intero / solo il disegno), altrimenti per posizione */
-    if(st.sceltaUtente&&S.cands&&S.cands.length){
+    const forza=st.forzaScelta!=null&&CL.shape!=='diecut'&&S.cands&&S.cands[+st.forzaScelta]?+st.forzaScelta:-1;
+    if(st.sceltaUtente&&forza<0&&S.cands&&S.cands.length){
       let i=-1;
       if(st.chosenLabel)i=S.cands.findIndex(c=>c.label===st.chosenLabel);
       if(i<0&&st.chosenKind)i=S.cands.findIndex(c=>st.chosenKind==='intero'?c.st.kind==='intero':c.st.kind!=='intero');
       if(i<0&&st.chosen!=null&&+st.chosen>=0&&+st.chosen<S.cands.length)i=+st.chosen;
       if(i>=0){S.chosen=i;S.sceltaUtente=true;S.seeds=[];S.lineSeed=null;}
     }
+    /* forme geometriche, scelta fatta dal motore quel giorno: il cliente ha visto e approvato quella, si rimette la
+       stessa (nelle geometriche `chosen` e' davvero la maschera usata; nel sagomato no, e li' resta com'era) */
+    else if(CL.shape!=='diecut'&&(forza>=0||(!st.sceltaUtente&&st.chosenKind))&&S.cands&&S.cands.length){
+      /* forzaScelta: lo Studio prova gli scontorni uno a uno finche' la grafica e' quella della prova approvata (gli
+         ordini vecchi non dicono quale avevano, o ne dicono uno che questa versione del motore non propone piu') */
+      let i=forza>=0?forza:(st.chosenLabel?S.cands.findIndex(c=>c.label===st.chosenLabel):-1);
+      if(i<0)i=S.cands.findIndex(c=>c.st.kind===st.chosenKind);
+      if(i<0)i=S.cands.findIndex(c=>(c.st.kind==='intero')===(st.chosenKind==='intero'));
+      if(i>=0){
+        const prima=(S.cropAuto&&S.cands[S.chosenPrimaCrop])?S.chosenPrimaCrop:Math.max(0,S.chosen);
+        S.sceltaUtente=false;S.seeds=[];S.lineSeed=null;S.chosenPrimaCrop=prima;S.chosen=i;S.cropAuto=i!==prima;S.sceltaOrdine=$('shp').value;}
+    }
     computeMask();
+    S.quadroOrdine=(st.quadro&&st.quadro.bb&&st.quadro.fit>0)?Object.assign({},st.quadro,{gen:S.rilGen}):null;
     if(st.custom&&window.__ppColore)window.__ppColore(st.custom);
     else if(st.palCol&&S.palette&&S.palette.length){
       /* il colore salvato comanda: si sceglie quello della tavolozza piu' vicino; se nessuno gli somiglia si usa il
@@ -8714,7 +8791,7 @@ function ppGeoUI(){
            'applica' = le rimette com'erano, cosi' lo studio rifa' ESATTAMENTE il pezzo approvato */
         if(d.what==='stato'){ send('studio',{id:d.id,ok:true,stato:statoMotore()}); return; }
         if(d.what==='applica'){ applicaStato(d.stato||{}); window.__busyOff=performance.now(); snapshot();
-          send('studio',{id:d.id,ok:true,pathD:S.pathD,cutW:S.cutW,cutH:S.cutH}); return; }
+          send('studio',{id:d.id,ok:true,pathD:S.pathD,cutW:S.cutW,cutH:S.cutH,scelte:(S.cands||[]).length,scelta:S.chosen}); return; }
         /* 'geom' = solo il contorno (per ricavarne il tracciato leggero dello studio) */
         /* 'soggetti' = foglio di adesivi: un tracciato per ogni adesivo del file */
         /* 'rilievo' = le zone in rilievo in tracciato (tinta RDG_GLOSS nel file di stampa) */
