@@ -83,6 +83,9 @@ const it = {
 		apri: 'Apri su Instagram',
 		altPost: 'Post Instagram di Stickerprint',
 		seguici: 'Seguici su Instagram' },
+	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
+	materiali: { scegli: 'Scegli il materiale', precedente: 'Materiale precedente', successivo: 'Materiale successivo', pausa: 'Ferma lo scorrimento', riprendi: 'Riprendi lo scorrimento', alt: 'Adesivo sagomato Stickerprint su vinile {materiale}', configura: 'Configura',
+		extra: { rilievo: { nome: 'Rilievo', alt: 'Adesivo Stickerprint con dettagli in rilievo' }, resinato: { nome: 'Resinato', alt: 'Adesivo Stickerprint resinato, con cupola in resina' } } },
 	carosello: {
 		ruolo: 'carosello',
 		precedente: 'Immagine precedente',
@@ -171,6 +174,9 @@ const en: Home = {
 		apri: 'Open on Instagram',
 		altPost: 'Stickerprint Instagram post',
 		seguici: 'Follow us on Instagram' },
+	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
+	materiali: { scegli: 'Choose a material', precedente: 'Previous material', successivo: 'Next material', pausa: 'Pause the slideshow', riprendi: 'Resume the slideshow', alt: 'Stickerprint die-cut sticker on {materiale} vinyl', configura: 'Configure',
+		extra: { rilievo: { nome: 'Embossed', alt: 'Stickerprint sticker with embossed details' }, resinato: { nome: 'Domed', alt: 'Stickerprint domed sticker with a resin dome' } } },
 	carosello: {
 		ruolo: 'carousel',
 		precedente: 'Previous image',
@@ -258,6 +264,9 @@ const es: Home = {
 		apri: 'Abrir en Instagram',
 		altPost: 'Publicación de Instagram de Stickerprint',
 		seguici: 'Síguenos en Instagram' },
+	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
+	materiali: { scegli: 'Elige el material', precedente: 'Material anterior', successivo: 'Material siguiente', pausa: 'Pausar el pase', riprendi: 'Reanudar el pase', alt: 'Pegatina troquelada de Stickerprint en vinilo {materiale}', configura: 'Configurar',
+		extra: { rilievo: { nome: 'Relieve', alt: 'Pegatina Stickerprint con detalles en relieve' }, resinato: { nome: 'Resinado', alt: 'Pegatina Stickerprint resinada, con cúpula de resina' } } },
 	carosello: {
 		ruolo: 'carrusel',
 		precedente: 'Imagen anterior',
@@ -345,6 +354,9 @@ const fr: Home = {
 		apri: 'Ouvrir sur Instagram',
 		altPost: 'Publication Instagram de Stickerprint',
 		seguici: 'Suivez-nous sur Instagram' },
+	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
+	materiali: { scegli: 'Choisissez la matière', precedente: 'Matière précédente', successivo: 'Matière suivante', pausa: 'Mettre le défilement en pause', riprendi: 'Reprendre le défilement', alt: 'Sticker Stickerprint découpé à la forme sur vinyle {materiale}', configura: 'Configurer',
+		extra: { rilievo: { nome: 'Relief', alt: 'Sticker Stickerprint avec détails en relief' }, resinato: { nome: 'Résiné', alt: 'Sticker Stickerprint résiné, avec dôme en résine' } } },
 	carosello: {
 		ruolo: 'carrousel',
 		precedente: 'Image précédente',
@@ -432,6 +444,9 @@ const de: Home = {
 		apri: 'Auf Instagram öffnen',
 		altPost: 'Instagram-Beitrag von Stickerprint',
 		seguici: 'Folge uns auf Instagram' },
+	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
+	materiali: { scegli: 'Material wählen', precedente: 'Vorheriges Material', successivo: 'Nächstes Material', pausa: 'Wechsel anhalten', riprendi: 'Wechsel fortsetzen', alt: 'Konturgeschnittener Stickerprint-Aufkleber auf Vinyl {materiale}', configura: 'Konfigurieren',
+		extra: { rilievo: { nome: 'Relief', alt: 'Stickerprint-Aufkleber mit erhabenen Details' }, resinato: { nome: 'Doming', alt: 'Stickerprint-Doming-Aufkleber mit Harzkuppel' } } },
 	carosello: {
 		ruolo: 'Karussell',
 		precedente: 'Vorheriges Bild',
@@ -519,6 +534,9 @@ const nl: Home = {
 		apri: 'Openen op Instagram',
 		altPost: 'Instagram-post van Stickerprint',
 		seguici: 'Volg ons op Instagram' },
+	/* vetrina dei materiali (MaterialShowcase): i nomi dei materiali vengono da configuratore.opzioni.materiali */
+	materiali: { scegli: 'Kies het materiaal', precedente: 'Vorig materiaal', successivo: 'Volgend materiaal', pausa: 'Wisselen pauzeren', riprendi: 'Wisselen hervatten', alt: 'Contourgesneden Stickerprint-sticker op {materiale} vinyl', configura: 'Configureren',
+		extra: { rilievo: { nome: 'Reliëf', alt: 'Stickerprint sticker met details in reliëf' }, resinato: { nome: 'Doming', alt: 'Stickerprint doming sticker met een laag hars' } } },
 	carosello: {
 		ruolo: 'carrousel',
 		precedente: 'Vorige afbeelding',

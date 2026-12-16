@@ -14,6 +14,7 @@
 	import SamplesBlock from '$lib/components/SamplesBlock.svelte';
 	import FinalCta from '$lib/components/FinalCta.svelte';
 	import HowTo from '$lib/components/HowTo.svelte';
+	import MaterialShowcase from '$lib/components/MaterialShowcase.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { homeLd } from '$lib/seo-home';
 	import { usaLingua } from '$lib/traduzioni';
@@ -59,8 +60,10 @@
 	});
 	$effect(() => {
 		const leggi = async () => { try { const r = await fetch('/api/instagram'); if (r.ok) ig = await r.json(); } catch { /* si ritenta al giro dopo */ } };
-		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero
-		if (ig.source === 'static') leggi();
+		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero.
+		/* untrack: `leggi` riscrive `ig`; se l'effetto leggesse `ig.source` come dipendenza ripartirebbe a ogni
+		   risposta e, finche' il feed resta statico (Instagram non risponde), rileggerebbe senza sosta */
+		if (untrack(() => ig.source) === 'static') leggi();
 		const id = setInterval(leggi, 60000);
 		return () => clearInterval(id);
 	});
@@ -88,11 +91,8 @@
 			<div class="pills"><div class="pills__row"><span class="pill pill--green">{t('home.hero.pillAnteprima')}</span><span class="pill pill--yellow">{t('home.hero.pillCredito')}</span></div></div>
 			<p class="hero__ship"><span class="hero__rocket" aria-hidden="true">🚀</span><span class="hero__ship-txt"><span>{t('home.hero.spedizioneStimata')}</span><i class="hero__ship-sep">&nbsp;</i><b>{shipDate}</b><i class="hero__ship-sep">,&nbsp;</i><span>{t('home.hero.gratuitaDa', { soglia })}</span></span></p>
 		</div>
-		<div class="hero__visual hero__visual--pile">
-			<img src="/images/hero-pila-adesivi.webp" alt={t('home.hero.altPila')} width="1400" height="660" fetchpriority="high" />
-			<div class="hero__sticker" style="left:18px;bottom:18px">{t('home.hero.stickerAnteprima')}</div>
-			<div class="hero__sticker" style="right:18px;top:18px">{t('home.hero.stickerSpedizione', { giorno: shipDate })}</div>
-		</div>
+		<!-- al posto della pila di adesivi: lo stesso adesivo sui materiali, in rilievo e resinato, che si muove -->
+		<MaterialShowcase />
 	</div>
 </section>
 </div>
