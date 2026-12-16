@@ -41,16 +41,18 @@
 
 	import { untrack } from 'svelte';
 	const IG_URL = 'https://www.instagram.com/stickerprint.it/';
+	/* follower mostrati quando il feed vero non risponde: numero del 16/12/2026, da aggiornare a mano ogni tanto */
+	const IG_FOLLOWER = 9061;
 	// feed e follower live: dal server, poi riletti ogni minuto dal browser (contatore che si aggiorna da solo)
 	// svelte-ignore state_referenced_locally
 	let ig = $state(data.instagram);
 	// svelte-ignore state_referenced_locally
-	let shown = $state(data.instagram.followers ?? 6455);
+	let shown = $state(data.instagram.followers ?? IG_FOLLOWER);
 	const followers = $derived(Math.round(shown));
 	/* il numero dei follower sta dentro la frase tradotta: il contatore e' uno span con la classe "live", il testo viene dal catalogo (non da input utente) */
 	const igTitolo = $derived(t('home.instagram.titolo', { n: `<span class="ig-count${ig.live ? ' is-live' : ''}">${numero(followers)}</span>` }));
 	$effect(() => {
-		const target = ig.followers ?? 6455;
+		const target = ig.followers ?? IG_FOLLOWER;
 		/* untrack: l'animazione scrive `shown` a ogni fotogramma; se l'effetto lo leggesse come dipendenza
 		   si riavvierebbe a ogni scrittura (loop di requestAnimationFrame, secondi di CPU sul telefono) */
 		const from = untrack(() => shown); if (from === target) return;
@@ -60,7 +62,7 @@
 	});
 	$effect(() => {
 		const leggi = async () => { try { const r = await fetch('/api/instagram'); if (r.ok) ig = await r.json(); } catch { /* si ritenta al giro dopo */ } };
-		// il server non aspetta l'agenzia: se ha mandato il feed statico, il browser legge subito quello vero.
+		// il server non aspetta Instagram: se ha mandato il feed vuoto, il browser legge subito quello vero.
 		/* untrack: `leggi` riscrive `ig`; se l'effetto leggesse `ig.source` come dipendenza ripartirebbe a ogni
 		   risposta e, finche' il feed resta statico (Instagram non risponde), rileggerebbe senza sosta */
 		if (untrack(() => ig.source) === 'static') leggi();
@@ -69,9 +71,6 @@
 	});
 </script>
 
-<svelte:head>
-	<link rel="preload" as="image" href="/images/ig-3.webp" fetchpriority="high" />
-</svelte:head>
 <Seo title={t('home.seo.titolo')} description={t('home.seo.descrizione', { soglia })} image="/images/og-stickerprint.jpg" ld={homeLd(locale.code)} />
 
 <!-- HERO: fascia blu scuro come l'header, a tutta larghezza (solo in home) -->
@@ -212,6 +211,8 @@
 		<h2><span class="hl hl--pink">{@html igTitolo}</span></h2>
 		<p class="lead">{@html t('home.instagram.testo')}</p>
 	</div>
+	<!-- la griglia c'e' solo con i post veri: senza feed restano titolo e bottone -->
+	{#if ig.media.length}
 	<div class="ig-grid">
 		{#each ig.media as m (m.id)}
 			<a href={m.permalink} target="_blank" rel="noopener" title={m.caption || t('home.instagram.apri')}>
@@ -220,6 +221,7 @@
 			</a>
 		{/each}
 	</div>
+	{/if}
 <p class="center" style="margin-top:26px"><a class="btn btn--pink btn--lg" href={IG_URL} target="_blank" rel="noopener">{t('home.instagram.seguici')}</a></p>
 </section>
 
