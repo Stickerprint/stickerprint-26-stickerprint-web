@@ -4,11 +4,12 @@ import { canaliConfigurati } from '$lib/server/ads';
 import { assistenteDisponibile } from '$lib/server/ads/consigli';
 import { cpaObiettivo } from '$lib/marketing/analisi';
 import { CANALI, type Canale } from '$lib/marketing/ads-tipi';
+import { getInstagram, statoInstagram } from '$lib/server/instagram';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals: { supabase } }) => {
-	const obiettivi = await leggiObiettivi(supabase);
-	return { obiettivi, cpaCalcolato: cpaObiettivo(obiettivi), collegati: canaliConfigurati(), assistente: assistenteDisponibile() };
+	const [obiettivi] = await Promise.all([leggiObiettivi(supabase), getInstagram({ attendi: true })]);
+	return { obiettivi, cpaCalcolato: cpaObiettivo(obiettivi), collegati: canaliConfigurati(), assistente: assistenteDisponibile(), instagram: statoInstagram() };
 };
 const n = (v: FormDataEntryValue | null): number | null => { const s = String(v ?? '').trim().replace(',', '.'); if (!s) return null; const x = Number(s); return Number.isFinite(x) ? x : null; };
 export const actions: Actions = {
