@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { euro } from '$lib/marketing/formato';
+	import { euro, num } from '$lib/marketing/formato';
 	import { CANALI, NOME_CANALE } from '$lib/marketing/ads-tipi';
 	let { data, form } = $props();
 	const o = $derived(data.obiettivi);
+	const ig = $derived(data.instagram);
 </script>
 
 <svelte:head><title>Impostazioni marketing | Dashboard Stickerprint</title></svelte:head>
@@ -11,6 +12,18 @@
 <div class="toolbar"><div><h1>Marketing · Impostazioni</h1><p class="lead">Gli obiettivi con cui la dashboard giudica le campagne e propone il budget. Valgono per tutti i canali.</p></div></div>
 {#if form?.errore}<div class="mk-err">{form.errore}</div>{/if}
 {#if form?.ok}<div class="mk-ok">{form.messaggio}</div>{/if}
+
+<!-- il feed Instagram della home: collegato, non collegato, o il motivo per cui Meta non lo da' -->
+<div class="dcard" style="margin-bottom:16px">
+		<h3>Feed Instagram in home</h3>
+	{#if ig.fonte}
+		<p><span class="pill pill--on">Collegato</span> {num(ig.follower)} follower, {ig.foto} foto in home. Letto da Meta con le nostre chiavi{ig.fonte === 'meta' ? ' (token dell\'area Marketing)' : ' (accesso con Instagram)'}.</p>
+	{:else if !ig.configurato}
+		<p><span class="pill pill--soon">Non collegato</span> Manca su Vercel un token che legga Instagram: la home mostra solo titolo e bottone.</p>
+	{:else}
+		<p><span class="pill pill--off">Non letto</span> La home mostra solo titolo e bottone. Risposta di Meta: {ig.errore ?? 'nessuna risposta in tempo, riapri la pagina fra un minuto'}.</p>
+	{/if}
+</div>
 
 <form method="POST" action="?/salva" use:enhance class="mk-grid2" style="align-items:start">
 	<div class="dcard">
