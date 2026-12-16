@@ -3043,6 +3043,54 @@ function togliTratteggio(){
   og.putImageData(id,0,0);
   S.src=out;S.tratteggioTolto={trattini:presi.length+extra.length,colore:cT.map(Math.round)};
   esce('tolto',{trattini:presi.length,catene,angoli:extra.length,candidati:cand.length,spessore:+spMed.toFixed(2),colore:cT.map(Math.round),pixel:tolti});}
+/* IL CONTORNO BIANCO DEL CLIENTE RESTA (16/12/2026, SP00767). Un PNG trasparente gia' contornato di bianco prendeva
+   attorno un secondo bordo del colore del disegno (pelle, blu), e a volte perdeva il bianco. Regola di Mattia: se il file
+   ha il contorno bianco, si lascia il contorno bianco. Qui si misura solo: attorno alla figura, tranne dove e' tagliata
+   dal bordo del file, dev'esserci una fascia bianca non troppo larga, con dentro un disegno che bianco non e'.
+   ombra = oltre al bianco c'e' un'ombra sfumata: quella si toglie ancora (togliCorniceAdesivo), e il nostro bordo e' bianco */
+function misuraContornoBianco(src){
+  const k=Math.min(1,900/Math.max(src.width,src.height)),w=Math.max(1,Math.round(src.width*k)),h=Math.max(1,Math.round(src.height*k)),N=w*h;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(src,0,0,w,h);
+  const d=cx.getImageData(0,0,w,h).data,no=(m,x)=>Object.assign({si:false,esito:m},x||{});
+  let tr=0,tot=0;const orlo=i=>{tot++;if(d[i*4+3]<128)tr++;};
+  for(let x=0;x<w;x++){orlo(x);orlo((h-1)*w+x);}for(let y=1;y<h-1;y++){orlo(y*w);orlo(y*w+w-1);}
+  if(tr<tot*0.25)return no('il file ha uno sfondo',{trasparente:tr/tot});
+  const fuori=new Uint8Array(N),st=[],entra=i=>{if(!fuori[i]&&d[i*4+3]<240){fuori[i]=1;st.push(i);}};   /* anche l'ombra trasparente e' fuori */
+  for(let x=0;x<w;x++){entra(x);entra((h-1)*w+x);}for(let y=0;y<h;y++){entra(y*w);entra(y*w+w-1);}
+  while(st.length){const i=st.pop(),x=i%w;if(x>0)entra(i-1);if(x<w-1)entra(i+1);if(i>=w)entra(i-w);if(i<N-w)entra(i+w);}
+  const fig=new Uint8Array(N);let nF=0;for(let i=0;i<N;i++)if(!fuori[i]){fig[i]=1;if(d[i*4+3]>=128)nF++;}
+  if(nF<N*0.02)return no('figura troppo piccola');
+  const dentro=edt2d(fuori,w,h),fuoriDa=edt2d(fig,w,h);
+  const bianco=i=>{const q=i*4;if(d[q+3]<200)return false;const mx=Math.max(d[q],d[q+1],d[q+2]),mn=Math.min(d[q],d[q+1],d[q+2]);return mn>=228&&mx-mn<=18;};
+  /* il bianco attaccato al contorno (i primi 3 px sono sfumatura del ritaglio e non contano) */
+  const B=new Uint8Array(N);const metti=i=>{if(!B[i]&&fig[i]&&bianco(i)){B[i]=1;st.push(i);}};
+  for(let i=0;i<N;i++)if(fig[i]&&dentro[i]<=16)metti(i);
+  while(st.length){const i=st.pop(),x=i%w;if(x>0)metti(i-1);if(x<w-1)metti(i+1);if(i>=w)metti(i-w);if(i<N-w)metti(i+w);}
+  const nuc=new Uint8Array(N);let nN=0;for(let i=0;i<N;i++)if(fig[i]&&!B[i]&&dentro[i]>9&&d[i*4+3]>=128){nuc[i]=1;nN++;}   /* i vuoti fra i tratti non sono disegno */
+  if(nN<nF*0.2)return no('disegno quasi tutto bianco',{nucleo:nN/nF});
+  const daB=edt2d(B,w,h),daN=edt2d(nuc,w,h),L=Math.max(w,h);let n=0,ok=0,fascia=0;const sp=[];
+  for(let i=0;i<N;i++){if(!fig[i]||dentro[i]>1)continue;n++;if(daB[i]<=12.5){ok++;const v=Math.sqrt(daN[i]);sp.push(v);if(v<=L*0.12)fascia++;}}
+  if(n<40)return no('contorno troppo corto');
+  sp.sort((a,b)=>a-b);
+  let om=0,an=0;for(let i=0;i<N;i++){if(fig[i]||fuoriDa[i]<=9||fuoriDa[i]>(L*0.04)**2)continue;an++;const a=d[i*4+3];if(a>=8)om++;}
+  /* ombra piena (grigio opaco fra il fuori e il bianco): il bianco non comincia sul contorno */
+  let grigi=0;for(let i=0;i<N;i++)if(fig[i]&&dentro[i]>9&&dentro[i]<=25&&!B[i]){const q=i*4,mx=Math.max(d[q],d[q+1],d[q+2]),mn=Math.min(d[q],d[q+1],d[q+2]);if(mx-mn<=24&&mn>=120)grigi++;}
+  const mis={copertura:ok/n,fascia:sp.length?fascia/sp.length:0,spessore:(sp[sp.length>>1]||0)/L*100,nucleo:nN/nF,sfumato:an?om/an:0,grigi:grigi/n};
+  mis.si=mis.copertura>=0.85&&mis.fascia>=0.6&&mis.spessore>=0.25;mis.ombra=mis.sfumato>0.15;
+  mis.esito=mis.si?'contorno bianco':'niente contorno bianco';
+  /* dove sta il filo del ritaglio: gli ultimi 3 px della figura (e i primi fuori), lontano dal disegno */
+  if(mis.si&&!mis.ombra){const z=new Uint8Array(N);for(let i=0;i<N;i++)if((fig[i]?dentro[i]<=10:fuoriDa[i]<=10)&&daB[i]<=20&&daN[i]>=5)z[i]=1;
+    Object.defineProperty(mis,'filo',{value:{z,w,h},enumerable:false});}
+  return mis;}
+/* IL FILO DEL RITAGLIO: chi scontorna lo sticker lascia sull'orlo una riga grigia o scura di un pixel. Con il bordo bianco
+   attorno finirebbe in mezzo al bianco, e in stampa si vede. Diventa bianca; il disegno non si tocca */
+function sbiancaFilo(f){
+  const src=S.src,W=src.width,H=src.height,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);const im=g.getImageData(0,0,W,H),D=im.data;let n=0;
+  for(let y=0;y<H;y++){const r0=Math.min(f.h-1,(y*f.h/H)|0)*f.w;for(let x=0;x<W;x++){if(!f.z[r0+Math.min(f.w-1,(x*f.w/W)|0)])continue;
+    const q=(y*W+x)*4;if(D[q+3]===0||(D[q]>=250&&D[q+1]>=250&&D[q+2]>=250))continue;D[q]=D[q+1]=D[q+2]=255;n++;}}
+  if(n){g.putImageData(im,0,0);S.src=c;}return n;}
 function togliCorniceAdesivo(){
   S.corniceTolta=null;S.corniceMisure=null;
   const esce=(m,x)=>{S.corniceMisure=Object.assign({esito:m},x||{});};
@@ -3099,7 +3147,7 @@ function togliCorniceAdesivo(){
   for(const i of conf){const v=Math.sqrt(dist[i]);ds.push(v);somma+=v;somma2+=v*v;if(B[i])inB++;}
   const n=conf.length,media=somma/n,sd=Math.sqrt(Math.max(0,somma2/n-media*media));
   const mis={copertura:inB/n,spessore:media/Math.max(w,h)*100,variazione:sd/Math.max(1e-6,media),
-    bianco:nBianco/nB,nucleo:nN/nM};
+    bianco:nBianco/nB,nucleo:nN/nM,ref:trasparente?null:ref};
   const sticker=mis.copertura>=0.9&&mis.spessore>=1.2&&mis.spessore<=12&&mis.variazione<=0.4&&mis.bianco>=0.6&&mis.nucleo>=0.25;
   if(!sticker)return esce('non e\' uno sticker',mis);
   /* 5. si cancella solo la fascia esterna (fino a una volta e mezza lo spessore piu' largo):
@@ -3158,7 +3206,14 @@ async function loadFile(f){
     /* linea di taglio disegnata dal cliente a trattini: via prima di tutto il resto */
     try{togliTratteggio();}catch(e){console.warn('pulizia tratteggio saltata',e);}
     /* sticker gia' fatto dall'IA: bordo bianco e ombra via prima di tutto il resto */
-    try{togliCorniceAdesivo();}catch(e){console.warn('pulizia sticker saltata',e);}
+    /* ...ma se il file ha il contorno bianco pulito, senza ombra, quel contorno resta com'e' */
+    S.contornoBianco=false;
+    try{const c=S.contornoMisure=misuraContornoBianco(S.src);S.contornoBianco=c.si;
+      if(!c.si||c.ombra){togliCorniceAdesivo();
+        /* tolto insieme all'ombra: il bordo che mettiamo noi al suo posto e' bianco, come nel file */
+        const f=S.corniceTolta&&S.corniceTolta.ref;if(f&&Math.min(...f)>=190&&Math.max(...f)-Math.min(...f)<=14)S.contornoBianco=true;}
+      else if(c.filo)c.sbiancati=sbiancaFilo(c.filo);
+    }catch(e){console.warn('pulizia sticker saltata',e);}
     S.name=f.name.replace(/\.[^.]+$/,'');S.seeds=[];S.lineSeed=null;S.mask=null;S.Rsafe=null;setWand(false);
     if(!$('job').value)$('job').value=S.name.slice(0,24);
     $('fileinfo').style.display='block';
@@ -4252,7 +4307,7 @@ function buildPalette(){
        bianco al posto del fucsia, e il cliente costretto a rimediare a mano.
        -------------------------------------------------------------------- */
     const fondoTolto=!bgBianco&&/eliminat/.test(S.bgSrc||'');
-    const target=S.bordoForma?S.bordoForma:(!fondoTolto&&!bgBianco&&placcaVera&&dens>=0.45&&order.length&&!near(order[0].c,S.bgCol))
+    const target=S.contornoBianco?[255,255,255]:S.bordoForma?S.bordoForma:(!fondoTolto&&!bgBianco&&placcaVera&&dens>=0.45&&order.length&&!near(order[0].c,S.bgCol))
                  ?order[0].c:S.bgCol;
     let bd=1e18;
     for(let i=0;i<pal.length;i++){
@@ -8867,7 +8922,7 @@ function ppGeoUI(){
            'applica' = le rimette com'erano, cosi' lo studio rifa' ESATTAMENTE il pezzo approvato */
         if(d.what==='stato'){ send('studio',{id:d.id,ok:true,stato:statoMotore()}); return; }
         if(d.what==='applica'){ applicaStato(d.stato||{}); window.__busyOff=performance.now(); snapshot();
-          send('studio',{id:d.id,ok:true,pathD:S.pathD,cutW:S.cutW,cutH:S.cutH,scelte:(S.cands||[]).length,scelta:S.chosen,pulizie:pulizieFatte(),art:(CL.shape==='diecut'&&S.art)?{x:S.art.x,y:S.art.y,w:S.art.w,h:S.art.h}:null}); return; }
+          send('studio',{id:d.id,ok:true,pathD:S.pathD,cutW:S.cutW,cutH:S.cutH,scelte:(S.cands||[]).length,scelta:S.chosen,pulizie:pulizieFatte(),contornoBianco:!!S.contornoBianco,art:(CL.shape==='diecut'&&S.art)?{x:S.art.x,y:S.art.y,w:S.art.w,h:S.art.h}:null}); return; }
         /* 'vicino' = etichette in fogli: l'etichetta singola, per confrontarla con una prova fatta con la lente.
            La vista sullo schermo non cambia */
         if(d.what==='vicino'){ const l0=S.lente; let o={png:null,cut:null}; S.lente=true;

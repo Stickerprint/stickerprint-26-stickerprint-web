@@ -41,7 +41,7 @@
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | undefined>();
 	let colInput = $state<HTMLInputElement | undefined>();
-	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; art?: { x: number; y: number; w: number; h: number } | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null }> }>();
+	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; contornoBianco?: boolean; art?: { x: number; y: number; w: number; h: number } | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null }> }>();
 
 	/* kit: si lavora un adesivo del kit oppure il cavallotto */
 	// svelte-ignore state_referenced_locally
@@ -242,6 +242,8 @@
 			const tenta = async (stato: Record<string, unknown>) => { attuale = stato; await prova(stato); };
 			/* ordini di prima del 16/12 non dicono se il motore aveva ripulito il file (bordo bianco, tratteggio): si prova senza */
 			if (esito(v) !== 'si' && !st.pulizie && (r.pulizie?.cornice || r.pulizie?.tratteggio)) await tenta({ ...st, pulizie: { tratteggio: false, cornice: false } });
+			/* e il contrario: dal 16/12 il contorno bianco del cliente si lascia, dal 26/11 fino a quel giorno si toglieva */
+			if (esito(v) !== 'si' && !st.pulizie && r.contornoBianco && !r.pulizie?.cornice) await tenta({ ...st, pulizie: { tratteggio: !!r.pulizie?.tratteggio, cornice: true } });
 			if (esito(v) === 'no' && forma !== 'sagomato' && (r.scelte ?? 0) > 1) {
 				const base = usato, partenza = r.scelta ?? -1, n = Math.min(r.scelte ?? 0, 8);
 				for (let i = 0; i < n && esito(v) === 'no'; i++) if (i !== partenza) await tenta({ ...base, forzaScelta: i });
