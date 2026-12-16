@@ -27,7 +27,7 @@
 		vinile('glitterato', 'camp3', 'glitter', [['brillantini', 'luce-lettere']]),
 		vinile('trasparente', 'camp2', 'transparent', [['vetro']]),
 		vinile('argento', 'camp4', 'silver', [['metallo', 'luce-lettere']]),
-		vinile('oro', 'camp5', 'gold', [['metallo', 'luce-lettere']]),
+		vinile('oro', 'camp5-oro', 'gold', [['metallo', 'luce-lettere']]),
 		{ id: 'rilievo', foto: 'camp12', w: 1009, h: 799, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx'], ['rilievo-dx'], ['vernice', 'luce-lettere']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
 		{ id: 'resinato', foto: 'camp7-720', w: 720, h: 715, mini: '/images/estimator/res/round_res.webp', luci: [['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') }
 	];
@@ -190,7 +190,8 @@
 	.mv__scena--trasparente { --forza: 1; }
 	.mv__scena--trasparente .mv__parola { background: none; -webkit-text-stroke: 2px rgba(255, 255, 255, 0.6); }
 	.mv__scena--argento { --pelle: linear-gradient(105deg, #5c636c, #eff3f7 14%, #98a1ab 28%, #fff 44%, #7c848e 54%, #c6cdd5 64%, #fff 78%, #8d949d 90%, #666d76); }
-	.mv__scena--oro { --pelle: linear-gradient(105deg, #8a5f16, #f6df8c 14%, #b9862a 28%, #fff0b8 44%, #a97c22 54%, #dcae45 64%, #fff6d0 78%, #a97c22 90%, #6d4a10); }
+	/* oro piu' scarico, come il nostro materiale (la foto `camp5-oro` e' camp5 ritoccata: oro chiaro, blu spento perche' stampato sull'oro) */
+	.mv__scena--oro { --pelle: linear-gradient(105deg, #96793f, #f3e4b0 14%, #c3a460 28%, #fff4d2 44%, #b39552 54%, #dcc283 64%, #fff8e2 78%, #b39552 90%, #7d6534); }
 	/* rilievo: lettere bianche con lo spessore sotto; resinato: lucide e bombate come la resina */
 	.mv__scena--rilievo { --pelle: linear-gradient(180deg, #fff, #e9f0fb); --forza: 1; }
 	.mv__scena--rilievo .mv__parola { filter: drop-shadow(0 1px 0 #c3d0ea) drop-shadow(0 2px 0 #a9b9da) drop-shadow(0 3px 0 #8fa1c8) drop-shadow(0 4px 0 #7387b3) drop-shadow(0 12px 16px rgba(0, 0, 0, 0.45)); }
