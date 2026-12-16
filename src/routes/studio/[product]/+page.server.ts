@@ -28,6 +28,8 @@ export const load: PageServerLoad = async ({ params, url, locals: { supabase } }
 		w: number; h: number; qty: number; fileUrl: string | null; fileName: string | null; previewUrl: string | null; engineState: Record<string, unknown> | null; folder: boolean;
 		/** la prova e' quella uscita dal motore (non una caricata a mano dallo staff): si puo' pretendere che combaci */
 		provaMotore: boolean;
+		/** approvato prima che il contorno bianco del cliente restasse bianco (16/12/2026) */
+		primaContorno: boolean;
 		/** foglio di adesivi composto sul sito: il PNG stampabile e la disposizione degli adesivi */
 		foglio: FoglioOrdine | null;
 		/** kit: i pezzi della cartella, da lavorare uno alla volta */
@@ -106,6 +108,7 @@ export const load: PageServerLoad = async ({ params, url, locals: { supabase } }
 			fileName: typeof o.file_path === 'string' ? (o.file_path.split('/').pop() || null) : null,
 			previewUrl: await signed(supabase, o.proof_url ?? o.preview_url),
 			provaMotore: !!o.preview_url && (!o.proof_url || o.proof_url === o.preview_url),
+			primaContorno: String(o.created_at ?? '') < '2026-12-16T18:00',
 			engineState: stato,
 			folder,
 			foglio,

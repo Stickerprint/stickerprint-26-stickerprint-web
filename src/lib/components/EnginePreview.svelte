@@ -17,6 +17,7 @@
 		foglio = false,
 		rilievo = false,
 		vetro = false,
+		contornoPrima = false,
 		baseBianco = false,
 		w = 0,
 		h = 0,
@@ -41,6 +42,8 @@
 		foglio?: boolean;
 		rilievo?: boolean;
 		vetro?: boolean;
+		/** Studio: ordine approvato prima del 16/12/2026, il contorno bianco del file si tratta con la regola di allora */
+		contornoPrima?: boolean;
 		/** base di bianco sotto la grafica (materiali speciali): l'anteprima mostra il disegno acceso */
 		baseBianco?: boolean;
 		w?: number;
@@ -81,6 +84,7 @@
 		if (foglio) q.set('foglio', '1');
 		if (rilievo) q.set('rilievo', '1');
 		if (vetro) q.set('vetro', '1');
+		if (contornoPrima) q.set('contornoPrima', '1');
 		if (baseBianco) q.set('baseBianco', '1');
 		if (noang) q.set('noang', '1');
 		if (hires) q.set('hires', '1');
@@ -104,7 +108,7 @@
 	/** Stickerprint Studio: chiede al motore mockup ('mockup') o grafica di stampa + tracciato ('print') */
 	/** posizione del disegno rispetto al taglio, mm */
 	type Art = { x: number; y: number; w: number; h: number };
-	type StudioExport = { blob?: Blob; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; name?: string | null; shape?: string; dpi?: number; border?: number; stato?: Record<string, unknown>; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; contornoBianco?: boolean; art?: Art | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null };
+	type StudioExport = { blob?: Blob; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; name?: string | null; shape?: string; dpi?: number; border?: number; stato?: Record<string, unknown>; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; art?: Art | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null };
 	const pending = new Map<string, { ok: (v: StudioExport) => void; ko: (e: Error) => void }>();
 	export function studio(what: 'mockup' | 'print' | 'geom' | 'stato' | 'applica' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts: Record<string, unknown> = {}): Promise<StudioExport> {
 		const id = Math.random().toString(36).slice(2);
@@ -167,7 +171,7 @@
 	$effect(() => {
 		const f = file;
 		/* live: prodotto e foglio NON ricaricano il motore (li gestisce il messaggio 'config', come sagoma e materiale) */
-		const key = live ? `${rilievo}|${vetro}|${panel}|${stage}` : `${prodotto}|${foglio}|${rilievo}|${vetro}|${panel}|${stage}`;
+		const key = live ? `${rilievo}|${vetro}|${panel}|${stage}` : `${prodotto}|${foglio}|${rilievo}|${vetro}|${contornoPrima}|${panel}|${stage}`;
 		const next = f || warm ? key : '';
 		untrack(() => {
 			if (!f && !warm) { src = ''; ready = false; up = false; lastSrc = ''; sentFor = null; sentCfg = ''; return; }

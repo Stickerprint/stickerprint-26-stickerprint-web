@@ -28,6 +28,8 @@
 	const APRE = $derived(!ORD ? null : KIT
 		? { fileUrl: KIT.url as string | null, fileName: KIT.file as string | null, prova: KIT.prova, provaMotore: true, engineState: KIT.stato, forma: KIT.cavallotto ? null : (KIT.forma ?? 'sagomato'), w: KIT.w || ORD.w, h: KIT.h || ORD.h }
 		: { fileUrl: ORD.fileUrl, fileName: ORD.fileName, prova: ORD.previewUrl, provaMotore: ORD.provaMotore, engineState: ORD.engineState, forma: ORD.forma, w: ORD.w, h: ORD.h });
+	/* le regolazioni salvate dal 16/12 (hanno «pulizie») dicono gia' tutto; agli ordini di prima serve la regola di allora sul contorno bianco */
+	const contornoPrima = $derived(!!ORD?.primaContorno && !APRE?.engineState?.pulizie);
 	const cfg = $derived(data.cfg);
 
 	const SHAPES = $derived(cfg.shapes.filter((s) => s.visible));
@@ -41,7 +43,7 @@
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | undefined>();
 	let colInput = $state<HTMLInputElement | undefined>();
-	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; contornoBianco?: boolean; art?: { x: number; y: number; w: number; h: number } | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null }> }>();
+	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; art?: { x: number; y: number; w: number; h: number } | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null }> }>();
 
 	/* kit: si lavora un adesivo del kit oppure il cavallotto */
 	// svelte-ignore state_referenced_locally
@@ -242,8 +244,6 @@
 			const tenta = async (stato: Record<string, unknown>) => { attuale = stato; await prova(stato); };
 			/* ordini di prima del 16/12 non dicono se il motore aveva ripulito il file (bordo bianco, tratteggio): si prova senza */
 			if (esito(v) !== 'si' && !st.pulizie && (r.pulizie?.cornice || r.pulizie?.tratteggio)) await tenta({ ...st, pulizie: { tratteggio: false, cornice: false } });
-			/* e il contrario: dal 16/12 il contorno bianco del cliente si lascia, dal 26/11 fino a quel giorno si toglieva */
-			if (esito(v) !== 'si' && !st.pulizie && r.contornoBianco && !r.pulizie?.cornice) await tenta({ ...st, pulizie: { tratteggio: !!r.pulizie?.tratteggio, cornice: true } });
 			if (esito(v) === 'no' && forma !== 'sagomato' && (r.scelte ?? 0) > 1) {
 				const base = usato, partenza = r.scelta ?? -1, n = Math.min(r.scelte ?? 0, 8);
 				for (let i = 0; i < n && esito(v) === 'no'; i++) if (i !== partenza) await tenta({ ...base, forzaScelta: i });
@@ -1534,7 +1534,7 @@
 
 	{#if recupero}
 		<!-- motore nascosto: ricostruisce il tracciato dei design degli ordini vecchi -->
-		<div class="st-hidden"><EnginePreview bind:this={recuperoRef} file={recupero.file} forma={recupero.forma} {materiale} {finitura} prodotto="sticker" w={recupero.w} h={recupero.h} showCut={false} hires noombra stage={120} onrender={onRecuperoRender} /></div>
+		<div class="st-hidden"><EnginePreview bind:this={recuperoRef} contornoPrima={!!ORD?.primaContorno && !recupero.stato?.pulizie} file={recupero.file} forma={recupero.forma} {materiale} {finitura} prodotto="sticker" w={recupero.w} h={recupero.h} showCut={false} hires noombra stage={120} onrender={onRecuperoRender} /></div>
 	{/if}
 
 	{#if ORD}
@@ -1740,7 +1740,7 @@
 		<div class="st-bench">
 			<div class="st-stage">
 				{#key kitId}
-					<EnginePreview bind:this={engine} {file} forma={eForma} {materiale} finitura={showFinish ? finitura : 'lucida'} prodotto={P.engineProduct} foglio={!!P.foglio} rilievo={!!P.rilievo} vetro={!!P.vetro} baseBianco={conBase && baseBianco} noang={cavallotto} w={eW} h={eH} {showCut} panel stage={560} onrender={onRender} />
+					<EnginePreview bind:this={engine} {contornoPrima} {file} forma={eForma} {materiale} finitura={showFinish ? finitura : 'lucida'} prodotto={P.engineProduct} foglio={!!P.foglio} rilievo={!!P.rilievo} vetro={!!P.vetro} baseBianco={conBase && baseBianco} noang={cavallotto} w={eW} h={eH} {showCut} panel stage={560} onrender={onRender} />
 				{/key}
 				<div class="st-bar">
 					<button type="button" class="st-tool" disabled={!rendered} onclick={apriLente}>🔍 Tracciato da vicino</button>

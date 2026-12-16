@@ -2167,6 +2167,9 @@ const EMBED=(new URLSearchParams(location.search)).get('embed')==='1';
    e sempre in movimento, targhetta della misura). Il disegno generato resta identico. */
 const NUOVO=EMBED&&(new URLSearchParams(location.search)).get('nuovo')==='1';
 const TAGLIO_N='#39ff14';   /* verde fluo della linea di taglio nella nuova grafica */
+/* [studio] ordine approvato prima del 16/12/2026 e senza regolazioni complete: il contorno bianco si tratta come allora,
+   altrimenti il pezzo non e' piu' quello della prova (SP00801) */
+const CONTORNO_PRIMA=(new URLSearchParams(location.search)).get('contornoPrima')==='1';
 let NOANG=(new URLSearchParams(location.search)).get('noang')==='1';
 let NOOMBRA=(new URLSearchParams(location.search)).get('noombra')==='1'; /* [sito] fogli: niente ombra portata sotto l'adesivo (pesa e sporca il foglio) */
 const S={prod:'sticker',foglio:false,lente:false,artClip:null,palette:null,palIdx:0,bgOpaque:true,viewTotW:50,resinR:0,src:null,artCanvas:null,name:'',srcW:0,srcH:0,srcMM:null,work:null,mask:null,mw:0,mh:0,bbox:null,
@@ -3208,10 +3211,10 @@ async function loadFile(f){
     /* sticker gia' fatto dall'IA: bordo bianco e ombra via prima di tutto il resto */
     /* ...ma se il file ha il contorno bianco pulito, senza ombra, quel contorno resta com'e' */
     S.contornoBianco=false;
-    try{const c=S.contornoMisure=misuraContornoBianco(S.src);S.contornoBianco=c.si;
+    try{const c=S.contornoMisure=CONTORNO_PRIMA?{si:false,esito:'regola di prima'}:misuraContornoBianco(S.src);S.contornoBianco=c.si;
       if(!c.si||c.ombra){togliCorniceAdesivo();
         /* tolto insieme all'ombra: il bordo che mettiamo noi al suo posto e' bianco, come nel file */
-        const f=S.corniceTolta&&S.corniceTolta.ref;if(f&&Math.min(...f)>=190&&Math.max(...f)-Math.min(...f)<=14)S.contornoBianco=true;}
+        const f=S.corniceTolta&&S.corniceTolta.ref;if(f&&!CONTORNO_PRIMA&&Math.min(...f)>=190&&Math.max(...f)-Math.min(...f)<=14)S.contornoBianco=true;}
       else if(c.filo)c.sbiancati=sbiancaFilo(c.filo);
     }catch(e){console.warn('pulizia sticker saltata',e);}
     S.name=f.name.replace(/\.[^.]+$/,'');S.seeds=[];S.lineSeed=null;S.mask=null;S.Rsafe=null;setWand(false);
