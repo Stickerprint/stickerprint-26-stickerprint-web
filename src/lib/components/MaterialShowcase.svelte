@@ -3,7 +3,8 @@
 	 * Vetrina nell'apertura della home: lo STESSO adesivo (il nostro logo, foto dei campioni) sui sei materiali,
 	 * piu' il rilievo e il resinato. L'adesivo si muove in 3D (da solo, o seguendo il mouse) e la luce scorre
 	 * sopra: ogni voce ha i suoi strati di luce, fatti di sfumature CSS ritagliate sulla foto o sulle maschere
-	 * `luce-*.webp` (le lettere «PRINT» dove si vede il materiale, tutte le lettere per brillantini e rilievo).
+	 * `luce-*.webp`. Come nelle prove di stampa, l'effetto del materiale si vede su tutte le lettere, anche sotto
+	 * l'inchiostro blu (maschera `luce-lettere`); sul nero no. Le lettere «PRINT» (`luce-stampa`) sono materiale nudo.
 	 * Un solo ciclo requestAnimationFrame scrive due numeri, --ry e --rx (da -1 a 1), e il CSS fa il resto.
 	 * Si cambia voce ogni 4 secondi finche' e' sullo schermo; ci si ferma col mouse sopra, col fuoco da
 	 * tastiera e col tasto pausa. Con «meno animazioni» niente movimento. Stili nel componente.
@@ -13,7 +14,7 @@
 	const { t, path } = usaLingua();
 
 	const C = '/images/campioni/';
-	type Luce = 'lucido' | 'vetro' | 'olo' | 'metallo' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina';
+	type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina';
 	type Voce = { id: string; foto: string; w: number; h: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
 	const vinile = (id: string, foto: string, mini: string, luci: Voce['luci']): Voce => {
 		const nome = t(`configuratore.opzioni.materiali.${id}.label`);
@@ -22,11 +23,11 @@
 	/* strato di luce + maschera: senza maschera vale la foto stessa (tutto l'adesivo) */
 	const VOCI: Voce[] = [
 		vinile('bianco', 'camp1', 'white', [['lucido']]),
-		vinile('olografico', 'camp6', 'olo', [['olo', 'luce-stampa'], ['metallo', 'luce-stampa']]),
+		vinile('olografico', 'camp6', 'olo', [['olo-inchiostro', 'luce-lettere'], ['olo', 'luce-stampa'], ['metallo', 'luce-lettere']]),
 		vinile('glitterato', 'camp3', 'glitter', [['brillantini', 'luce-lettere']]),
 		vinile('trasparente', 'camp2', 'transparent', [['vetro']]),
-		vinile('argento', 'camp4', 'silver', [['metallo', 'luce-stampa']]),
-		vinile('oro', 'camp5', 'gold', [['metallo', 'luce-stampa']]),
+		vinile('argento', 'camp4', 'silver', [['metallo', 'luce-lettere']]),
+		vinile('oro', 'camp5', 'gold', [['metallo', 'luce-lettere']]),
 		{ id: 'rilievo', foto: 'camp12', w: 1009, h: 799, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx'], ['rilievo-dx'], ['vernice', 'luce-lettere']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
 		{ id: 'resinato', foto: 'camp7-720', w: 720, h: 715, mini: '/images/estimator/res/round_res.webp', luci: [['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') }
 	];
@@ -161,7 +162,9 @@
 	/* trasparente: riflesso da vetro, piu' largo e piu' netto */
 	.mv__luce--vetro { background-image: linear-gradient(105deg, transparent 26%, rgba(255, 255, 255, 0.34) 38%, rgba(255, 255, 255, 0.05) 44%, transparent 50%, rgba(255, 255, 255, 0.5) 58%, rgba(255, 255, 255, 0.06) 63%, transparent 72%); background-size: 280% 100%; background-position: calc(50% - var(--ry) * 60%) 0; mix-blend-mode: screen; }
 	/* olografico: l'arcobaleno cambia colore con l'angolo (prende tinta e saturazione, la luce resta della foto) */
-	.mv__luce--olo { background-image: linear-gradient(112deg, hsl(320 95% 62%), hsl(265 95% 66%), hsl(200 95% 60%), hsl(160 90% 55%), hsl(70 95% 58%), hsl(30 98% 60%), hsl(340 95% 62%), hsl(265 95% 66%), hsl(200 95% 60%), hsl(160 90% 55%), hsl(70 95% 58%), hsl(30 98% 60%), hsl(320 95% 62%)); background-size: 320% 320%; background-position: calc(50% + var(--ry) * 50%) calc(50% + var(--rx) * 40%); mix-blend-mode: color; opacity: 0.92; }
+	.mv__luce--olo, .mv__luce--olo-inchiostro { background-image: linear-gradient(112deg, hsl(320 95% 62%), hsl(265 95% 66%), hsl(200 95% 60%), hsl(160 90% 55%), hsl(70 95% 58%), hsl(30 98% 60%), hsl(340 95% 62%), hsl(265 95% 66%), hsl(200 95% 60%), hsl(160 90% 55%), hsl(70 95% 58%), hsl(30 98% 60%), hsl(320 95% 62%)); background-size: 320% 320%; background-position: calc(50% + var(--ry) * 50%) calc(50% + var(--rx) * 40%); mix-blend-mode: color; opacity: 0.92; }
+	/* sotto l'inchiostro l'arcobaleno si vede meno: tinge il blu senza cancellarlo */
+	.mv__luce--olo-inchiostro { opacity: 0.5; }
 	/* cromo (argento, oro) e lampo sull'olografico: bande chiare e scure che scorrono, come su uno specchio */
 	.mv__luce--metallo { background-image: linear-gradient(104deg, transparent 18%, rgba(0, 0, 0, 0.45) 30%, rgba(255, 255, 255, 0.95) 43%, rgba(255, 255, 255, 0.25) 49%, rgba(0, 0, 0, 0.4) 57%, rgba(255, 255, 255, 0.7) 67%, transparent 80%); background-size: 300% 100%; background-position: calc(50% - var(--ry) * 62%) 0; mix-blend-mode: overlay; }
 	.mv__scena--olografico .mv__luce--metallo { opacity: 0.55; }
