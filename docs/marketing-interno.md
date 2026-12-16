@@ -1,7 +1,6 @@
 # Area Marketing interna (dashboard)
 
-Dall'8/10/2026 la sezione **Marketing** della dashboard è sviluppata in casa: niente più dashboard PERIZ
-(il file `periz-marketing.md` resta solo perché il feed Instagram in home può ancora leggere da lì).
+Dall'8/10/2026 la sezione **Marketing** della dashboard è sviluppata in casa, con i nostri collegamenti alle piattaforme.
 
 ## Cosa c'è
 

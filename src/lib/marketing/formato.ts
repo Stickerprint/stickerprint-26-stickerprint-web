@@ -1,9 +1,4 @@
-/**
- * Formati e etichette della sezione Marketing. Riscritti qui apposta: la
- * dashboard PERIZ ha i suoi (src/lib/spDati.js), ma i due progetti non
- * condividono codice.
- */
-import type { StatoContenuto, Piattaforma } from './tipi';
+/** Formati (numeri, euro, date, periodi) della sezione Marketing. */
 
 const GRUPPI: Intl.NumberFormatOptions = { useGrouping: 'always' };
 
@@ -76,62 +71,6 @@ export function quandoRelativo(iso: string | null | undefined): string {
 	if (g === oggi) return `Oggi, ${hhmm}`;
 	if (g === ieri) return `Ieri, ${hhmm}`;
 	return `${giornoCorto(d)}, ${hhmm}`;
-}
-
-/* ------------------------------------------------------------ etichette */
-/** Etichette in italiano; i valori a DB restano in inglese/snake_case. */
-export const STATO_CONTENUTO: Record<StatoContenuto, { label: string; classe: string }> = {
-	in_attesa: { label: 'Da approvare', classe: 'mk-chip--pink' },
-	modifiche_richieste: { label: 'Modifiche richieste', classe: 'mk-chip--orange' },
-	approvato: { label: 'Da programmare', classe: 'mk-chip--orange' },
-	programmato: { label: 'Programmato', classe: 'mk-chip--purple' },
-	in_pubblicazione: { label: 'In pubblicazione', classe: 'mk-chip--blue' },
-	pubblicato: { label: 'Pubblicato', classe: 'mk-chip--green' }
-};
-export function statoContenuto(s: string | null | undefined): { label: string; classe: string } {
-	return (s && STATO_CONTENUTO[s as StatoContenuto]) || { label: s || '—', classe: 'mk-chip--gray' };
-}
-
-export const PIATTAFORME: { value: Piattaforma; label: string }[] = [
-	{ value: 'instagram', label: 'Instagram' },
-	{ value: 'tiktok', label: 'TikTok' },
-	{ value: 'facebook', label: 'Facebook' }
-];
-export const PIATTAFORMA_LABEL: Record<string, string> = Object.fromEntries(PIATTAFORME.map((p) => [p.value, p.label]));
-
-export const TIPO_ATTIVITA: Record<string, string> = {
-	pubblicazione: 'Pubblicazione',
-	riprese: 'Riprese',
-	montaggio: 'Montaggio',
-	analisi: 'Analisi',
-	scadenza: 'Scadenza',
-	altro: 'Altro'
-};
-export const STATO_ATTIVITA: Record<string, string> = {
-	da_fare: 'Da fare',
-	programmato: 'Programmato',
-	in_revisione: 'In revisione',
-	completato: 'Completato'
-};
-export const STATO_RICHIESTA: Record<string, { label: string; classe: string }> = {
-	in_attesa: { label: 'In attesa di conferma', classe: 'mk-chip--orange' },
-	confermata: { label: 'Confermata', classe: 'mk-chip--green' },
-	rifiutata: { label: 'Da riprogrammare', classe: 'mk-chip--pink' }
-};
-export const OBIETTIVI: { value: string; label: string }[] = [
-	{ value: 'traffico', label: 'Traffico al sito web' },
-	{ value: 'conversioni', label: 'Conversioni' },
-	{ value: 'engagement', label: 'Interazioni con il post' },
-	{ value: 'notorieta', label: 'Notorietà del marchio' }
-];
-
-/** Divisione predefinita del budget fra le piattaforme scelte per un contenuto. */
-export function splitPredefinito(piattaforme: string[] | null | undefined): Record<string, number> {
-	const p = piattaforme?.length ? piattaforme : ['instagram'];
-	const base = Math.floor(100 / p.length);
-	const s: Record<string, number> = Object.fromEntries(p.map((x) => [x, base]));
-	s[p[0]] += 100 - base * p.length;
-	return s;
 }
 
 /* ------------------------------------------------------------- periodi */

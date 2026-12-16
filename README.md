@@ -71,7 +71,7 @@ Il feed usa l'Instagram Graph API: servono un account Instagram **Business o Cre
 1. https://developers.facebook.com → crea un'app di tipo "Business" → aggiungi il prodotto **Instagram** → "API setup with Instagram login".
 2. Genera un token per l'account @stickerprint.it con i permessi `instagram_business_basic` (profilo e media).
 3. Converti il token in **long-lived** (60 giorni) e mettilo in `INSTAGRAM_ACCESS_TOKEN`; l'ID account in `INSTAGRAM_USER_ID` (oppure lascia vuoto per usare `me`).
-4. Il sito tiene i dati in cache 10 minuti. Senza token mostra le foto statiche in `static/images/ig-*.jpg` e il numero 6455.
+4. Il sito tiene i dati in cache 10 minuti. Senza feed vero la home non mostra foto (solo titolo e bottone) e usa il numero di follower scritto in `src/routes/+page.svelte` (`IG_FOLLOWER`).
 
 Il token va rinnovato prima della scadenza (endpoint `refresh_access_token`); si può automatizzare con un cron su Vercel.
 

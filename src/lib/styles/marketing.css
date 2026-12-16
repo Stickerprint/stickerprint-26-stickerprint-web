@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Sezione Marketing (dati dalla dashboard PERIZ). Prefisso mk-, sopra
+   Sezione Marketing della dashboard. Prefisso mk-, sopra
    dashboard.css: .dcard, .dtable, .dform, .pill, .tabs restano quelli.
    ========================================================================== */
 .mk-sub { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
