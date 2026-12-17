@@ -8,11 +8,16 @@
  * alla produzione (defaultPromise in production/calendar.ts).
  */
 export interface Chiusura { dal: string; al: string; spedizione: string }
-/** Natale 2026 (regola di Mattia, 17/12/2026): ordini fino a venerdi' 18/12 → spedizione martedi' 29/12; da sabato 19/12 → venerdi' 8/1/2027 */
+/** Natale 2026, tabella di Mattia (17/12/2026 sera). Gli ordini di sabato 2 e domenica 3 gennaio stanno con quelli del 1° (11/1):
+ *  col conto normale partirebbero l'8, prima di quelli arrivati il giorno prima. Da lunedi' 4 gennaio conto normale. */
 export const DATE_FESTE: Chiusura[] = [
-	{ dal: '2026-12-17', al: '2026-12-18', spedizione: '2026-12-29' },
-	{ dal: '2026-12-19', al: '2027-01-08', spedizione: '2027-01-08' }
+	{ dal: '2026-12-18', al: '2026-12-18', spedizione: '2026-12-28' },
+	{ dal: '2026-12-19', al: '2026-12-20', spedizione: '2026-12-29' },
+	{ dal: '2026-12-21', al: '2026-12-31', spedizione: '2027-01-08' },
+	{ dal: '2027-01-01', al: '2027-01-03', spedizione: '2027-01-11' }
 ];
+/** giorni in cui non si spedisce mai (mese-giorno): se il conto normale ci cade sopra, si va al primo giorno lavorativo dopo */
+const FESTIVI = new Set(['12-25', '12-26', '01-01']);
 
 const ROMA = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' });
 /** il giorno (YYYY-MM-DD) di un istante in Italia: un ordine delle 00:30 di sabato e' di sabato anche se il server e' su UTC */
@@ -38,6 +43,7 @@ export function giorniLavorativiDopo(from: Date, businessDays: number): Date {
 
 export function estimatedShipDate(businessDays = 5, from = new Date()): Date {
 	const d = giorniLavorativiDopo(from, businessDays);
+	for (let i = 0; i < 7 && (FESTIVI.has(giornoLocale(d).slice(5)) || d.getDay() === 0 || d.getDay() === 6); i++) d.setDate(d.getDate() + 1);
 	const feste = spedizioneFeste(giornoItalia(from));
 	if (feste && feste > giornoLocale(d)) {
 		/* mezzogiorno UTC: resta lo stesso giorno in ogni fuso in cui viene scritta la data */
