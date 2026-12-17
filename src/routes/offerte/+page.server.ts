@@ -3,7 +3,7 @@ import { langOf } from '$lib/i18n';
 import { loadEngine } from '$lib/server/pricing';
 import type { EngineConfig } from '$lib/pricing/engine';
 import { loadReviews } from '$lib/server/reviews';
-import { estimatedShipDate } from '$lib/utils/shipping';
+import { estimatedShipDate, giorniLavorativiDopo } from '$lib/utils/shipping';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals: { supabase, locale } }) => {
@@ -12,5 +12,7 @@ export const load: PageServerLoad = async ({ locals: { supabase, locale } }) => 
 	const engines: Record<string, EngineConfig> = {};
 	for (const slug of [...new Set(promos.map((p) => p.product_slug))]) engines[slug] = (await loadEngine(supabase, slug)).config;
 	/* le date si formattano nella pagina con data() nella lingua del visitatore */
-	return { promos, reviews, stats, engines, shipDate: estimatedShipDate(5).toISOString(), deliveryDate: estimatedShipDate(7).toISOString() };
+	/* consegna = 2 giorni lavorativi dopo la spedizione (in tempi normali 5 + 2 = 7, come prima; nelle feste segue la data di spedizione) */
+	const ship = estimatedShipDate(5);
+	return { promos, reviews, stats, engines, shipDate: ship.toISOString(), deliveryDate: giorniLavorativiDopo(ship, 2).toISOString() };
 };
