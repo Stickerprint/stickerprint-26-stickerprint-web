@@ -1,7 +1,18 @@
 <script lang="ts">
 	import '$lib/styles/studio.css';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	let { data, children } = $props();
+
+	/* Tutto quello che serve a generare i file si scarica subito, all'apertura. Prima arrivava al momento di premere il bottone:
+	   se nel frattempo il sito era stato aggiornato, quel pezzo non c'era piu' e il file non usciva (17/12/2026, SP00774). */
+	onMount(() => {
+		void Promise.allSettled([
+			import('$lib/foglio-spazio'), import('$lib/studio/contorno'), import('$lib/studio/fit'), import('$lib/studio/foglio-stampa'),
+			import('$lib/studio/graphtec'), import('$lib/studio/path'), import('$lib/studio/pdf'), import('$lib/studio/readyPdf'),
+			import('$lib/studio/vernice'), import('pdf-lib')
+		]);
+	});
 </script>
 
 <svelte:head><meta name="robots" content="noindex, nofollow" /></svelte:head>
