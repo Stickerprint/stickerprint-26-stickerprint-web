@@ -328,12 +328,18 @@ export function orderReplyEmail(o: { name?: string | null; number: string; body:
 	const n = esc(o.number);
 	return { subject: T('ordineRisposta.oggetto', { n: o.number }), tag: 'order-reply', html: layoutHtml(T('ordineRisposta.titolo', { n }), replyBody(T, o.name, o.body, o.author), { label: T('comune.apriConferma'), href: o.href }, lang) };
 }
-/** Risposta dello staff a una richiesta aziende dalla dashboard (7/11/2026): nessun bottone, il cliente risponde all'email */
-export function requestReplyEmail(o: { name?: string | null; body: string; author?: string | null; attachments?: { name: string; href: string }[] }, lang: Lang = 'it') {
+/* il testo scritto dallo staff saluta gia' da solo */
+const SALUTA = /^\s*[¡¿]?\s*(ciao|buongiorno|buonasera|salve|gentil|hello|hi\b|dear|hola|buen[oa]s|bonjour|bonsoir|hallo|guten|beste|goede)/i;
+/** Risposta dello staff a una richiesta aziende dalla dashboard (7/11/2026): nessun bottone, il cliente risponde all'email.
+ *  Dal 17/12/2026: se il testo saluta gia' («Ciao! …») non si aggiunge il nostro «Ciao Nome,», e se e' gia' firmato
+ *  «Stickerprint-Staff» non si ripete la firma (la risposta standard col preventivo ha tutte e due le cose);
+ *  con `quoteHref` (preventivo allegato) compare il bottone che apre la pagina del preventivo, da dove si conferma. */
+export function requestReplyEmail(o: { name?: string | null; body: string; author?: string | null; attachments?: { name: string; href: string }[]; quoteHref?: string | null }, lang: Lang = 'it') {
 	const T = tt(lang);
 	const lista = (o.attachments ?? []).map((a) => `<a href="${a.href}" style="color:#1d6bf3;font-weight:700;">${esc(a.name)}</a>`).join(', ');
 	const att = o.attachments?.length ? `<p style="margin-top:12px;">${T('richiestaRisposta.allegati', { lista })}</p>` : '';
-	return { subject: T('richiestaRisposta.oggetto'), tag: 'request-reply', html: layoutHtml(T('richiestaRisposta.titolo'), replyBody(T, o.name, o.body, o.author) + att + T('richiestaRisposta.rispondi'), null, lang) };
+	const corpo = `${SALUTA.test(o.body) ? '' : hi(T, o.name)}<div style="white-space:pre-wrap;background:#f4f5fa;padding:14px 16px;border-radius:10px;">${esc(o.body)}</div>${o.body.includes(FIRMA_STAFF) ? '' : firma(T, o.author, 'comune.firma', 'margin-top:10px;')}`;
+	return { subject: T('richiestaRisposta.oggetto'), tag: 'request-reply', html: layoutHtml(T('richiestaRisposta.titolo'), corpo + att + T('richiestaRisposta.rispondi'), o.quoteHref ? { label: T('comune.apriPreventivo'), href: o.quoteHref } : null, lang) };
 }
 export function orderPaymentReminderEmail(o: { name?: string | null; number: string; amount: string; href: string; senderName?: string | null }, lang: Lang = 'it') {
 	const T = tt(lang);

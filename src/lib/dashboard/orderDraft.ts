@@ -13,6 +13,8 @@ export interface OrderDraft {
 	items: DraftItem[]; terms: DraftTerm[];
 	/** preventivi: costo orario e margine obiettivo del pannello «Costi e margini» (restano salvati nella bozza) */
 	costi?: CostiBozza | null;
+	/** preventivo compilato dal bottone «Preventivo automatico» della richiesta: chi ha letto la richiesta e quando */
+	auto?: { fonte: 'assistente' | 'regole'; quando: string } | null;
 }
 export interface ProductCode { id: string; code: string; name: string; category: string; description: string | null; unit_net: number | null; active: boolean; sort: number }
 

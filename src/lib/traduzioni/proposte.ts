@@ -26,6 +26,10 @@ const it = {
 		inLavorazione: '\n\nL\'ordine è già in lavorazione.',
 		chiusura: '\n\nSe qualcosa non torna, segnalacelo direttamente dalla pagina: lo sistemiamo prima di stampare.\n\nA presto,\n{firma}'
 	},
+	/* risposta standard a una richiesta aziende con il PDF del preventivo allegato (testo di Mattia, 17/12/2026) */
+	richiesta: {
+		standard: 'Ciao! grazie di averci contattato\n\nAbbiamo ricevuto la tua richiesta e ti alleghiamo alla presente il preventivo richiesto,\nper qualsiasi domanda, dubbio o necessità,\nRestiamo a Tua completa disposizione :)\n\nGrazie di nuovo per averci contattato 🚀\n\nBuona giornata e buon lavoro\n\n{firma}'
+	},
 	fattura: {
 		oggetto: 'La tua fattura {n} di Stickerprint',
 		corpo: 'Ciao {nome},\n\nti mandiamo la fattura {n} del {data}{ordine}, totale {totale}{iva}. Dal bottone qui sotto la vedi nel dettaglio e scarichi il PDF.',
@@ -59,6 +63,9 @@ const en: Proposte = {
 		inLavorazione: '\n\nThe order is already in production.',
 		chiusura: '\n\nIf anything looks wrong, tell us straight from the page: we will fix it before printing.\n\nBest regards,\n{firma}'
 	},
+	richiesta: {
+		standard: 'Hi! Thank you for contacting us\n\nWe have received your request and you will find the quote you asked for attached to this email.\nFor any question, doubt or need,\nwe are at your complete disposal :)\n\nThanks again for getting in touch 🚀\n\nHave a great day\n\n{firma}'
+	},
 	fattura: {
 		oggetto: 'Your Stickerprint invoice {n}',
 		corpo: 'Hi {nome},\n\nhere is invoice {n} dated {data}{ordine}, total {totale}{iva}. Use the button below to see it in detail and download the PDF.',
@@ -90,6 +97,9 @@ const es: Proposte = {
 		daPagare: '\n\nPara empezar la producción falta el pago por adelantado de {importo}. Puedes pagar con tarjeta de crédito, PayPal o transferencia bancaria desde la página de abajo: una vez pagado, tu pedido entrará automáticamente en producción.',
 		inLavorazione: '\n\nEl pedido ya está en producción.',
 		chiusura: '\n\nSi algo no cuadra, avísanos directamente desde la página: lo corregimos antes de imprimir.\n\nUn saludo,\n{firma}'
+	},
+	richiesta: {
+		standard: '¡Hola! Gracias por contactarnos\n\nHemos recibido tu solicitud y te adjuntamos a este correo el presupuesto solicitado.\nPara cualquier pregunta, duda o necesidad,\nquedamos a tu entera disposición :)\n\nGracias de nuevo por contactarnos 🚀\n\nQue tengas un buen día y buen trabajo\n\n{firma}'
 	},
 	fattura: {
 		oggetto: 'Tu factura {n} de Stickerprint',
@@ -123,6 +133,9 @@ const fr: Proposte = {
 		inLavorazione: '\n\nLa commande est déjà en production.',
 		chiusura: '\n\nSi quelque chose ne convient pas, signalez-le directement depuis la page : nous corrigeons avant d\'imprimer.\n\nÀ bientôt,\n{firma}'
 	},
+	richiesta: {
+		standard: 'Bonjour ! Merci de nous avoir contactés\n\nNous avons bien reçu ta demande et tu trouveras en pièce jointe le devis demandé.\nPour toute question, doute ou besoin,\nnous restons à ton entière disposition :)\n\nMerci encore de nous avoir contactés 🚀\n\nBonne journée et bon travail\n\n{firma}'
+	},
 	fattura: {
 		oggetto: 'Votre facture {n} de Stickerprint',
 		corpo: 'Bonjour {nome},\n\nvoici la facture {n} du {data}{ordine}, total {totale}{iva}. Avec le bouton ci-dessous, vous la consultez en détail et téléchargez le PDF.',
@@ -155,6 +168,9 @@ const de: Proposte = {
 		inLavorazione: '\n\nDie Bestellung ist bereits in Produktion.',
 		chiusura: '\n\nWenn etwas nicht passt, melde es uns direkt über die Seite: Wir korrigieren es vor dem Druck.\n\nBis bald,\n{firma}'
 	},
+	richiesta: {
+		standard: 'Hallo! Danke, dass du uns kontaktiert hast\n\nWir haben deine Anfrage erhalten und senden dir im Anhang das gewünschte Angebot.\nBei Fragen, Unklarheiten oder Wünschen\nstehen wir dir jederzeit gerne zur Verfügung :)\n\nNochmals danke für deine Anfrage 🚀\n\nEinen schönen Tag und gutes Gelingen\n\n{firma}'
+	},
 	fattura: {
 		oggetto: 'Deine Rechnung {n} von Stickerprint',
 		corpo: 'Hallo {nome},\n\nanbei die Rechnung {n} vom {data}{ordine}, Gesamtbetrag {totale}{iva}. Über den Button unten siehst du sie im Detail und lädst das PDF herunter.',
@@ -186,6 +202,9 @@ const nl: Proposte = {
 		daPagare: '\n\nOm de productie te starten ontbreekt nog de vooruitbetaling van {importo}. Je kunt betalen met creditcard, PayPal of bankoverschrijving via de pagina hieronder: zodra de betaling binnen is, gaat je bestelling automatisch in productie.',
 		inLavorazione: '\n\nDe bestelling is al in productie.',
 		chiusura: '\n\nKlopt er iets niet, meld het direct via de pagina: we passen het aan voordat we drukken.\n\nTot snel,\n{firma}'
+	},
+	richiesta: {
+		standard: 'Hallo! Bedankt dat je contact met ons hebt opgenomen\n\nWe hebben je aanvraag ontvangen en sturen je in de bijlage de gevraagde offerte.\nVoor vragen, twijfels of wensen\nstaan we volledig tot je beschikking :)\n\nNogmaals bedankt voor je bericht 🚀\n\nFijne dag en veel succes\n\n{firma}'
 	},
 	fattura: {
 		oggetto: 'Je factuur {n} van Stickerprint',

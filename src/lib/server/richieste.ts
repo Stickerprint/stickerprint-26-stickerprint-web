@@ -66,7 +66,7 @@ const MAX_ALLEGATI = 8 * 1024 * 1024;
 /** Risposta al cliente dalla scheda della richiesta (7/11/2026): email con il testo e la firma dell'operatore, Reply-To la
     nostra casella, cosi' il cliente risponde all'email e la risposta arriva in posta. La richiesta "nuova" passa in lavorazione.
     Dall'11/11/2026: allegati (file veri nell'email fino a 8 MB in tutto, e sempre i link validi 30 giorni) e copia nascosta a Mattia. */
-export async function replyRequest(db: DB, id: string, body: string, author: string | null, files: RequestFile[] = []): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+export async function replyRequest(db: DB, id: string, body: string, author: string | null, files: RequestFile[] = [], extra: { /** pagina del preventivo allegato: nell'email compare il bottone «Apri il preventivo» */ quoteHref?: string | null } = {}): Promise<{ ok: true; email: string; subject: string } | { ok: false; error: string }> {
 	const text = body.trim();
 	if (!text) return { ok: false, error: 'Scrivi la risposta.' };
 	const r = await getRequest(db, id);
@@ -90,7 +90,7 @@ export async function replyRequest(db: DB, id: string, body: string, author: str
 	}
 	/* cornice dell'email nella lingua del cliente: quella del modulo da cui ha scritto, altrimenti del suo ultimo ordine */
 	const L = await linguaContatto(adminClient() ?? db, r as { lang?: string | null; email: string });
-	const mail = requestReplyEmail({ name: r.name, body: text, author, attachments: links }, L.lang);
+	const mail = requestReplyEmail({ name: r.name, body: text, author, attachments: links, quoteHref: extra.quoteHref }, L.lang);
 	const bcc = r.email.trim().toLowerCase() === COPIA_RISPOSTE ? undefined : COPIA_RISPOSTE;
 	const sent = await sendEmail({ to: r.email, subject: mail.subject, html: mail.html, tag: mail.tag, replyTo: OWNER_EMAIL, bcc, attachments: attachments.length ? attachments : undefined, metadata: { request: r.id } });
 	if (!sent.ok) return { ok: false, error: sent.error ?? 'Email non inviata.' };
@@ -106,7 +106,24 @@ export async function replyRequest(db: DB, id: string, body: string, author: str
 	const patch: Record<string, unknown> = { replied_at: new Date().toISOString(), ...(r.status === 'new' ? { status: 'in_progress' } : {}) };
 	const { error: e2 } = await db.from('contact_requests').update(patch).eq('id', id);
 	if (e2 && r.status === 'new') await db.from('contact_requests').update({ status: 'in_progress' }).eq('id', id); // replied_at manca finche' la 0063 non gira
-	return { ok: true, email: r.email };
+	return { ok: true, email: r.email, subject: mail.subject };
+}
+/**
+ * PDF del preventivo come allegato di una risposta alla richiesta (17/12/2026): si genera ADESSO dalla bozza salvata
+ * (cosi' porta le ultime correzioni), nella lingua del cliente, e finisce nel bucket `requests` insieme agli altri
+ * allegati della risposta. Solo preventivi di QUESTA richiesta, ancora da mandare o gia' mandati, con almeno una riga a prezzo.
+ */
+export async function allegatoPreventivo(db: DB, requestId: string, quoteId: string, origin: string): Promise<{ ok: true; file: RequestFile; q: Quote; href: string } | { ok: false; error: string }> {
+	const q = /^[0-9a-f-]{36}$/.test(quoteId) ? await getQuote(db, quoteId) : null;
+	if (!q || q.request_id !== requestId) return { ok: false, error: 'Preventivo da allegare non trovato tra quelli di questa richiesta.' };
+	if (q.status !== 'bozza' && q.status !== 'inviato') return { ok: false, error: `Il preventivo ${q.number} è ${QUOTE_STATUS[q.status]?.label.toLowerCase() ?? q.status}: non si può più mandare da qui.` };
+	if (!q.draft.items.some((i) => Number(i.qty) > 0) || !(Number(q.total_gross) > 0)) return { ok: false, error: `Il preventivo ${q.number} è ancora vuoto o a zero: compila righe e prezzi prima di allegarlo.` };
+	const L = linguaPreventivo(q.draft);
+	const pdf = await quotePdf(q, L.lang);
+	const path = `aziende/out/${requestId}/${Date.now()}-preventivo-${q.number.toLowerCase().replace(/[^a-z0-9]/g, '')}.pdf`;
+	const { error } = await (adminClient() ?? db).storage.from('requests').upload(path, pdf, { contentType: 'application/pdf' });
+	if (error) return { ok: false, error: `PDF del preventivo non salvato: ${error.message}` };
+	return { ok: true, q, href: `${origin}${localizePath(`/preventivo/${q.token}`, L.locale)}`, file: { path, name: `Preventivo ${q.number}${q.version > 1 ? ` rev ${q.version}` : ''}.pdf`, size: pdf.length, type: 'application/pdf' } };
 }
 /** Toglie dal bucket requests i file che nessun'altra richiesta o ticket usa piu' (serve la chiave di servizio: lo staff non puo' cancellare dallo storage) */
 export async function removeRequestFiles(db: DB, paths: (string | null | undefined)[]) {
@@ -233,6 +250,13 @@ export async function quotePdf(q: Quote, lang: Lang = 'it'): Promise<Uint8Array>
 		shipping_method: d.ship_method, delivery_date: d.ship_date || null, notes: d.notes?.replace(/^Richiesta dal sito:.*$/s, '') || null
 	}, lang);
 }
+/** Il preventivo e' partito (dal popup «Invia» o come PDF allegato alla risposta di una richiesta): stato, data, testo
+ *  mandato, scadenza, sollecito automatico; la richiesta collegata passa a «Preventivo inviato». */
+export async function markQuoteSent(db: DB, q: Pick<Quote, 'id' | 'valid_until' | 'request_id'>, o: { subject: string; message: string; sender: string | null; autoRemind: boolean }) {
+	const now = new Date().toISOString();
+	await db.from('quotes').update({ status: 'inviato', sent_at: now, valid_until: q.valid_until ?? addDays(today(), QUOTE_VALID_DAYS), sent_subject: o.subject.trim(), sent_message: o.message.trim(), sender_name: o.sender, auto_remind: o.autoRemind, reminded_at: null, updated_at: now }).eq('id', q.id);
+	if (q.request_id) await db.from('contact_requests').update({ status: 'quoted' }).eq('id', q.request_id).in('status', ['new', 'in_progress']);
+}
 /** Invia il preventivo: email scritta dallo staff con il solo bottone "Apri il preventivo" (niente allegato) */
 export async function sendQuote(db: DB, id: string, origin: string, o: { to?: string | null; cc?: string | null; subject: string; message: string; sender: string | null; autoRemind: boolean }): Promise<{ ok: boolean; message: string }> {
 	const q = await getQuote(db, id);
@@ -248,8 +272,7 @@ export async function sendQuote(db: DB, id: string, origin: string, o: { to?: st
 	const cc = (o.cc || '').split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => /^[^@]+@[^@]+\.[^@]+$/.test(x));
 	const r = await sendEmail({ to: [email, ...cc], ...mail, metadata: { quote: q.number } });
 	if (!r.ok) return { ok: false, message: r.error ?? 'Email non inviata.' };
-	await db.from('quotes').update({ status: 'inviato', sent_at: new Date().toISOString(), valid_until: validUntil, sent_subject: o.subject.trim(), sent_message: o.message.trim(), sender_name: o.sender, auto_remind: o.autoRemind, reminded_at: null, updated_at: new Date().toISOString() }).eq('id', id);
-	if (q.request_id) await db.from('contact_requests').update({ status: 'quoted' }).eq('id', q.request_id).in('status', ['new', 'in_progress']);
+	await markQuoteSent(db, q, { subject: o.subject, message: o.message, sender: o.sender, autoRemind: o.autoRemind });
 	return { ok: true, message: r.skipped ? 'Postmark non configurato: email simulata.' : `Preventivo inviato a ${email}${cc.length ? ` (copia a ${cc.join(', ')})` : ''}.` };
 }
 export async function remindQuote(db: DB, id: string, origin: string): Promise<{ ok: boolean; message: string }> {

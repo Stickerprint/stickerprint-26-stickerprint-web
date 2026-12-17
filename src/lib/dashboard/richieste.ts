@@ -54,6 +54,9 @@ const eur = (v: number) => new Intl.NumberFormat('it-IT', { style: 'currency', c
 /** Email di invio proposta dallo staff: si modifica prima di mandarla (mai a freddo) */
 /** firma di tutto quello che arriva al cliente: mai il nome di chi segue (Mattia, 25/11/2026) */
 export const FIRMA_STAFF = 'Stickerprint-Staff';
+/** Risposta standard a una richiesta aziende con il PDF del preventivo allegato (testo di Mattia, 17/12/2026),
+ *  nella lingua del cliente; lo staff la ritocca prima di spedire. */
+export const rispostaStandardRichiesta = (lang: Lang = 'it'): string => tradotto(perLingua(lang), 'proposte.richiesta.standard', { firma: FIRMA_STAFF });
 export function defaultQuoteEmail(q: Pick<Quote, 'number' | 'draft' | 'total_gross' | 'valid_until'>, _sender?: string | null, lang: Lang = linguaPreventivo(q.draft).lang): { subject: string; body: string } {
 	/* nella lingua del cliente (26/11/2026): di norma quella del paese in anagrafica */
 	const P = (k: string, params?: Record<string, string | number>) => tradotto(perLingua(lang), `proposte.preventivo.${k}`, params);
