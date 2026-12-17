@@ -4,6 +4,7 @@
  * Tutto il tempo "attivo" delle fasi scorre solo dentro l'orario di lavoro; il tempo passivo e' tempo di calendario.
  */
 import type { Calendar } from './types';
+import { spedizioneFeste } from '$lib/utils/shipping';
 
 export interface Parts { y: number; m: number; d: number; h: number; min: number; wd: number }   // wd: 1 = lunedi' ... 7 = domenica
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -142,7 +143,13 @@ export function shiftWorkDays(day: string, n: number, cal: Calendar): string {
 export function shipCutoff(day: string, cal: Calendar): Date { return at(day, hm(cal.ship_cutoff), cal.timezone); }
 export function shipDeadline(day: string, cal: Calendar): Date { return new Date(shipCutoff(day, cal).getTime() - cal.ship_margin_minutes * 60000); }
 /** data promessa di default: N giorni lavorativi dopo l'ordine (5, express 3) */
-export function defaultPromise(createdIso: string, express: boolean, cal: Calendar): string { return shiftWorkDays(isoDay(new Date(createdIso), cal.timezone), express ? 3 : 5, cal); }
+export function defaultPromise(createdIso: string, express: boolean, cal: Calendar): string {
+	const giorno = isoDay(new Date(createdIso), cal.timezone);
+	const normale = shiftWorkDays(giorno, express ? 3 : 5, cal);
+	/* nelle feste la data promessa e' quella scritta al cliente (DATE_FESTE), se e' piu' avanti */
+	const feste = spedizioneFeste(giorno);
+	return feste && feste > normale ? feste : normale;
+}
 export const todayIso = (cal: Calendar, now = new Date()) => isoDay(now, cal.timezone);
 export const dayOf = (d: Date | string, cal: Calendar) => isoDay(typeof d === 'string' ? new Date(d) : d, cal.timezone);
 /** i giorni lavorativi che un intervallo tocca */

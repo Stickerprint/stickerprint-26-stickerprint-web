@@ -573,6 +573,8 @@
 					</div>
 				</div>
 
+				<!-- nelle feste express e standard partono lo stesso giorno: il riquadro sparisce, non si paga per niente -->
+				{#if data.expressDate !== data.shipDate}
 				<div class="co-express">
 					<h3>{t('checkout.express.titolo')}</h3>
 					<p>{t('checkout.express.testo')}</p>
@@ -580,6 +582,7 @@
 					<button type="button" class="co-express__btn" class:is-on={express} onclick={() => (express = !express)}>{express ? t('checkout.express.attivata', { importo: mostra(Math.round(expressBase * data.expressRate * VATF * 100) / 100) }) : t('checkout.express.cta')}</button>
 					<small>{t('checkout.express.nota', { pct: Math.round(data.expressRate * 100) })}{#if data.user}{t('checkout.express.notaCredito')}{/if}</small>
 				</div>
+				{/if}
 			</aside>
 		</form>
 	{/if}
