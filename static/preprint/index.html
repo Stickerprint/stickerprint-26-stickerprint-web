@@ -6484,7 +6484,10 @@ function rilievoVettoriale(){
     const ar=Math.abs(L.area);if(ar<minA)continue;
     /* spezzoni di filetto (larghi meno di 0,1 mm: area su meta' perimetro): via, se piccoli. Una lettera alta 1 mm sta sopra */
     if(ar*kx*ky<0.35&&2*ar/L.length*Math.sqrt(kx*ky)<0.1)continue;
-    const c=contourOne(L,{maxDevPx:dev,cornerDeg:50,smooth:0.7,preSmoothPx:1});   /* 1 px: lisciare di piu' mangia le aste da 0,2 mm */
+    /* le lettere minuscole si lisciano di 1 pixel (di piu' mangia le aste da 0,2 mm), le forme grandi di 3 come il taglio:
+       con 1 pixel un file a bassa risoluzione usciva col bordo a gradini (CIGARETTE, SP00828) */
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of L){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+    const c=contourOne(L,{maxDevPx:dev,cornerDeg:50,smooth:0.7,preSmoothPx:Math.max(x1-x0,y1-y0)<40?1:3});
     if(c)parts.push(c);
   }
   if(!parts.length)throw new Error('Nessuna zona in rilievo');
