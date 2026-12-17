@@ -6438,12 +6438,22 @@ function rilievoDentroTaglio(M,w,h,A,mm2){
   const g=c.getContext('2d',{willReadFrequently:true});
   g.setTransform(w/A.w,0,0,h/A.h,-A.x*w/A.w,-A.y*h/A.h);g.fill(new Path2D(S.pathD));
   const T=g.getImageData(0,0,w,h).data,visto=new Uint8Array(w*h),pila=[];
+  const px1=Math.sqrt(mm2);
+  const vuoto=new Uint8Array(w*h);for(let i=0;i<w*h;i++)vuoto[i]=M[i]?0:1;const spess=edt2d(vuoto,w,h);
+  const alBordo=(i,mm)=>{const rB=Math.max(1,Math.round(mm/px1)),x=i%w,y=(i/w)|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]){const X=Math.round(x+a*rB),Y=Math.round(y+b*rB);if(X<0||Y<0||X>=w||Y>=h||T[(Y*w+X)*4+3]<128)return true;}return false;};
   for(let s=0;s<w*h;s++){if(!M[s]||visto[s])continue;
     const zona=[s];let dentro=0;visto[s]=1;pila.push(s);
     while(pila.length){const i=pila.pop(),x=i%w,y=(i/w)|0;if(T[i*4+3]>=128)dentro++;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;
         const j=Y*w+X;if(M[j]&&!visto[j]){visto[j]=1;zona.push(j);pila.push(j);}}}
-    if(dentro*mm2<0.35)for(const i of zona)M[i]=0;}}
+    /* via solo le briciole ATTACCATE al taglio (entro 0,3 mm): una lettera piccola in mezzo al pezzo e' grafica e resta
+       (SWICHO, SP00774, 17/12/2026: di tutta la scritta alta 1 mm restavano tre lettere) */
+    if(dentro*mm2>=0.35)continue;
+    /* e via i FILETTI: briciole lunghe un pixel o due lungo i bordi sfumati del disegno. Una lettera alta 1 mm ha aste da
+       0,2 mm, un filetto non arriva a 0,13 (0,22 entro 1 mm dal taglio): si guarda il punto piu' largo della zona */
+    let largo=0;for(const i of zona)if(spess[i]>largo)largo=spess[i];
+    const asta=(2*Math.sqrt(largo)-1)*px1;
+    if(dentro<zona.length||asta<0.13||zona.some(i=>alBordo(i,asta<0.22?1:0.3)))for(const i of zona)M[i]=0;}}
 function rilievoVettoriale(){
   const m=rilievoMask(); const A=artRect();
   if(!m||!A)throw new Error('Nessuna zona in rilievo da vettorializzare');
@@ -6463,14 +6473,18 @@ function rilievoVettoriale(){
   rilievoDentroTaglio(M,w,h,A,kx*ky);
   const loops=traceLoops(M,w,h);
   if(!loops.length)throw new Error('Nessuna zona in rilievo');
-  /* scarto 0,12 mm: il rilievo non si taglia, quindi non serve la precisione del taglio, e con
-     meno nodi il file resta leggero e modificabile in Illustrator */
-  const dev=Math.max(0.6,0.12/Math.max(kx,ky));
+  /* Il rilievo segue la grafica lettera per lettera. Prima lo scarto era 0,12 mm e si buttava tutto cio' che stava
+     sotto 0,35 mm2: nella scritta piccola di SWICHO (SP00774, 17/12/2026, lettere alte 1 mm) sparivano le T, le I,
+     le L e i puntini esterni della sfera, e i buchi di R, A e D si chiudevano. I puntini isolati li ha gia' tolti
+     rilievoMask: qui si scarta solo la grana della maschera. */
+  const dev=Math.max(0.6,0.03/Math.max(kx,ky));
   const parts=[];
-  const minA=Math.max(2,(0.35/ (kx*ky)));            /* via i puntini sotto 0,35 mm2 */
+  const minA=Math.max(2,(0.015/ (kx*ky)));
   for(const L of loops){
-    if(Math.abs(L.area)<minA)continue;
-    const c=contourOne(L,{maxDevPx:dev,cornerDeg:50,smooth:0.7});
+    const ar=Math.abs(L.area);if(ar<minA)continue;
+    /* spezzoni di filetto (larghi meno di 0,1 mm: area su meta' perimetro): via, se piccoli. Una lettera alta 1 mm sta sopra */
+    if(ar*kx*ky<0.35&&2*ar/L.length*Math.sqrt(kx*ky)<0.1)continue;
+    const c=contourOne(L,{maxDevPx:dev,cornerDeg:50,smooth:0.7,preSmoothPx:1});   /* 1 px: lisciare di piu' mangia le aste da 0,2 mm */
     if(c)parts.push(c);
   }
   if(!parts.length)throw new Error('Nessuna zona in rilievo');
