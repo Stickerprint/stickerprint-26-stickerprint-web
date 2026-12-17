@@ -12,6 +12,7 @@
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import AvvisoLingua from '$lib/components/AvvisoLingua.svelte';
+	import AvvisoCorrieri from '$lib/components/AvvisoCorrieri.svelte';
 	import PopupIscrizione from '$lib/components/PopupIscrizione.svelte';
 	import { LOCALES, activeLocales, localizePath, stripLocale } from '$lib/i18n';
 	import { impostaLingua } from '$lib/traduzioni';
@@ -29,6 +30,9 @@
 
 	// l'area amministratore ha la sua interfaccia: niente header e footer del sito
 	const isDashboard = $derived((page.url.pathname.startsWith('/dashboard') && page.url.pathname !== '/dashboard/login') || page.url.pathname.startsWith('/studio'));
+
+	/* la striscia gialla dei corrieri esce solo in home, in ogni lingua */
+	const isHome = $derived(stripLocale(page.url.pathname) === '/');
 
 	/* tracciamento (GTM-PXKJS5J6 + Klaviyo): acceso solo su stickerprint.it con PUBLIC_TRACKING=on */
 	const tracking = $derived(trackingOn(page.url.hostname));
@@ -57,7 +61,7 @@
 
 <div class="app">
 	{#if tracking && !isDashboard}{@html GTM_BODY}{/if}
-	{#if !isDashboard}{#if data.localeSuggerito && data.localeSuggerito !== data.locale && (data.anteprimaLingue || activeLocales().includes(data.localeSuggerito))}<AvvisoLingua attuale={data.locale} suggerita={data.localeSuggerito} />{/if}<Header {user} avatar={data.avatar} />{/if}
+	{#if !isDashboard}{#if data.localeSuggerito && data.localeSuggerito !== data.locale && (data.anteprimaLingue || activeLocales().includes(data.localeSuggerito))}<AvvisoLingua attuale={data.locale} suggerita={data.localeSuggerito} />{/if}{#if isHome}<AvvisoCorrieri />{/if}<Header {user} avatar={data.avatar} />{/if}
 	<main>
 		{@render children()}
 	</main>
