@@ -1,6 +1,6 @@
 import { materialLabel } from '$lib/account';
 import { thumbOf, type OrderRow } from '$lib/dashboard/orders';
-import { shiftWorkDays, todayIso } from '$lib/production/calendar';
+import { isWorkingDay, shiftWorkDays, todayIso } from '$lib/production/calendar';
 import { loadSetup } from '$lib/server/produzione';
 import { laminazione } from '$lib/studio/giornata';
 import { studioOrderHref } from '$lib/studio/products';
@@ -44,5 +44,5 @@ export const load: PageServerLoad = async ({ locals: { supabase } }) => {
 				studio: studioOrderHref(r.product_slug, r.id), prova: thumbOf(r), arretrato: !!r.ship_by && r.ship_by < vecchio, kit: r.product_slug === 'kit_adesivi'
 			};
 		});
-	return { oggi, fino, ordini };
+	return { oggi, fino, lavorativo: isWorkingDay(oggi, calendar), ordini };
 };

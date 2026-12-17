@@ -100,18 +100,20 @@
 		note: o.note, ...extra
 	});
 
-	/** prepara tutto. `salta` = ordini gia' preparati nei giorni scorsi (col motivo), `codici` = codici di taglio gia' usati */
-	async function avvia(op: { salta?: Record<string, string>; codici?: string[]; solo?: string[] } = {}) {
+	/** prepara tutto. Senza opzioni: gli ordini spuntati nella pagina. Col giro delle 9 (`auto`) tutti, meno quelli gia' preparati
+	 *  nei giorni scorsi (`salta`) e quelli che vanno detti a una persona (`aMano`: id -> motivo); `codici` = codici di taglio gia' usati */
+	async function avvia(op: { auto?: boolean; salta?: string[]; aMano?: Record<string, string>; codici?: string[]; solo?: string[] } = {}) {
 		if (fase === 'lavoro') return;
 		fase = 'lavoro'; errore = ''; file = []; manuali = []; gruppi = []; esiti = {};
 		try {
 			const pronti: Voce[] = [], aMano: { o: OrdineGiorno; motivo: string }[] = [];
-			const lista = data.ordini.filter((o) => (op.solo ? op.solo.includes(o.id) : op.codici || op.salta ? true : scelti[o.id]) && !op.salta?.[o.id]);
+			const lista = data.ordini.filter((o) => (op.solo ? op.solo.includes(o.id) : op.auto || scelti[o.id]) && !op.salta?.includes(o.id));
 			for (const [i, o] of lista.entries()) {
 				passo = `${i + 1} di ${lista.length}: ${o.numero} · ${o.cliente}`;
 				const no = (motivo: string) => { aMano.push({ o, motivo }); esiti[o.id] = { ok: false, testo: motivo }; };
+				if (op.aMano?.[o.id]) { no(op.aMano[o.id]); continue; }
 				if (!o.studio) { no('Prodotto che non passa dallo Studio.'); continue; }
-				if (o.arretrato && !op.solo && !scelti[o.id]) { no(`La data di partenza è passata da tempo (${giorno(o.parte)}): se è già uscito cambia lo stato, altrimenti preparalo a mano.`); continue; }
+				if (op.auto && o.arretrato) { no(`La data di partenza è passata da tempo (${giorno(o.parte)}): se è già uscito cambia lo stato, altrimenti preparalo a mano.`); continue; }
 				telaio!.src = 'about:blank';
 				await attesa(150);
 				telaio!.src = `${o.studio}&giornata=1`;
@@ -258,7 +260,7 @@
 
 	onMount(() => {
 		(window as unknown as { __giornata?: unknown }).__giornata = {
-			oggi: data.oggi, fino: data.fino, ordini: data.ordini.map((o) => ({ id: o.id, numero: o.numero, cliente: o.cliente, arretrato: o.arretrato })),
+			oggi: data.oggi, fino: data.fino, lavorativo: data.lavorativo, ordini: data.ordini.map((o) => ({ id: o.id, numero: o.numero, cliente: o.cliente, arretrato: o.arretrato })),
 			avvia: (op: Parameters<typeof avvia>[0]) => { void avvia(op); },
 			stato: () => ({ fase, passo, errore }),
 			risultato: () => ({ gruppi, manuali: manuali.map((m) => ({ id: m.o.id, numero: m.o.numero, cliente: m.o.cliente, motivo: m.motivo })), file: file.map((f) => ({ cartella: f.cartella, nome: f.nome, tipo: f.tipo, peso: f.bytes.length })) }),
