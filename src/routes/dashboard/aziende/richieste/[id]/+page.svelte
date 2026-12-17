@@ -59,7 +59,6 @@
 			else if (ko) { esito = null; scartate = ko; }
 		});
 	});
-	$effect(() => { if (!allegabile) allega = false; });
 	/* PDF da guardare prima di spedire: si apre in un'altra scheda */
 	$effect(() => { const b = (form as { pdf?: string } | null)?.pdf; if (b) { const bin = atob(b); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); window.open(URL.createObjectURL(new Blob([arr], { type: 'application/pdf' })), '_blank'); } });
 	const cad = (v: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v);
