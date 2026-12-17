@@ -177,6 +177,8 @@
 				const cart = perCartella.get(g.cartella) ?? { voci: [], strisce: [], grafiche: [], mm: 0 };
 				perCartella.set(g.cartella, cart);
 				const primoN = cart.voci.length, primaG = cart.grafiche.length;
+				/* strisce identiche = stesso taglio = stesso codice, come quando si genera un ordine solo */
+				const codiceDi = new Map<string, string>();
 				const doveSta = voci.map(() => [] as number[]);
 				for (const [si, s] of strisce.entries()) {
 					const pezziDi = voci.map(() => [] as Placement[]), sheets: NonNullable<Strip['sheets']> = [];
@@ -187,13 +189,14 @@
 						else if (x.v.p.modo === 'intero') { const a = apriFogli(b, { w: cutW, h: cutH, pieces: [{ x: 0, y: 0, rot: false }], cutW, cutH, pathD: x.v.p.bordo || undefined }); pezziDi[b.u].push(...a.pieces); sheets.push(...a.sheets); }
 						else pezziDi[b.u].push(...b.posti);
 					}
-					const id = newJobId(usati); usati.add(id); ids.push(id);
+					const firma = JSON.stringify([s.h, pezziDi, sheets]), gia = codiceDi.get(firma);
+					const id = gia ?? newJobId(usati); usati.add(id); ids.push(id); codiceDi.set(firma, id);
 					pages.push({ w: s.w, h: s.h, pieces: pezziDi.flatMap((l, a) => l.map((p) => ({ ...p, a }))), sheets: sheets.length ? sheets : undefined });
 					/* prima tutti i mezzi tagli, poi i passanti: un pezzo gia' staccato non si taglia piu' */
 					const groups: XpfGroup[] = voci.map((x, a): XpfGroup => ({ pathD: x.v.p.art.pathD, cutW: x.v.p.art.cutW, cutH: x.v.p.art.cutH, pieces: pezziDi[a], cond: x.v.p.taglio === 'Passante' ? DEFAULT_COND.through : DEFAULT_COND.half }))
 						.filter((x) => x.pieces.length).sort((a, b) => (a.cond ?? 0) - (b.cond ?? 0));
 					const xpf = buildXpf({ id, W: s.w, H: s.h, pathD: groups[0].pathD, cutW: groups[0].cutW, cutH: groups[0].cutH, pieces: groups[0].pieces, groups, sheets, pieceCond: groups[0].cond ?? DEFAULT_COND.half, sheetCond: sheets.length ? DEFAULT_COND.through : null, mask });
-					fileFatti.push({ cartella: '', nome: `${giorno(data.oggi).replaceAll('/', '-')}_${pulito(g.titolo)}_striscia${si + 1}_${id}.xpf`, tipo: 'taglio', bytes: xpf });
+					if (!gia) fileFatti.push({ cartella: '', nome: `${giorno(data.oggi).replaceAll('/', '-')}_${pulito(g.titolo)}_striscia${si + 1}_${id}.xpf`, tipo: 'taglio', bytes: xpf });
 					cart.strisce.push({
 						titolo: `${g.titolo} · striscia ${si + 1} di ${strisce.length} · ${s.w} × ${String(s.h).replace('.', ',')} mm · taglio ${id}`, w: s.w, h: s.h,
 						pezzi: pages[si].pieces.map((p) => { const { cutW, cutH } = voci[p.a ?? 0].v.p.art; return { x: p.x, y: p.y, w: p.rot ? cutH : cutW, h: p.rot ? cutW : cutH, rot: p.rot, img: primaG + (p.a ?? 0) }; }),
