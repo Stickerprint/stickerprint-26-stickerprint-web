@@ -18,6 +18,17 @@
 		{/each}
 	</div>
 
+	<!-- gli ordini in partenza, gia' divisi per laminazione e montati: la stessa cosa che parte da sola alle 9 -->
+	<a class="st-monta" href="/studio/giornata">
+		<span class="st-monta__i" aria-hidden="true">
+			<svg viewBox="0 0 48 24" width="48" height="24"><path d="M2 5h13l3 3h28v14H2z" fill="#0a95ff" /><rect x="8" y="12" width="14" height="7" rx="1.5" fill="#fff" /><rect x="26" y="12" width="14" height="7" rx="1.5" fill="#f4b400" /></svg>
+		</span>
+		<span>
+			<b>Stampe del giorno</b>
+			<em>Gli ordini in partenza divisi per laminazione e materiale: PDF unico, tagli e scheda di lavorazione</em>
+		</span>
+	</a>
+
 	<!-- il montaggio non e' un prodotto: e' il banco dove piu' soggetti finiscono sulla stessa striscia -->
 	<a class="st-monta" href="/studio/montaggio">
 		<span class="st-monta__i" aria-hidden="true">

@@ -1354,6 +1354,46 @@
 		await consegnaTaglio(dir);
 	});
 
+	/* ------------------------------------------------------------ stampe del giorno */
+	/* /studio/giornata apre qui, uno alla volta, gli ordini da stampare (?giornata=1) e si prende il pezzo GIA' PRONTO: la
+	   stessa grafica e lo stesso tracciato di «Genera striscia e taglio». Passa solo quello che e' uguale alla prova
+	   approvata: tutto il resto torna indietro col motivo e lo guarda una persona. */
+	function statoGiornata(): { fase: 'lavoro' | 'ok' | 'no'; motivo: string; nota?: string } {
+		const no = (motivo: string) => ({ fase: 'no' as const, motivo });
+		if (ordStato === 'errore') return no(ordErr || 'L’ordine non si apre.');
+		if (ordStato === 'prova') return no('Nell’ordine manca il file del cliente.');
+		if (ordStato === 'carico' || ordStato === 'applico' || busy || !rendered) return { fase: 'lavoro', motivo: '' };
+		if (composto) {
+			if (composto.stimati) return no(composto.stimati === 1 ? 'Manca il file di un design del foglio.' : `Mancano i file di ${composto.stimati} design del foglio.`);
+			if (composto.diversi.length) return no(`Il foglio non combacia con quello approvato (design ${composto.diversi.join(', ')}).`);
+			return { fase: 'ok', motivo: '', nota: composto.sistemato ? 'Foglio sistemato per il taglio: almeno 5 mm dal bordo e nessuna sagoma sopra l’altra.' : undefined };
+		}
+		if (MULTI) return no('Foglio impaginato dal cliente: i tagli vanno controllati a occhio.');
+		if (!APRE?.prova) return no('Non c’è una prova approvata da confrontare.');
+		if (!grafica) return { fase: 'lavoro', motivo: '' };
+		if (grafica === 'colore') return no('I colori non sono quelli della prova approvata.');
+		if (grafica !== 'si') return no(grafica === 'nd' ? 'La grafica non si può confrontare da sola con la prova.' : 'La grafica non combacia con la prova approvata.');
+		if (ordStato === 'diverso') return no(`Il taglio cambia${Number.isFinite(scartoTaglio) ? ` fino a ${scartoTaglio.toFixed(1).replace('.', ',')} mm` : ''} da quello approvato.`);
+		return { fase: 'ok', motivo: '' };
+	}
+	onMount(() => {
+		if (!new URLSearchParams(location.search).has('giornata')) return;
+		(window as unknown as { __pezzo?: unknown }).__pezzo = {
+			stato: statoGiornata,
+			kit: () => (ORD?.kit ?? []).map((k) => ({ id: k.id, nome: k.nome })),
+			apri: (id: string) => apriPezzo(id),
+			aperto: () => kitId,
+			pezzo: async () => {
+				const art = await artwork();
+				return {
+					art: { ...art }, prodotto: P.id, modo: MULTI ? 'intero' : P.mode, taglio: P.pieceCut, regole: P.sheetRules ?? null, bordo: MULTI ? sheetPathD : '',
+					materiale, finitura: cavallotto ? null : finitura, base: conBase && baseBianco, cavallotto,
+					nota: pulizia && !pulizia.ok ? 'Tracciato frastagliato: guardalo prima di tagliare.' : ''
+				};
+			}
+		};
+	});
+
 	/* ------------------------------------------------------------ archivio dei lavori */
 	/* una cartella per ogni ordine con dentro il file del cliente, l'impaginato e il taglio */
 	let arcDir = $state<ArchivioDir | null>(null);
