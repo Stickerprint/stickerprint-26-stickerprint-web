@@ -3,6 +3,8 @@
 	import { QUOTE_STATUS, REQUEST_STATUS, type QuoteStatus, type RequestStatus } from '$lib/dashboard/richieste';
 	import { money, dmy } from '$lib/dashboard/orders';
 	import { fmtAgo, fmtWhen } from '$lib/dashboard/produzione';
+	import { untrack } from 'svelte';
+	import type { EsitoAuto } from '$lib/server/preventivo-auto';
 	let { data, form } = $props();
 	const r = $derived(data.r);
 	/* risposta dal sito: il riquadro si apre col bottone «Rispondi» (o da solo se c'e' gia' una conversazione) */
@@ -39,6 +41,27 @@
 		return out;
 	}
 	const st = $derived(REQUEST_STATUS[r.status as RequestStatus]);
+
+	/* Preventivo automatico (Mattia, 17/12/2026): il bottone legge la richiesta, mette i prezzi del sito in una bozza e
+	   prepara la risposta standard con il PDF allegato. Non spedisce niente: l'email parte solo con «Invia». */
+	let indicazioni = $state('');
+	let leggendo = $state(false);
+	let esito = $state<EsitoAuto | null>(null);
+	let scartate = $state<{ testo: string; motivo: string }[]>([]);
+	/* il preventivo che si puo' allegare alla risposta: l'ultimo di questa richiesta ancora aperto e con un totale */
+	const allegabile = $derived(data.quotes.find((q) => (q.status === 'bozza' || q.status === 'inviato') && Number(q.total_gross) > 0) ?? null);
+	let allega = $state(false);
+	$effect(() => {
+		const a = (form as { auto?: EsitoAuto } | null)?.auto;
+		const ko = (form as { scartate?: { testo: string; motivo: string }[] } | null)?.scartate;
+		untrack(() => {
+			if (a) { esito = a; scartate = []; replyOpen = true; allega = true; if (!body.trim()) body = data.standard; }
+			else if (ko) { esito = null; scartate = ko; }
+		});
+	});
+	/* PDF da guardare prima di spedire: si apre in un'altra scheda */
+	$effect(() => { const b = (form as { pdf?: string } | null)?.pdf; if (b) { const bin = atob(b); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); window.open(URL.createObjectURL(new Blob([arr], { type: 'application/pdf' })), '_blank'); } });
+	const cad = (v: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v);
 </script>
 
 <svelte:head><title>Richiesta di {r.company || r.name} | Dashboard</title></svelte:head>
@@ -68,6 +91,41 @@
 			</form>
 		</div>
 
+		<form method="POST" action="?/automatico" class="rq-auto" use:enhance={() => { leggendo = true; return async ({ update }) => { await update({ reset: false }); leggendo = false; }; }}>
+			<button class="btn btn--green btn--xs" type="submit" disabled={leggendo}>{leggendo ? 'Leggo la richiesta…' : '🤖 Preventivo automatico'}</button>
+			<input name="indicazioni" bind:value={indicazioni} maxlength="600" placeholder="Indicazioni (facoltative): es. sconto 40%, tutto su trasparente, laminazione opaca" aria-label="Indicazioni per il preventivo automatico" />
+			<p class="osub">Legge la richiesta, mette i prezzi del sito e prepara la risposta con il PDF allegato. Non spedisce niente: l’email parte solo quando premi «Invia». {data.assistente ? 'Legge l’assistente; se non risponde, le regole fisse.' : 'L’assistente non è collegato: leggono le regole fisse (misura, quantità, prodotto, materiale).'}</p>
+		</form>
+		{#if scartate.length}
+			<div class="rq-esito"><b>Righe che non ho potuto mettere a preventivo</b><ul>{#each scartate as x (x.testo + x.motivo)}<li>{x.testo}: {x.motivo}</li>{/each}</ul></div>
+		{/if}
+		{#if esito}
+			<div class="rq-esito">
+				<div class="toolbar" style="justify-content:space-between;gap:8px">
+					<b>Preventivo {esito.number} · {money(esito.netto)} + IVA = {money(esito.totale)}</b>
+					<span class="osub">letto {esito.fonte === 'assistente' ? 'dall’assistente' : 'con le regole fisse'} · prezzi del sito, IVA esclusa{esito.sconto ? `, sconto ${esito.sconto}%` : ''}</span>
+				</div>
+				{#if esito.avviso}<p class="osub" style="margin:6px 0 0">⚠ {esito.avviso}</p>{/if}
+				<div style="overflow-x:auto;margin-top:8px">
+					<table class="dtable">
+						<thead><tr><th>Cod.</th><th>Descrizione</th><th style="text-align:right">Pezzi</th><th style="text-align:right">Cad.</th><th style="text-align:right">Totale</th></tr></thead>
+						<tbody>
+							{#each esito.righe as x, i (i)}
+								<tr><td>{x.codice}</td><td>{x.descrizione}{#each x.note as n (n)}<div class="osub">⚠ {n}</div>{/each}</td><td style="text-align:right">{x.qty.toLocaleString('it-IT')}</td><td style="text-align:right">{cad(x.cad)}</td><td style="text-align:right">{money(x.totale)}</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				{#if esito.scartate.length}<p class="error" style="margin:8px 0 0">Non inserite nel preventivo: {esito.scartate.map((x) => `${x.testo} (${x.motivo})`).join('; ')}.</p>{/if}
+				{#each esito.note as n (n)}<p class="osub" style="margin:6px 0 0">ℹ {n}</p>{/each}
+				<div class="toolbar" style="gap:8px;margin-top:10px">
+					<a class="btn btn--ghost btn--xs" href="/dashboard/aziende/preventivi/{esito.quoteId}">✏ Apri e correggi</a>
+					<form method="POST" action="?/pdf" use:enhance={() => async ({ update }) => update({ reset: false, invalidateAll: false })}><input type="hidden" name="quote" value={esito.quoteId} /><button class="btn btn--ghost btn--xs" type="submit">👁 Vedi il PDF</button></form>
+					<span class="osub">Se correggi il preventivo, il PDF allegato alla risposta prende le correzioni: si genera al momento dell’invio.</span>
+				</div>
+			</div>
+		{/if}
+
 		{#if data.messages.length}
 			<h4 class="h4" style="margin:16px 0 8px">Conversazione</h4>
 			<div class="hd-thread">
@@ -87,15 +145,23 @@
 				try { formData.set('files', JSON.stringify(await carica())); }
 				catch (e) { errAllegati = `Allegato non caricato. ${e instanceof Error ? e.message : ''}`; sending = false; fase = ''; cancel(); return; }
 				fase = 'Invio…';
-				return async ({ update, result }) => { await update({ reset: false }); sending = false; fase = ''; if (result.type === 'success') { body = ''; allegati = []; } };
+				return async ({ update, result }) => { await update({ reset: false }); sending = false; fase = ''; if (result.type === 'success') { body = ''; allegati = []; allega = false; esito = null; } };
 			}} style="display:grid;gap:10px;margin-top:14px">
-				<textarea id="rq-reply-body" name="body" bind:value={body} rows="6" required placeholder="Ciao {r.name?.split(' ')[0] ?? ''}, …" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px"></textarea>
+				<textarea id="rq-reply-body" name="body" bind:value={body} rows={body.length > 300 ? 12 : 6} required placeholder="Ciao {r.name?.split(' ')[0] ?? ''}, …" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px"></textarea>
 				{#if allegati.length}<div style="display:flex;flex-wrap:wrap;gap:6px">{#each allegati as a, i (a.name + a.size)}<span class="tag2 tag2--soft">📎 {a.name} · {peso(a.size)} <button type="button" aria-label="Togli {a.name}" disabled={sending} onclick={() => (allegati = allegati.filter((_, k) => k !== i))} style="border:0;background:none;cursor:pointer;font-weight:800;padding:0 0 0 4px;color:inherit">×</button></span>{/each}</div>{/if}
+				{#if allegabile}
+					<label class="rq-check"><input type="checkbox" name="quote" value={allegabile.id} bind:checked={allega} disabled={sending} /> 📎 Allega il PDF del preventivo <b>{allegabile.number}{#if allegabile.version > 1} rev. {allegabile.version}{/if}</b> ({money(Number(allegabile.total_gross))} IVA inclusa){#if allegabile.status === 'inviato'} · già inviato una volta{/if}</label>
+					{#if allega}
+						<label class="rq-check"><input type="checkbox" name="auto_remind" checked disabled={sending} /> Ricordaglielo da solo se non risponde entro 5 giorni</label>
+						<span class="osub">Con il PDF parte anche il bottone «Apri il preventivo», da dove il cliente conferma. Dopo l’invio il preventivo risulta «Inviato».</span>
+					{/if}
+				{/if}
 				{#if errAllegati}<p class="error" style="margin:0">{errAllegati}</p>{/if}
 				<div class="toolbar" style="gap:10px">
 					<button class="btn btn--blue btn--xs" type="submit" disabled={sending || !body.trim()}>{sending ? fase || 'Invio…' : '✉ Invia'}</button>
 					<label class="btn btn--ghost btn--xs" style="cursor:pointer">📎 Allega file<input bind:this={fileInput} type="file" multiple hidden disabled={sending} onchange={scegli} /></label>
-					<span class="osub">Il cliente riceve il testo{allegati.length ? ' e gli allegati' : ''} via email a {r.email} con la tua firma; una copia arriva a mattia@stickerprint.it. Se risponde, la risposta arriva nella nostra casella.</span>
+					<button class="btn btn--ghost btn--xs" type="button" disabled={sending} title="Mette nel riquadro la risposta standard del preventivo" onclick={() => (body = data.standard)}>✍ Testo standard</button>
+					<span class="osub">Il cliente riceve il testo{allegati.length ? ' e gli allegati' : ''} via email a {r.email} firmato Stickerprint-Staff; una copia arriva a mattia@stickerprint.it. Se risponde, la risposta arriva nella nostra casella.</span>
 				</div>
 			</form>
 		{/if}
@@ -140,6 +206,13 @@
 </div>
 
 <style>
+	.rq-auto { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+	.rq-auto input { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 13.5px; min-width: 0; }
+	.rq-auto p { grid-column: 1 / -1; margin: 0; }
+	.rq-esito { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #f7f8fc; font-size: 14px; }
+	.rq-esito ul { margin: 6px 0 0; padding-left: 18px; }
+	.rq-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+	@media (max-width: 700px) { .rq-auto { grid-template-columns: 1fr; } }
 	.rq-del { color: #c0392b; border-color: #e3b5ae; }
 	.rq-del:hover { background: #fdecea; border-color: #c0392b; }
 </style>
