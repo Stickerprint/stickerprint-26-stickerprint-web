@@ -7,10 +7,8 @@
 	const { t, path, prezzo, data: dataIn } = usaLingua();
 	let { data } = $props();
 	let added = $state(false);
-	// Reel YouTube del kit campioni: inserire qui i link (anche Shorts)
-	import LiteYouTube from '$lib/components/LiteYouTube.svelte';
-	const REELS: string[] = [];
-	const ytId = (u: string) => u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{6,})/)?.[1] ?? u;
+	/* a destra la vetrina della home, con gli adesivi veri del kit (uno per materiale) */
+	import MaterialShowcase from '$lib/components/MaterialShowcase.svelte';
 	/* prezzo del kit in euro: nella pagina si mostra con prezzo() (dollari in /us) */
 	const KIT_EUR = 10;
 	const prezzoKit = $derived(prezzo(KIT_EUR, 0));
@@ -22,6 +20,7 @@
 
 <Seo title={t('pagine.campioni.seoTitolo', { prezzo: prezzoKit })} description={t('pagine.campioni.seoDescrizione', { prezzo: prezzoKit })} />
 
+<div class="hero-band kit-band">
 <section class="container hero2 hero2--about">
 	<div>
 		<span class="tag tag--yellow">{t('pagine.campioni.tag')}</span>
@@ -38,14 +37,9 @@
 		</div>
 		<p class="note" style="margin-top:10px">{@html t('pagine.campioni.spedizione', { data: dataIn(data.shipDate, true) })}</p>
 	</div>
-	<div class="reels reels--kit">
-		{#if REELS.length}
-			{#each REELS as r (r)}<LiteYouTube id={ytId(r)} title={t('pagine.campioni.reelTitolo')} />{/each}
-		{:else}
-			<div class="reel reel--soon"><span>▶</span><small>{t('pagine.comuni.reelInArrivo')}</small></div>
-		{/if}
-	</div>
+	<MaterialShowcase serie="kit" />
 </section>
+</div>
 
 
 {#if added}
@@ -67,6 +61,10 @@
 	.kit-buy { display: flex; align-items: center; gap: 18px; margin-top: 22px; flex-wrap: wrap; }
 	@media (max-width: 700px) { .kit-buy { flex-direction: column; align-items: stretch; gap: 14px; } .kit-buy__price { font-size: 54px; text-align: center; align-self: center; } .kit-buy .btn { width: 100%; } }
 	.kit-buy__price { font-family: var(--font-display); font-weight: 800; font-size: 60px; letter-spacing: -0.03em; color: var(--ink); line-height: 1; }
-	.reels--kit { grid-template-columns: minmax(0, 300px); justify-content: end; margin-top: 0; }
-	@media (max-width: 900px) { .reels--kit { justify-content: center; } }
+	/* pagina sul blu scuro della home: testi chiari, il resto (titolo e prezzo evidenziati in giallo) resta com'e' */
+	.kit-band .checks { color: #fff; }
+	.kit-band .kit-buy__price { color: #fff; }
+	.kit-band .note { color: rgba(255, 255, 255, 0.72); }
+	.kit-band :global(.note b) { color: var(--yellow); }
+	@media (min-width: 901px) { .kit-band .hero2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 </style>
