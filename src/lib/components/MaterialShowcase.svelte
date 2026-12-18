@@ -8,20 +8,25 @@
 	 * Un solo ciclo requestAnimationFrame scrive due numeri, --ry e --rx (da -1 a 1), e il CSS fa il resto.
 	 * Si cambia voce ogni 4 secondi finche' e' sullo schermo; ci si ferma col mouse sopra, col fuoco da
 	 * tastiera e col tasto pausa. Con «meno animazioni» niente movimento. Stili nel componente.
+	 * Con `serie="kit"` (pagina /campioni) gli adesivi sono quelli del kit campioni, uno per materiale: le foto
+	 * `kit-*.webp` nascono dai file di stampa del kit (grafica composta sul materiale, `-luce` = dove il materiale
+	 * si vede attraverso l'inchiostro, `-nudo` = dove e' nudo, `kit-rilievo-sx/dx` = le due mappe di luce del rilievo).
 	 */
 	import { onMount } from 'svelte';
 	import { usaLingua } from '$lib/traduzioni';
 	const { t, path } = usaLingua();
+	let { serie = 'logo' }: { serie?: 'logo' | 'kit' } = $props();
 
 	const C = '/images/campioni/';
 	type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina';
-	type Voce = { id: string; foto: string; w: number; h: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
+	/* `larga`: larghezza dell'adesivo in % del palco (74 se manca), per le sagome alte o strette del kit */
+	type Voce = { id: string; foto: string; w: number; h: number; larga?: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
 	const vinile = (id: string, foto: string, mini: string, luci: Voce['luci']): Voce => {
 		const nome = t(`configuratore.opzioni.materiali.${id}.label`);
 		return { id, foto, w: 1009, h: 799, mini: `/images/estimator/${mini}.webp`, luci, nome, alt: t('home.materiali.alt', { materiale: nome.toLowerCase() }), href: `${path('/adesivi-personalizzati')}?materiale=${id}` };
 	};
-	/* strato di luce + maschera: senza maschera vale la foto stessa (tutto l'adesivo) */
-	const VOCI: Voce[] = [
+	/* strato di luce + maschera: senza maschera vale la foto stessa (tutto l'adesivo); per il rilievo la «maschera» e' la mappa di luce */
+	const LOGO = (): Voce[] => [
 		vinile('bianco', 'camp1', 'white', [['lucido']]),
 		vinile('olografico', 'camp6', 'olo', [['olo-inchiostro', 'luce-lettere'], ['olo', 'luce-stampa'], ['metallo', 'luce-lettere']]),
 		vinile('glitterato', 'camp3', 'glitter', [['brillantini', 'luce-lettere']]),
@@ -29,9 +34,22 @@
 		vinile('trasparente', 'camp2-vetro', 'transparent', [['vetro', 'camp2']]),
 		vinile('argento', 'camp4', 'silver', [['metallo', 'luce-lettere']]),
 		vinile('oro', 'camp5-oro', 'gold', [['metallo', 'luce-lettere']]),
-		{ id: 'rilievo', foto: 'camp12', w: 1009, h: 799, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx'], ['rilievo-dx'], ['vernice', 'luce-lettere']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
+		{ id: 'rilievo', foto: 'camp12', w: 1009, h: 799, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'luce-rilievo-sx'], ['rilievo-dx', 'luce-rilievo-dx'], ['vernice', 'luce-lettere']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
 		{ id: 'resinato', foto: 'camp7-720', w: 720, h: 715, mini: '/images/estimator/res/round_res.webp', luci: [['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') }
 	];
+	/* gli adesivi del kit campioni, nell'ordine della bustina */
+	const kit = (id: string, w: number, h: number, larga: number, mini: string, luci: Voce['luci']): Voce => ({ ...vinile(id, `kit-${id}`, mini, luci), w, h, larga });
+	const KIT = (): Voce[] => [
+		kit('glitterato', 727, 900, 47, 'glitter', [['brillantini', 'kit-glitterato-luce']]),
+		kit('olografico', 516, 900, 35, 'olo', [['olo-inchiostro', 'kit-olografico-luce'], ['olo', 'kit-olografico-nudo'], ['metallo', 'kit-olografico-luce']]),
+		{ id: 'resinato', foto: 'kit-resinato', w: 720, h: 720, mini: '/images/estimator/res/round_res.webp', luci: [['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') },
+		{ id: 'rilievo', foto: 'kit-rilievo', w: 900, h: 900, larga: 56, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'kit-rilievo-sx'], ['rilievo-dx', 'kit-rilievo-dx'], ['vernice', 'kit-rilievo-luce']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
+		kit('argento', 900, 328, 80, 'silver', [['metallo', 'kit-argento-luce']]),
+		kit('oro', 900, 721, 64, 'gold', [['metallo', 'kit-oro-luce']]),
+		kit('trasparente', 786, 900, 50, 'transparent', [['vetro', 'kit-trasparente-luce']])
+	];
+	// svelte-ignore state_referenced_locally
+	const VOCI: Voce[] = serie === 'kit' ? KIT() : LOGO();
 	const N = VOCI.length;
 	const due = (n: number) => String(n).padStart(2, '0');
 
@@ -111,7 +129,7 @@
 			<div class="mv__scena mv__scena--{m.id}" class:is-on={n === i} aria-hidden={n !== i}>
 				<span class="mv__parola" style="--n:{Math.max(4, m.nome.length)}" aria-hidden="true">{m.nome}</span>
 				{#if pronte[n]}
-					<a class="mv__entra" href={m.href} aria-label="{t('home.materiali.configura')}: {m.nome}" tabindex={n === i ? 0 : -1}>
+					<a class="mv__entra" style={m.larga ? `--w:${m.larga}` : undefined} href={m.href} aria-label="{t('home.materiali.configura')}: {m.nome}" tabindex={n === i ? 0 : -1}>
 						<div class="mv__pezzo" style="aspect-ratio:{m.w}/{m.h}">
 							<img class="mv__adesivo" src="{C}{m.foto}.webp" alt={m.alt} width={m.w} height={m.h} loading={n === 0 ? 'eager' : 'lazy'} fetchpriority={n === 0 ? 'high' : undefined} decoding="async" />
 							{#each m.luci as [luce, maschera] (luce)}
@@ -150,8 +168,8 @@
 	.mv__scena.is-on .mv__parola { transform: translate(-50%, -50%); opacity: var(--forza, 0.9); }
 
 	/* l'adesivo (un link alla sua pagina): fuori l'ingresso (gira di taglio e si apre), dentro il dondolio in 3D che segue --ry e --rx */
-	.mv__entra { display: block; position: relative; z-index: 1; width: min(74%, 460px); transform: perspective(900px) rotateY(-70deg) scale(0.86); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-	.mv__scena--resinato .mv__entra { width: min(56%, 350px); }
+	.mv__entra { display: block; position: relative; z-index: 1; width: min(calc(var(--w, 74) * 1%), calc(var(--w, 74) * 6.22px)); transform: perspective(900px) rotateY(-70deg) scale(0.86); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+	.mv__scena--resinato .mv__entra { --w: 56; }
 	.mv__scena.is-on .mv__entra { transform: perspective(900px) rotateY(0deg) scale(1); }
 	.mv__pezzo { position: relative; transform: perspective(900px) rotateZ(-4deg) rotateY(calc(var(--ry) * 24deg)) rotateX(calc(var(--rx) * -13deg)) translateY(calc(var(--rx) * -7px)); will-change: transform; }
 	.mv__adesivo { display: block; width: 100%; height: 100%; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5)); }
@@ -173,8 +191,8 @@
 	.mv__luce--brillantini { background-image: url(/images/campioni/luce-brillantini-a.webp), url(/images/campioni/luce-brillantini-b.webp); background-repeat: repeat; background-size: 176px 176px, 214px 214px; background-position: calc(var(--ry) * 44px) calc(var(--rx) * 30px), calc(var(--ry) * -36px) calc(var(--rx) * -24px); background-blend-mode: multiply; mix-blend-mode: screen; filter: brightness(2.6) contrast(1.25); }
 	/* rilievo: due mappe di luce (da sinistra e da destra) che si danno il cambio, piu' il lucido della vernice sulle lettere */
 	.mv__luce--rilievo-sx, .mv__luce--rilievo-dx { -webkit-mask: none; mask: none; background-size: 100% 100%; }
-	.mv__luce--rilievo-sx { background-image: url(/images/campioni/luce-rilievo-sx.webp); opacity: clamp(0, calc(0.55 - var(--ry) * 1.1), 1); }
-	.mv__luce--rilievo-dx { background-image: url(/images/campioni/luce-rilievo-dx.webp); opacity: clamp(0, calc(0.55 + var(--ry) * 1.1), 1); }
+	.mv__luce--rilievo-sx { background-image: var(--m); opacity: clamp(0, calc(0.55 - var(--ry) * 1.1), 1); }
+	.mv__luce--rilievo-dx { background-image: var(--m); opacity: clamp(0, calc(0.55 + var(--ry) * 1.1), 1); }
 	.mv__luce--vernice { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.75) 47%, rgba(255, 255, 255, 0.18) 53%, transparent 60%); background-size: 280% 100%; background-position: calc(50% - var(--ry) * 62%) 0; mix-blend-mode: soft-light; }
 	/* resinato: il riflesso della cupola si sposta, un filo di luce corre sul bordo e una macchia chiara dalla parte opposta */
 	.mv__luce--resina { background-image:
