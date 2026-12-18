@@ -3,6 +3,8 @@ import { env as privateEnv } from '$env/dynamic/private';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { redirect, type Handle } from '@sveltejs/kit';
 import { isPrivatePath, isProductionHost } from '$lib/seo';
+import { adminClient } from '$lib/server/admin';
+import { paginaRecensioneAperta } from '$lib/server/recensione-link';
 import { sequence } from '@sveltejs/kit/hooks';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { LOCALES, LOCALE_COOKIE, PREVIEW_COOKIE, activeLocales, detectLocale, isLocale, isLocalizable, localeFromPath, localizePath, stripLocale } from '$lib/i18n';
@@ -120,6 +122,13 @@ const authGuard: Handle = async ({ event, resolve }) => {
 		redirect(302, inLingua('/account/ordini'));
 	}
 
+	/* richiesta di recensione di un'email gia' partita (link all'area personale): chi non e' entrato va alla pagina
+	   aperta dello stesso ordine, non al login. Tutti devono poter lasciare la recensione, con o senza account. */
+	if (!session && path === '/account/recensioni' && event.url.searchParams.has('r')) {
+		const r = event.url.searchParams.get('r');
+		const aperta = await paginaRecensioneAperta(adminClient(), r);
+		if (aperta) redirect(303, `${inLingua(aperta)}?r=${r}`);
+	}
 	if (!session && PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
 		redirect(303, `${inLingua('/login')}?next=${encodeURIComponent(inLingua(path))}`);
 	}
