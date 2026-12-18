@@ -15,7 +15,7 @@ import { loadEngine } from './pricing';
 import { quoteWith, PRODUCT_ENGINES } from '$lib/pricing/engine';
 import { getConfirmation, loadGroup, loadPayments } from './conferme';
 import { blockPhase, unblockPhase, loadJob, recalcAll, ensurePlan, logEvent } from './produzione';
-import { buildInvoicePdf, aliquotaFattura } from './invoice';
+import { buildInvoicePdf, aliquotaFattura, percorsoPdfFattura } from './invoice';
 import { localizePath, type Lang } from '$lib/i18n';
 import { formatoValuta, linguaOrdine } from '$lib/lingua-cliente';
 import { sendEmail } from './email';
@@ -154,12 +154,14 @@ export async function settleIntegration(db: DB, group: string, payment: OrderPay
 	let pdfPath: string | null = null; let b64: string | null = null;
 	try {
 		const bytes = await buildInvoicePdf(inv);
-		pdfPath = `${first.user_id ?? 'guest'}/${number}.pdf`;
+		pdfPath = percorsoPdfFattura(first.user_id ?? 'guest', number, today);
 		const { error } = await db.storage.from('invoices').upload(pdfPath, bytes, { contentType: 'application/pdf', upsert: true });
 		if (error) pdfPath = null; else { let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); b64 = btoa(bin); }
 	} catch (e) { console.error('[integrazione] pdf', e); }
-	const { data: created } = await db.from('invoices').insert({ vat_rate: rate, natura, user_id: first.user_id, order_id: first.id, number, issued_at: today, amount_gross: amount, pdf_path: pdfPath, email: g.email, billing: bill, lines, payment_terms: terms, order_numbers: g.numbers, subtotal_net: net, discount_net: 0, express_net: 0, credit_used: 0, vat_amount: vat, payment_method: payment.provider ?? 'manuale', paid_at: new Date().toISOString(), checkout_group: group, sent_at: g.email ? new Date().toISOString() : null }).select('id').single();
+	const { data: created, error: fatturaErrore } = await db.from('invoices').insert({ vat_rate: rate, natura, user_id: first.user_id, order_id: first.id, number, issued_at: today, amount_gross: amount, pdf_path: pdfPath, email: g.email, billing: bill, lines, payment_terms: terms, order_numbers: g.numbers, subtotal_net: net, discount_net: 0, express_net: 0, credit_used: 0, vat_amount: vat, payment_method: payment.provider ?? 'manuale', paid_at: new Date().toISOString(), checkout_group: group, sent_at: g.email ? new Date().toISOString() : null }).select('id').single();
 	if (created?.id) await db.from('order_payments').update({ invoice_id: created.id }).eq('id', payment.id);
+	/* la fattura non si e' registrata: l'integrazione resta pagata, ma lo staff deve saperlo subito */
+	if (fatturaErrore) { console.error('[integrazione] fattura', fatturaErrore.message); pushStaff({ title: `Fattura NON registrata · integrazione ${g.number}`, body: `${number}: ${fatturaErrore.message}`.slice(0, 180), url: `/dashboard/fatturazione/ordini/${group}`, tag: `fattura-ko-${group}` }).catch(() => {}); }
 	if (g.email) {
 		const mail = integrationInvoiceEmail({ name: first.shipping?.first_name || g.customer, number: g.number, invoice: number, amount: L.lang === 'it' ? eur(amount) : formatoValuta(amount, 'EUR', L.lang), lines: changes.map((c) => descriviPer(g.items, c, L.lang)) }, L.lang);
 		await sendEmail({ to: g.email, subject: mail.subject, html: mail.html, tag: mail.tag, metadata: { order: g.number }, attachments: b64 ? [{ name: `${number}.pdf`, content: b64, contentType: 'application/pdf' }] : undefined }).catch(() => {});
