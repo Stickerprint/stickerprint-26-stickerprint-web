@@ -79,7 +79,7 @@ const it = {
 		vai: 'Vai alla versione in {lingua}',
 		resta: 'Resta qui' },
 	/* striscia gialla sopra l'header, solo in home (AvvisoCorrieri.svelte) */
-	avvisoCorrieri: 'Corrieri congestionati per l\'elevato volume di spedizioni: possibili ritardi nelle consegne'
+	avvisoCorrieri: 'Corrieri congestionati per l\'elevato volume di spedizioni natalizie: possibili ritardi nelle consegne'
 };
 export type Comune = typeof it;
 const en: Comune = {
@@ -91,7 +91,7 @@ const en: Comune = {
 	api: { emailNonValida: 'Enter a valid email address.', iscrizioneNonSalvata: 'We couldn’t save your subscription.', ospiteNonDisponibile: 'Guest upload unavailable.', percorsoNonValido: 'Invalid path.', fileTroppoGrande: 'File too large (max {mb} MB).', permessoNonCreato: 'Upload permission not created.', recensioneDoppia: 'You’ve already left a review for this order, thanks!', errore: 'Error' },
 	recensioni: { clienteVerificato: 'Verified customer', cliente: 'Customer', titolo: 'Review' },
 	avvisoLingua: { testo: 'This site is available in {lingua}.', vai: 'Go to the {lingua} version', resta: 'Stay here' },
-	avvisoCorrieri: 'Couriers are congested due to the high volume of shipments: deliveries may be delayed'
+	avvisoCorrieri: 'Couriers are congested due to the high volume of Christmas shipments: deliveries may be delayed'
 };
 const es: Comune = {
 	comune: { sito: 'Stickerprint', home: 'Stickerprint, inicio', menu: 'Menú', chiudiMenu: 'Cerrar el menú', carrello: 'Carrito', articoli: 'artículos', accedi: 'Iniciar sesión', registrati: 'Registrarse', esci: 'Cerrar sesión', tuoAccount: 'Tu cuenta', lingua: 'Idioma y moneda', prodottoGenerico: 'tus pegatinas' },
@@ -102,7 +102,7 @@ const es: Comune = {
 	api: { emailNonValida: 'Introduce una dirección de email válida.', iscrizioneNonSalvata: 'No hemos podido guardar la suscripción.', ospiteNonDisponibile: 'Subida como invitado no disponible.', percorsoNonValido: 'Ruta no válida.', fileTroppoGrande: 'Archivo demasiado grande (máximo {mb} MB).', permessoNonCreato: 'Permiso de subida no creado.', recensioneDoppia: '¡Ya has dejado una reseña de este pedido, gracias!', errore: 'Error' },
 	recensioni: { clienteVerificato: 'Cliente verificado', cliente: 'Cliente', titolo: 'Reseña' },
 	avvisoLingua: { testo: 'Este sitio está disponible en {lingua}.', vai: 'Ir a la versión en {lingua}', resta: 'Quedarme aquí' },
-	avvisoCorrieri: 'Transportistas saturados por el alto volumen de envíos: posibles retrasos en las entregas'
+	avvisoCorrieri: 'Transportistas saturados por el alto volumen de envíos navideños: posibles retrasos en las entregas'
 };
 const fr: Comune = {
 	comune: { sito: 'Stickerprint', home: 'Stickerprint, accueil', menu: 'Menu', chiudiMenu: 'Fermer le menu', carrello: 'Panier', articoli: 'articles', accedi: 'Se connecter', registrati: 'S’inscrire', esci: 'Se déconnecter', tuoAccount: 'Votre compte', lingua: 'Langue et devise', prodottoGenerico: 'vos stickers' },
@@ -113,7 +113,7 @@ const fr: Comune = {
 	api: { emailNonValida: 'Saisissez une adresse e-mail valide.', iscrizioneNonSalvata: 'Nous n’avons pas pu enregistrer votre inscription.', ospiteNonDisponibile: 'Envoi en tant qu’invité indisponible.', percorsoNonValido: 'Chemin non valide.', fileTroppoGrande: 'Fichier trop volumineux (maximum {mb} Mo).', permessoNonCreato: 'Autorisation d’envoi non créée.', recensioneDoppia: 'Vous avez déjà laissé un avis pour cette commande, merci !', errore: 'Erreur' },
 	recensioni: { clienteVerificato: 'Client vérifié', cliente: 'Client', titolo: 'Avis' },
 	avvisoLingua: { testo: 'Ce site est disponible en {lingua}.', vai: 'Voir la version en {lingua}', resta: 'Rester ici' },
-	avvisoCorrieri: 'Transporteurs saturés en raison du volume élevé d’envois : retards de livraison possibles'
+	avvisoCorrieri: 'Transporteurs saturés en raison du volume élevé d’envois de Noël : retards de livraison possibles'
 };
 const de: Comune = {
 	comune: { sito: 'Stickerprint', home: 'Stickerprint, Startseite', menu: 'Menü', chiudiMenu: 'Menü schließen', carrello: 'Warenkorb', articoli: 'Artikel', accedi: 'Anmelden', registrati: 'Registrieren', esci: 'Abmelden', tuoAccount: 'Dein Konto', lingua: 'Sprache und Währung', prodottoGenerico: 'deine Aufkleber' },
@@ -124,7 +124,7 @@ const de: Comune = {
 	api: { emailNonValida: 'Gib eine gültige E-Mail-Adresse ein.', iscrizioneNonSalvata: 'Wir konnten die Anmeldung nicht speichern.', ospiteNonDisponibile: 'Gast-Upload nicht verfügbar.', percorsoNonValido: 'Ungültiger Pfad.', fileTroppoGrande: 'Datei zu groß (maximal {mb} MB).', permessoNonCreato: 'Upload-Berechtigung nicht erstellt.', recensioneDoppia: 'Du hast für diese Bestellung schon eine Bewertung abgegeben, danke!', errore: 'Fehler' },
 	recensioni: { clienteVerificato: 'Verifizierter Kunde', cliente: 'Kunde', titolo: 'Bewertung' },
 	avvisoLingua: { testo: 'Diese Website gibt es auch auf {lingua}.', vai: 'Zur Version auf {lingua}', resta: 'Hier bleiben' },
-	avvisoCorrieri: 'Paketdienste überlastet wegen des hohen Versandaufkommens: Lieferverzögerungen möglich'
+	avvisoCorrieri: 'Paketdienste überlastet wegen des hohen Versandaufkommens zu Weihnachten: Lieferverzögerungen möglich'
 };
 const nl: Comune = {
 	comune: { sito: 'Stickerprint', home: 'Stickerprint, home', menu: 'Menu', chiudiMenu: 'Menu sluiten', carrello: 'Winkelwagen', articoli: 'artikelen', accedi: 'Inloggen', registrati: 'Registreren', esci: 'Uitloggen', tuoAccount: 'Je account', lingua: 'Taal en valuta', prodottoGenerico: 'je stickers' },
@@ -135,6 +135,6 @@ const nl: Comune = {
 	api: { emailNonValida: 'Vul een geldig e-mailadres in.', iscrizioneNonSalvata: 'We konden je inschrijving niet opslaan.', ospiteNonDisponibile: 'Uploaden als gast niet beschikbaar.', percorsoNonValido: 'Ongeldig pad.', fileTroppoGrande: 'Bestand te groot (maximaal {mb} MB).', permessoNonCreato: 'Uploadtoestemming niet aangemaakt.', recensioneDoppia: 'Je hebt al een beoordeling achtergelaten voor deze bestelling, bedankt!', errore: 'Fout' },
 	recensioni: { clienteVerificato: 'Geverifieerde klant', cliente: 'Klant', titolo: 'Beoordeling' },
 	avvisoLingua: { testo: 'Deze website is ook beschikbaar in het {lingua}.', vai: 'Naar de versie in het {lingua}', resta: 'Hier blijven' },
-	avvisoCorrieri: 'Vervoerders overbelast door het grote aantal zendingen: mogelijke vertragingen bij de levering'
+	avvisoCorrieri: 'Vervoerders overbelast door het grote aantal kerstzendingen: mogelijke vertragingen bij de levering'
 };
 export const comune: Record<Lang, Comune> = { it, en, es, fr, de, nl };
