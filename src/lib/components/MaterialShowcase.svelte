@@ -25,7 +25,7 @@
 		vinile('bianco', 'camp1', 'white', [['lucido']]),
 		vinile('olografico', 'camp6', 'olo', [['olo-inchiostro', 'luce-lettere'], ['olo', 'luce-stampa'], ['metallo', 'luce-lettere']]),
 		vinile('glitterato', 'camp3', 'glitter', [['brillantini', 'luce-lettere']]),
-		/* trasparente: foto in simil trasparenza (camp2-vetro: il bianco di PRINT non c'e', si vede il fondo); il riflesso tiene la sagoma piena di camp2 */
+		/* trasparente: foto in simil trasparenza (camp2-vetro: fondo dell'adesivo grigio molto scuro, il bianco di PRINT non c'e' e li' si vede il blu della pagina); il riflesso tiene la sagoma piena di camp2 */
 		vinile('trasparente', 'camp2-vetro', 'transparent', [['vetro', 'camp2']]),
 		vinile('argento', 'camp4', 'silver', [['metallo', 'luce-lettere']]),
 		vinile('oro', 'camp5-oro', 'gold', [['metallo', 'luce-lettere']]),
@@ -189,7 +189,7 @@
 	.mv__scena--olografico { --pelle: linear-gradient(100deg, hsl(288 88% 70%), hsl(205 88% 68%), hsl(162 80% 62%), hsl(58 90% 66%), hsl(28 92% 68%), hsl(338 88% 70%), hsl(288 88% 70%)); }
 	.mv__scena--glitterato { --pelle: radial-gradient(circle at 20% 30%, #fff 0 1.2px, transparent 1.6px) 0 0 / 11px 13px, radial-gradient(circle at 70% 65%, #ffe9a8 0 1px, transparent 1.5px) 0 0 / 17px 11px, radial-gradient(circle at 45% 80%, #b9e6ff 0 1px, transparent 1.5px) 0 0 / 13px 19px, linear-gradient(115deg, #8f98a5, #d8dde4 38%, #848c97 70%, #c2c9d1); }
 	.mv__scena--trasparente { --forza: 1; }
-	/* attraverso il vinile trasparente l'ombra si vede: piu' leggera, cosi' il fondo resta blu dentro le lettere */
+	/* dentro le lettere di PRINT si vede il fondo della pagina: ombra piu' leggera, cosi' li' resta blu */
 	.mv__scena--trasparente .mv__adesivo { filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.28)); }
 	.mv__scena--trasparente .mv__parola { background: none; -webkit-text-stroke: 2px rgba(255, 255, 255, 0.6); }
 	.mv__scena--argento { --pelle: linear-gradient(105deg, #5c636c, #eff3f7 14%, #98a1ab 28%, #fff 44%, #7c848e 54%, #c6cdd5 64%, #fff 78%, #8d949d 90%, #666d76); }
