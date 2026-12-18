@@ -17,10 +17,16 @@ export interface OrdineGiorno {
 	studio: string | null; prova: string | null; arretrato: boolean; kit: boolean;
 }
 
-export const load: PageServerLoad = async ({ locals: { supabase } }) => {
+/** `?stato=in_spedizione` legge (anche) gli ordini gia' passati in spedizione, `?tutte=1` senza limite di data: per rifare a mano
+ *  i file di ordini gia' avanzati (Mattia, 18/12/2026). Senza parametri: il giro delle 9 di sempre. */
+const STATI = ['in_produzione', 'in_spedizione'];
+
+export const load: PageServerLoad = async ({ url, locals: { supabase } }) => {
+	const stati = (url.searchParams.get('stato') ?? 'in_produzione').split(',').filter((s) => STATI.includes(s));
+	const tutte = url.searchParams.get('tutte') === '1';
 	const { calendar } = await loadSetup(supabase);
 	const oggi = todayIso(calendar), fino = shiftWorkDays(oggi, GIORNI, calendar), vecchio = shiftWorkDays(oggi, -ARRETRATO, calendar);
-	const { data } = await supabase.from('orders').select('*').eq('status', 'in_produzione').or(`ship_by.lte.${fino},ship_by.is.null`).order('ship_by', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).order('id');
+	const { data } = await (() => { const q = supabase.from('orders').select('*').in('status', stati.length ? stati : ['in_produzione']); return tutte ? q : q.or(`ship_by.lte.${fino},ship_by.is.null`); })().order('ship_by', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).order('id');
 	const ordini = ((data ?? []) as OrderRow[])
 		/* le spese di trasporto e simili non si stampano */
 		.filter((r) => !/spese di trasporto|spedizione/i.test(r.description ?? ''))
