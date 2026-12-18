@@ -43,7 +43,7 @@
 	let dragging = $state(false);
 	let fileInput = $state<HTMLInputElement | undefined>();
 	let colInput = $state<HTMLInputElement | undefined>();
-	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; art?: { x: number; y: number; w: number; h: number } | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null }> }>();
+	let engine = $state<{ post: (type: string, detail?: Record<string, unknown>) => void; studio: (what: 'mockup' | 'print' | 'geom' | 'applica' | 'stato' | 'soggetti' | 'rilievo' | 'bianco' | 'vicino' | 'foglioPulito', opts?: Record<string, unknown>) => Promise<{ blob?: Blob; stato?: Record<string, unknown>; glossD?: string; whiteD?: string; zone?: number; nodi?: number; soggetti?: { pathD: string; x: number; y: number; w: number; h: number; nodi: number }[]; foglio?: { w: number; h: number }; unione?: number; fondoPieno?: boolean; tratteggio?: { pezzi: number; passoMm: number; raggioMm: number } | null; trattini?: number; ritoccati?: number; cutW?: number; cutH?: number; bleed?: number; pathD?: string; polys?: [number, number][][] | null; shape?: string; dpi?: number; border?: number; scelte?: number; scelta?: number; pulizie?: { tratteggio: boolean; cornice: boolean }; art?: { x: number; y: number; w: number; h: number } | null; png?: string | null; cut?: { x: number; y: number; w: number; h: number } | null }> }>();
 
 	/* kit: si lavora un adesivo del kit oppure il cavallotto */
 	// svelte-ignore state_referenced_locally
@@ -109,6 +109,7 @@
 	function pick(f: File | null | undefined) {
 		if (!f) return;
 		if (f !== fileAllargato) foglioAllargato = null;
+		fondoPieno = null;
 		file = f;
 		rendered = false;
 		sizeKey = '';
@@ -410,6 +411,11 @@
 		foglioW = v;
 	}
 	let foglioAllargato = $state<{ da: string; a: string; mg: { l: number; t: number; r: number; b: number } } | null>(null);
+	/* FOGLIO A FONDO PIENO (Mattia, 18/12/2026, SP00818): il disegno del cliente arriva fino ai bordi del foglio.
+	   Il motore prende i tagli dal tratteggio che il cliente ha nel file; il foglio NON si allarga mai (resta 1:1
+	   alla misura dell'ordine), in stampa il tratteggio si toglie e il fondo esce di 2 mm oltre il passante */
+	let fondoPieno = $state<{ dalTratteggio: boolean; vicini: number } | null>(null);
+	const ABBONDANZA_FONDO = 2;
 	async function allargaFile(f: File, W: number, H: number, mg: { l: number; t: number; r: number; b: number }): Promise<File | null> {
 		const nome = f.name.replace(/\.[^.]+$/, '') + '_margine';
 		if (ePdf(f)) {
@@ -462,9 +468,14 @@
 			/* PDF alla sua misura: l'altezza e' quella della pagina, non quella (arrotondata al pixel) del disegno del motore */
 			if (pdfFoglio && pdfVettoriale(pdfFoglio)) foglioH = Math.round(pdfFoglio.hMm * 10) / 10;
 			unioneUsata = r.unione ?? 0;
+			fondoPieno = r.fondoPieno ? { dalTratteggio: !!r.tratteggio, vicini: 0 } : null;
+			if (fondoPieno) {
+				const H = r.foglio?.h ?? foglioH, M = MARGINE_FOGLIO;
+				fondoPieno.vicini = list.filter((x) => x.x < M - 0.05 || x.y < M - 0.05 || x.x + x.w > W - M + 0.05 || x.y + x.h > H - M + 0.05).length;
+			}
 			/* 5 mm dal bordo (Mattia, 11/12/2026, SP00762): una sagoma piu' vicina al bordo del file = il foglio si
 			   allarga con un margine bianco (il disegno resta 1:1 e al suo posto) e si rilegge */
-			if (file && file !== fileAllargato && !composto) {
+			if (file && file !== fileAllargato && !composto && !r.fondoPieno) {
 				const H = r.foglio?.h ?? foglioH, M = MARGINE_FOGLIO;
 				const su = (v: number) => (v > 0.05 ? Math.ceil(v * 2) / 2 : 0);
 				const mg = { l: su(M - Math.min(...list.map((x) => x.x))), t: su(M - Math.min(...list.map((x) => x.y))), r: su(Math.max(...list.map((x) => x.x + x.w)) - (W - M)), b: su(Math.max(...list.map((x) => x.y + x.h)) - (H - M)) };
@@ -490,6 +501,7 @@
 			if (mio !== soggToken) return;
 			soggErr = e instanceof Error ? e.message : String(e);
 			sogg = [];
+			fondoPieno = null;
 		} finally { if (mio === soggToken) soggBusy = false; }
 	}
 
@@ -837,6 +849,7 @@
 	async function artworkFoglio() {
 		if (!file) throw new Error('Carica il file del cliente.');
 		if (!sogg.length) throw new Error('Nessun adesivo riconosciuto nel foglio.');
+		if (fondoPieno) return artworkFondoPieno();
 		if (ePdf(file)) {
 			const p = pdfFoglio;
 			if (!p) throw new Error('Il PDF del cliente non è ancora stato letto: aspetta l’anteprima e riprova.');
@@ -867,6 +880,33 @@
 		const pathD = sogg.map((x) => spostaPath(x.pathD, x.x, x.y)).join(' ');
 		traceInfo = `${sogg.length} adesivi · ${nodiF} punti di ancoraggio in tutto · grafica a ${Math.round((cv.width / foglioW) * 25.4)} dpi`;
 		return { png: new Uint8Array(await blob.arrayBuffer()), cutW: foglioW, cutH: foglioH, bleed: 0, pathD };
+	}
+
+	/* foglio a fondo pieno: la grafica del motore senza il tratteggio (e senza gli angoli trasparenti),
+	   alla misura del foglio, con il fondo che esce di ABBONDANZA_FONDO mm (bordi del file ripetuti) */
+	async function artworkFondoPieno() {
+		if (!engine) throw new Error('Il motore non è pronto.');
+		const r = await engine.studio('foglioPulito', { foglioW: +foglioW });
+		if (!r.blob) throw new Error('Il motore non ha restituito la grafica del foglio.');
+		const img = await caricaImg(URL.createObjectURL(r.blob));
+		const W = img.naturalWidth, H = img.naturalHeight, k = W / +foglioW, B = Math.round(ABBONDANZA_FONDO * k);
+		const cv = document.createElement('canvas');
+		cv.width = W + 2 * B; cv.height = H + 2 * B;
+		const g = cv.getContext('2d')!;
+		g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+		g.drawImage(img, B, B);
+		/* abbondanza: l'ultima riga e l'ultima colonna del disegno ripetute fino al bordo dell'immagine */
+		g.drawImage(img, 0, 0, 1, H, 0, B, B, H);
+		g.drawImage(img, W - 1, 0, 1, H, W + B, B, B, H);
+		g.drawImage(cv, 0, B, cv.width, 1, 0, 0, cv.width, B);
+		g.drawImage(cv, 0, B + H - 1, cv.width, 1, 0, B + H, cv.width, B);
+		const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/png'));
+		if (!blob) throw new Error('Non riesco a preparare la grafica.');
+		const { spostaPath } = await import('$lib/studio/path');
+		const pathD = sogg.map((x) => spostaPath(x.pathD, x.x, x.y)).join(' ');
+		const bleed = B / k;
+		traceInfo = `${sogg.length} adesivi · ${nodiF} punti di ancoraggio in tutto · foglio a fondo pieno: ${fondoPieno?.dalTratteggio ? `tratteggio tolto (${r.trattini ?? 0} px ritoccati)` : 'nessun tratteggio'}, fondo ${ABBONDANZA_FONDO} mm oltre il passante · grafica a ${Math.round(k * 25.4)} dpi${ePdf(file) ? ' (PDF ridisegnato: non resta vettoriale)' : ''}`;
+		return { png: new Uint8Array(await blob.arrayBuffer()), cutW: +foglioW, cutH: H / k, bleed, pathD };
 	}
 
 	let busy = $state<'' | 'mockup' | 'print' | 'strip' | 'dls'>('');
@@ -1723,6 +1763,7 @@
 					<button type="button" class="st-tool" disabled={!sogg.length} onclick={apriLente}>🔍 Tracciato da vicino</button>
 					{#if !composto}<button type="button" class="st-tool st-tool--blue" disabled={soggBusy} onclick={rilevaSoggetti}>↻ Rileggi</button>{/if}
 					<span class="st-note">{composto ? `${sogg.length} adesivi dal foglio composto sul sito · ${nodiF} punti di ancoraggio` : sogg.length ? `${sogg.length} adesivi riconosciuti · ${nodiF} punti di ancoraggio` : 'Nessun adesivo riconosciuto'}{ritoccato && !composto ? ` · ritoccato (semplifica ${semplifica}, morbido ${morbido})` : ''}</span>
+					{#if fondoPieno && !composto}{#if fondoPieno.dalTratteggio}<p class="st-note" style="width:100%">Foglio a fondo pieno: tagli presi dal tratteggio del file ({sogg.length} adesivi). Il foglio resta {foglioW} × {foglioH.toFixed(1)} mm, in stampa il tratteggio si toglie e il fondo esce di {ABBONDANZA_FONDO} mm oltre il passante.{#if fondoPieno.vicini} <b>{fondoPieno.vicini} {fondoPieno.vicini === 1 ? 'adesivo è' : 'adesivi sono'} a meno di 5 mm dal bordo del foglio.</b>{/if}</p>{:else if sogg.length <= 1}<p class="st-err" style="width:100%">Foglio a fondo pieno senza tratteggio: il disegno arriva fino ai bordi e non trovo i tagli degli adesivi. Non stampare: i tagli vanno disegnati a mano.</p>{:else}<p class="st-warn" style="width:100%">Foglio a fondo pieno senza tratteggio: tagli dallo scontorno, controllali con la lente. Il foglio resta alla misura dell’ordine, il fondo esce di {ABBONDANZA_FONDO} mm oltre il passante.</p>{/if}{/if}
 					{#if foglioAllargato && !composto}<p class="st-warn">Foglio allargato da {foglioAllargato.da} a {foglioAllargato.a} mm (margine bianco{foglioAllargato.mg.l ? ` ${foglioAllargato.mg.l} mm a sinistra` : ''}{foglioAllargato.mg.t ? ` ${foglioAllargato.mg.t} mm sopra` : ''}{foglioAllargato.mg.r ? ` ${foglioAllargato.mg.r} mm a destra` : ''}{foglioAllargato.mg.b ? ` ${foglioAllargato.mg.b} mm sotto` : ''}): ogni sagoma resta ad almeno 5 mm dal bordo. Il disegno del cliente è 1:1, al suo posto.</p>{/if}
 					{#if pulizia && !pulizia.ok}<p class="st-note st-trace" style="color:#b3261e;font-weight:700;width:100%">⚠ Tracciato frastagliato: {pulizia.zigzag100} zig-zag ogni 10 cm di contorno. Guardalo con la lente, alza Semplifica e Morbido prima di stampare.</p>{/if}
 				</div>
@@ -1763,7 +1804,7 @@
 					<p class="st-note">Il bordo si allarga o si stringe finché il taglio non cade sul bordo bianco del file. L’unione tiene insieme le parti staccate di uno stesso adesivo: alzala se un adesivo esce spezzato, abbassala se due adesivi vicini si uniscono.</p>
 					<button type="button" class="st-tool st-tool--blue" disabled={soggBusy} onclick={rilevaSoggetti}>{soggBusy ? 'Cerco…' : 'Rileggi il foglio'}</button>
 					{#if soggErr}<p class="st-err">{soggErr}</p>{/if}
-					{#if sogg.length === 1 && !soggErr}<p class="st-warn">Ho trovato un solo adesivo: se nel foglio ce ne sono di più, abbassa l’unione delle parti (per esempio {(unioneUsata / 2).toFixed(1)} mm) e premi Rileggi.</p>{/if}
+					{#if sogg.length === 1 && !soggErr && !fondoPieno}<p class="st-warn">Ho trovato un solo adesivo: se nel foglio ce ne sono di più, abbassa l’unione delle parti (per esempio {(unioneUsata / 2).toFixed(1)} mm) e premi Rileggi.</p>{/if}
 				</div>
 				{/if}
 				<div class="st-actions">

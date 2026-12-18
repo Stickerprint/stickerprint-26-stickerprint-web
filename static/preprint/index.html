@@ -3665,6 +3665,146 @@ function togliFiletti(m,w,h){
   if(tolti)for(let i=0;i<w*h;i++)if(m[i]&&via[lab[i]])m[i]=0;
   return tolti;}
 /* ==========================================================================
+   FOGLIO A FONDO PIENO (Mattia, 18/12/2026, SP00818)
+   Il cliente manda il foglio gia' impaginato con un fondo che arriva fino ai bordi (il blu con i disegni
+   tecnici) e gli adesivi segnati dal tratteggio fucsia del sito. Lo scontorno vede UN adesivo grande
+   quanto il foglio: lo Studio allargava il foglio con margini bianchi e non tagliava gli adesivi.
+   Qui i tagli si prendono dal tratteggio del file: i trattini (sottili, viola/fucsia anche quando sono
+   sfumati sul celeste) si saldano con un raggio pari a meta' della loro distanza e ogni VUOTO chiuso
+   dall'anello e' l'interno di un adesivo. Due anelli che si toccano restano due adesivi, perche' si
+   prendono i vuoti e non gli anelli. Il taglio passa al centro del tratteggio.
+   Prototipo e banco: impaginazione/lavori/fondo-pieno.
+   ========================================================================== */
+/** i trattini del taglio nel disegno RGBA: 1 = trattino. ppm = pixel per mm */
+function trattiniFoglio(d,w,h,ppm){
+  const N=w*h,P=new Float32Array(N),op=new Uint8Array(N);
+  for(let i=0,p=0;i<N;i++,p+=4){if(d[p+3]>=128){op[i]=1;P[i]=d[p]+d[p+2]-2*d[p+1];}}
+  /* media locale del "viola" (immagine integrale): un trattino spicca sul suo intorno */
+  const W1=w+1,I=new Float64Array(W1*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=P[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+s;}}
+  const R=Math.max(4,Math.round(0.75*ppm)),m=new Uint8Array(N);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    for(let x=0;x<w;x++){const i=y*w+x;if(!op[i])continue;const p=i*4,r=d[p],g=d[p+1],b=d[p+2];
+      const forte=r-g>80&&b-g>20&&r>150;
+      if(!forte){if(!(P[i]>25&&b-g>15&&r-g>-25))continue;
+        const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1);
+        const mu=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0));
+        if(P[i]-mu<=45)continue;}
+      m[i]=1;}}
+  /* solo pezzi SOTTILI: un disegno viola pieno non e' un tratteggio */
+  const inv=new Uint8Array(N);for(let i=0;i<N;i++)inv[i]=m[i]?0:1;
+  const e2=edt2d(inv,w,h),maxT=Math.max(2,0.35*ppm),maxT2=maxT*maxT;
+  const lab=new Int32Array(N).fill(-1),st=[],pezzi=[];
+  for(let s=0;s<N;s++){if(!m[s]||lab[s]>=0)continue;const k=pezzi.length;
+    st.length=0;st.push(s);lab[s]=k;let a=0,sx=0,sy=0,mx=0;const pix=[];
+    while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;a++;sx+=x;sy+=y;pix.push(i);if(e2[i]>mx)mx=e2[i];
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;
+        for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;const j=yy*w+xx;if(m[j]&&lab[j]<0){lab[j]=k;st.push(j);}}}}
+    const ok=mx<=maxT2&&a>=2;
+    if(!ok)for(const i of pix)m[i]=0;
+    pezzi.push({ok,cx:sx/a,cy:sy/a,t:Math.sqrt(mx)});}
+  const buoni=pezzi.filter(q=>q.ok);
+  return {m,pezzi:buoni};}
+/** tagli dal tratteggio: null se il file non ne ha */
+function tagliDaTratteggio(foglioW){
+  const src=S.srcVero||S.src;if(!src)return null;
+  const W0=src.width,H0=src.height,k=Math.min(1,3000/Math.max(W0,H0));
+  const w=Math.max(1,Math.round(W0*k)),h=Math.max(1,Math.round(H0*k));
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(src,0,0,w,h);
+  const r=tagliTratteggioPx(cx.getImageData(0,0,w,h).data,w,h,foglioW);
+  S.fondoPieno=r?{trattini:r.trattini,w,h,foglioW}:null;
+  return r;}
+/** parte pura (provata fuori dal browser): disegno RGBA → tagli in mm */
+function tagliTratteggioPx(d,w,h,foglioW){
+  const mmPerPx=foglioW/w,ppm=1/mmPerPx,N=w*h;
+  const {m,pezzi}=trattiniFoglio(d,w,h,ppm);
+  if(pezzi.length<12)return null;
+  /* passo del tratteggio: distanza mediana fra un trattino e il piu' vicino */
+  const C=pezzi,n=C.length,passo=Math.max(1,Math.ceil(n/700)),dd=[];
+  for(let a=0;a<n;a+=passo){let b2=1e18;for(let b=0;b<n;b++){if(b===a)continue;const q=(C[b].cx-C[a].cx)**2+(C[b].cy-C[a].cy)**2;if(q<b2)b2=q;}dd.push(Math.sqrt(b2));}
+  dd.sort((x,y)=>x-y);const nn=dd[dd.length>>1];
+  const ts=C.map(q=>q.t).sort((x,y)=>x-y),mezzo=Math.max(0.5,ts[ts.length>>1]);
+  const rr=Math.max(2,Math.min(1.2*ppm,0.75*nn));
+  const anello=dilateM(m,w,h,rr);
+  /* i vuoti chiusi dagli anelli (non raggiungibili dal bordo del file) */
+  const lab=new Int32Array(N).fill(-1),st=[],vuoti=[];
+  const fuori=new Uint8Array(N);
+  {const push=i=>{if(!anello[i]&&!fuori[i]){fuori[i]=1;st.push(i);}};
+   for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+   while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w);}}
+  const minA=25*ppm*ppm;
+  for(let s=0;s<N;s++){if(anello[s]||fuori[s]||lab[s]>=0)continue;const k=vuoti.length;
+    st.length=0;st.push(s);lab[s]=k;let a=0,x0=w,x1=-1,y0=h,y1=-1;
+    while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&!anello[i-1]&&lab[i-1]<0){lab[i-1]=k;st.push(i-1);}
+      if(x<w-1&&!anello[i+1]&&lab[i+1]<0){lab[i+1]=k;st.push(i+1);}
+      if(y>0&&!anello[i-w]&&lab[i-w]<0){lab[i-w]=k;st.push(i-w);}
+      if(y<h-1&&!anello[i+w]&&lab[i+w]<0){lab[i+w]=k;st.push(i+w);}}
+    vuoti.push({a,x0,y0,x1,y1});}
+  /* LA FORMA si prende dal lato ESTERNO dell'anello (quello che confina col fondo del foglio), non dal vuoto:
+     dentro l'adesivo possono esserci scritte fucsia che sembrano trattini (SCORPION sulla gomma) e
+     mangerebbero il taglio. Ogni punto dentro gli anelli va al vuoto piu' vicino (due anelli che si
+     toccano si dividono a meta'), e dal bordo esterno si rientra fino al centro del tratteggio */
+  const tieni=vuoti.map(v=>v.a>=minA),zona=new Int32Array(N).fill(-1),Dz=new Float32Array(N).fill(1e9);
+  for(let i=0;i<N;i++){const k=lab[i];if(k>=0&&tieni[k]){zona[i]=k;Dz[i]=0;}}
+  {const S2=Math.SQRT2,passa=(i,j,c)=>{if(zona[j]>=0&&Dz[j]+c<Dz[i]){Dz[i]=Dz[j]+c;zona[i]=zona[j];}};
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(fuori[i])continue;
+     if(x>0)passa(i,i-1,1);if(y>0){passa(i,i-w,1);if(x>0)passa(i,i-w-1,S2);if(x<w-1)passa(i,i-w+1,S2);}}
+   for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;if(fuori[i])continue;
+     if(x<w-1)passa(i,i+1,1);if(y<h-1){passa(i,i+w,1);if(x<w-1)passa(i,i+w+1,S2);if(x>0)passa(i,i+w-1,S2);}}}
+  const rientra=rr+Math.max(0,mezzo-0.5);
+  const dev=Math.max(0.45,0.12/mmPerPx),out=[],lungo=new Uint8Array(N);
+  for(let k=0;k<vuoti.length;k++){const v=vuoti[k];if(!tieni[k])continue;
+    const pad=Math.ceil(2*rr+4*mezzo)+6,X0=Math.max(0,v.x0-pad),Y0=Math.max(0,v.y0-pad),X1=Math.min(w-1,v.x1+pad),Y1=Math.min(h-1,v.y1+pad);
+    const bw=X1-X0+3,bh=Y1-Y0+3,sub=new Uint8Array(bw*bh);
+    for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const i=y*w+x;if(!fuori[i]&&zona[i]===k)sub[(y-Y0+1)*bw+(x-X0+1)]=1;}
+    fillHoles(sub,bw,bh);
+    let U=largestComponent(erodeM(sub,bw,bh,rientra),bw,bh);fillHoles(U,bw,bh);
+    /* il contorno del taglio, per togliere in stampa SOLO i trattini che ci stanno sopra (non le scritte fucsia dell'adesivo) */
+    for(let y=1;y<bh-1;y++)for(let x=1;x<bw-1;x++){const i=y*bw+x;if(U[i]&&(!U[i-1]||!U[i+1]||!U[i-bw]||!U[i+bw])){const gx=x+X0-1,gy=y+Y0-1;if(gx>=0&&gy>=0&&gx<w&&gy<h)lungo[gy*w+gx]=1;}}
+    const loops=traceLoops(U,bw,bh);if(!loops.length)continue;
+    const c=contourOne(loops[0],{maxDevPx:dev,cornerDeg:42,smooth:0.85});if(!c)continue;
+    let fx0=1e9,fy0=1e9,fx1=-1e9,fy1=-1e9;
+    c.flat.forEach(q=>{if(q[0]<fx0)fx0=q[0];if(q[0]>fx1)fx1=q[0];if(q[1]<fy0)fy0=q[1];if(q[1]>fy1)fy1=q[1];});
+    const P2=c.P.map(q=>[(q[0]-fx0)*mmPerPx,(q[1]-fy0)*mmPerPx]),A=turnAngles(P2,Math.max(2.5,dev*mmPerPx*2));
+    out.push({pathD:pathOf(P2,A,c.sm,c.cr),x:(X0-1+fx0)*mmPerPx,y:(Y0-1+fy0)*mmPerPx,w:(fx1-fx0)*mmPerPx,h:(fy1-fy0)*mmPerPx,nodi:c.nodes});}
+  if(!out.length)return null;
+  out.sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  {const d2=edt2d(lungo,w,h),fascia=mezzo+Math.max(1.5,0.35*ppm),f2=fascia*fascia;for(let i=0;i<N;i++)if(m[i]&&d2[i]>f2)m[i]=0;}
+  return {soggetti:out,trattini:m,info:{pezzi:pezzi.length,passoMm:+(nn*mmPerPx).toFixed(2),raggioMm:+(rr*mmPerPx).toFixed(2)}};}
+/** il foglio da stampare senza il tratteggio: ogni trattino (e il fondo trasparente lungo il bordo del file,
+    gli angoli arrotondati) si riempie col colore che ha attorno, a strati dall'esterno verso l'interno */
+function foglioPulito(o){
+  const src=S.srcVero||S.src,fp=S.fondoPieno;if(!src)throw new Error('Nessun file caricato');
+  const w=src.width,h=src.height,N=w*h;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(src,0,0);
+  const im=cx.getImageData(0,0,w,h),d=im.data;
+  let via=new Uint8Array(N),nT=0;
+  if(fp&&fp.trattini){const kx=fp.w/w,ky=fp.h/h;
+    for(let y=0;y<h;y++){const yy=Math.min(fp.h-1,(y*ky)|0);for(let x=0;x<w;x++){if(fp.trattini[yy*fp.w+Math.min(fp.w-1,(x*kx)|0)]){via[y*w+x]=1;nT++;}}}
+    via=dilateM(via,w,h,Math.max(1.5,1.5*w/fp.w));}
+  /* trasparenze toccate dal bordo, entro 8 mm dal bordo: il fondo arriva fino al taglio passante */
+  const fw=+(o&&o.foglioW)>0?+o.foglioW:(fp&&fp.foglioW)||210,lim=Math.round(8*w/fw),st=[],vis=new Uint8Array(N);
+  const push=i=>{if(!vis[i]&&d[i*4+3]<250){vis[i]=1;st.push(i);}};
+  for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+  while(st.length){const i=st.pop(),x=i%w,y=(i/w)|0;if(Math.min(x,y,w-1-x,h-1-y)>lim)continue;via[i]=1;
+    if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w);}
+  let todo=[];for(let i=0;i<N;i++)if(via[i])todo.push(i);
+  const tot=todo.length;
+  while(todo.length){const resta=[],fatti=[];
+    for(const i of todo){const x=i%w,y=(i/w)|0;let r=0,g=0,b=0,c=0;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;
+        for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;const j=yy*w+xx;if(via[j])continue;
+          const a=d[j*4+3]/255;r+=d[j*4]*a+255*(1-a);g+=d[j*4+1]*a+255*(1-a);b+=d[j*4+2]*a+255*(1-a);c++;}}
+      if(c)fatti.push(i,r/c,g/c,b/c);else resta.push(i);}
+    if(!fatti.length)break;
+    for(let q=0;q<fatti.length;q+=4){const i=fatti[q],p=i*4;d[p]=fatti[q+1];d[p+1]=fatti[q+2];d[p+2]=fatti[q+3];d[p+3]=255;via[i]=0;}
+    todo=resta;}
+  cx.putImageData(im,0,0);
+  return new Promise((ok,ko)=>cv.toBlob(b=>b?ok({blob:b,trattini:nT,ritoccati:tot}):ko(new Error('grafica non preparata')),'image/png'));}
+/* ==========================================================================
    FOGLIO DI ADESIVI — PIU' SOGGETTI IN UN FILE SOLO
    Il cliente manda un foglio con dentro sei, otto, dodici adesivi diversi.
    Qui il disegno si divide in soggetti e per ognuno si ricava il suo tracciato,
@@ -3714,6 +3854,21 @@ function soggettiFoglio(o){
       const G2=prova(r2);
       if(nComp(G2,w,h,minComp)>=2){G=G2;scelto=r2;break;}
     }
+  }
+  /* FOGLIO A FONDO PIENO (SP00818, 18/12/2026): il disegno copre quasi tutto il bordo del file e lo scontorno
+     vede un adesivo solo. I tagli si prendono dal tratteggio del file; senza tratteggio si dice allo Studio,
+     che avvisa e non allarga il foglio */
+  S.fondoPieno=null;
+  let fondoPieno=false;
+  /* il bordo del FILE (non dello scontorno, che sul fondo uniforme puo' togliere un pezzo di fondo) e' colorato quasi
+     tutto: carta bianca o trasparente vuol dire foglio normale */
+  if(S.work&&S.work.w===w&&S.work.h===h){const dw=S.work.data;let tot=0,pieni=0;
+   const conta=i=>{tot++;const p=i*4;if(dw[p+3]>=128&&Math.min(dw[p],dw[p+1],dw[p+2])<225)pieni++;};
+   for(let x=0;x<w;x++){conta(x);conta((h-1)*w+x);}for(let y=1;y<h-1;y++){conta(y*w);conta(y*w+w-1);}
+   fondoPieno=tot>0&&pieni/tot>=0.85;}
+  if(fondoPieno){
+    let t=null;try{t=tagliDaTratteggio(foglioW);}catch(e){console.warn('tagli dal tratteggio saltati',e);}
+    if(t)return {soggetti:t.soggetti,foglio:{w:foglioW,h:h*mmPerPx},unione:0,bordo,px:[w,h],fondoPieno:true,tratteggio:t.info};
   }
   /* etichette dei gruppi */
   const lab=new Int32Array(w*h).fill(-1);const st=[];let n=0;const box=[];
@@ -3789,7 +3944,7 @@ function soggettiFoglio(o){
     });
   }
   out.sort((a,b)=>(a.y-b.y)||(a.x-b.x));
-  return {soggetti:out,foglio:{w:foglioW,h:h*mmPerPx},unione:+(scelto*mmPerPx).toFixed(2),bordo,px:[w,h]};}
+  return {soggetti:out,foglio:{w:foglioW,h:h*mmPerPx},unione:+(scelto*mmPerPx).toFixed(2),bordo,px:[w,h],fondoPieno,tratteggio:null};}
 function computeMask(){
   const w=S.work.w,h=S.work.h,d=S.work.data;
   let m=null,src='';
@@ -8954,6 +9109,8 @@ function ppGeoUI(){
         /* 'rilievo' = le zone in rilievo in tracciato (tinta RDG_GLOSS nel file di stampa) */
         if(d.what==='rilievo'){ send('studio',{id:d.id,ok:true,...rilievoVettoriale()}); return; }
         if(d.what==='soggetti'){ send('studio',{id:d.id,ok:true,...soggettiFoglio(d)}); return; }
+        /* 'foglioPulito' = foglio a fondo pieno: la grafica di stampa senza il tratteggio del taglio */
+        if(d.what==='foglioPulito'){ foglioPulito(d).then(r=>send('studio',{id:d.id,ok:true,...r}),e=>send('studio',{id:d.id,ok:false,error:String(e&&e.message||e)})); return; }
         if(d.what==='geom'){ send('studio',{id:d.id,ok:true,pathD:S.pathD,polys:S.polys||null,shape:CL.shape,cutW:S.cutW,cutH:S.cutH,bleed:S.bleed||0,border:borderMM()}); return; }
         /* lo studio puo' passare il SUO tracciato (liscio, pochi nodi): mockup e grafica di stampa
            vengono disegnati su quello, cosi' bordo bianco, stampa e taglio coincidono */
