@@ -12,7 +12,7 @@
 	 * `kit-*.webp` nascono dai file di stampa del kit (grafica composta sul materiale, `-luce` = dove il materiale
 	 * si vede attraverso l'inchiostro, `-nudo` = dove e' nudo, `kit-rilievo-sx/dx` = le due mappe di luce del rilievo).
 	 * La sagoma e' quella del taglio vero, non della stampa (oro: la linea di taglio del file; pallone: 66 mm su 70 stampati).
-	 * Nel kit argento e oro hanno in piu' lo strato `specchio` sul materiale nudo, il resinato l'ombra della cupola.
+	 * Argento e oro hanno lo strato `specchio` sul materiale nudo (in home e nel kit); nel kit il resinato ha l'ombra della cupola.
 	 */
 	import { onMount } from 'svelte';
 	import { usaLingua } from '$lib/traduzioni';
@@ -34,8 +34,8 @@
 		vinile('glitterato', 'camp3', 'glitter', [['brillantini', 'luce-lettere']]),
 		/* trasparente: foto in simil trasparenza (camp2-vetro: fondo dell'adesivo grigio molto scuro, il bianco di PRINT non c'e' e li' si vede il blu della pagina); il riflesso tiene la sagoma piena di camp2 */
 		vinile('trasparente', 'camp2-vetro', 'transparent', [['vetro', 'camp2']]),
-		vinile('argento', 'camp4', 'silver', [['metallo', 'luce-lettere']]),
-		vinile('oro', 'camp5-oro', 'gold', [['metallo', 'luce-lettere']]),
+		vinile('argento', 'camp4', 'silver', [['specchio', 'luce-stampa'], ['metallo', 'luce-lettere']]),
+		vinile('oro', 'camp5-oro', 'gold', [['specchio', 'luce-stampa'], ['metallo', 'luce-lettere']]),
 		{ id: 'rilievo', foto: 'camp12', w: 1009, h: 799, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'luce-rilievo-sx'], ['rilievo-dx', 'luce-rilievo-dx'], ['vernice', 'luce-lettere']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
 		{ id: 'resinato', foto: 'camp7-720', w: 720, h: 715, mini: '/images/estimator/res/round_res.webp', luci: [['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') }
 	];
@@ -191,11 +191,11 @@
 	/* cromo (argento, oro) e lampo sull'olografico: bande chiare e scure che scorrono, come su uno specchio */
 	.mv__luce--metallo { background-image: linear-gradient(104deg, transparent 18%, rgba(0, 0, 0, 0.45) 30%, rgba(255, 255, 255, 0.95) 43%, rgba(255, 255, 255, 0.25) 49%, rgba(0, 0, 0, 0.4) 57%, rgba(255, 255, 255, 0.7) 67%, transparent 80%); background-size: 300% 100%; background-position: calc(50% - var(--ry) * 62%) 0; mix-blend-mode: overlay; }
 	.mv__scena--olografico .mv__luce--metallo { opacity: 0.55; }
-	/* specchio (kit, sul materiale nudo): il riflesso di una stanza, con stacchi netti fra chiaro e scuro che scorrono; sopra, cielo chiaro in alto e pavimento scuro in basso */
+	/* specchio (argento e oro, sul materiale nudo: le lettere «PRINT» in home, le maschere `-nudo` nel kit): il riflesso di una stanza, con stacchi netti fra chiaro e scuro che scorrono; sopra, cielo chiaro in alto e pavimento scuro in basso */
 	.mv__luce--specchio { --cielo: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 42%, rgba(8, 14, 30, 0) 58%, rgba(8, 14, 30, 0.3)); background-size: 100% 100%, 340% 100%; background-position: 0 0, calc(50% - var(--ry) * 72% + var(--rx) * 14%) 0; }
 	.mv__scena--argento .mv__luce--specchio { background-image: var(--cielo), linear-gradient(102deg, #cfd7e0 0%, #f9fbfd 8%, #9aa6b3 15%, #333b46 20.5%, #1a2028 22.5%, #6f7a87 25%, #dfe6ed 35%, #fff 44%, #eef2f6 50%, #b9c3ce 55%, #5a6470 61%, #262d37 63%, #8f9aa7 66%, #eef2f6 76%, #fff 83%, #a8b2be 92%, #d6dde5 100%); }
 	.mv__scena--oro .mv__luce--specchio { background-image: var(--cielo), linear-gradient(102deg, #e6cf8e 0%, #fff9e0 8%, #cfae62 15%, #7a5f25 20.5%, #5b4418 22.5%, #b3924a 25%, #f1dfa6 35%, #fffdf0 44%, #f7ebc2 50%, #dcc27e 55%, #99793a 61%, #664e1c 63%, #bf9f57 66%, #f6e8b6 76%, #fffdf0 83%, #d2b46c 92%, #ead79c 100%); }
-	.mv--kit .mv__scena--argento .mv__luce--metallo, .mv--kit .mv__scena--oro .mv__luce--metallo { opacity: 0.8; }
+	.mv__scena--argento .mv__luce--metallo, .mv__scena--oro .mv__luce--metallo { opacity: 0.8; }
 	/* brillantini: due tasselli di granelli che scorrono in versi opposti; si accende solo dove coincidono, quindi sfarfalla */
 	.mv__luce--brillantini { background-image: url(/images/campioni/luce-brillantini-a.webp), url(/images/campioni/luce-brillantini-b.webp); background-repeat: repeat; background-size: 176px 176px, 214px 214px; background-position: calc(var(--ry) * 44px) calc(var(--rx) * 30px), calc(var(--ry) * -36px) calc(var(--rx) * -24px); background-blend-mode: multiply; mix-blend-mode: screen; filter: brightness(2.6) contrast(1.25); }
 	/* rilievo: due mappe di luce (da sinistra e da destra) che si danno il cambio, piu' il lucido della vernice sulle lettere */
