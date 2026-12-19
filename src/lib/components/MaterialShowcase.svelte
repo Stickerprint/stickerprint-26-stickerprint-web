@@ -11,6 +11,8 @@
 	 * Con `serie="kit"` (pagina /campioni) gli adesivi sono quelli del kit campioni, uno per materiale: le foto
 	 * `kit-*.webp` nascono dai file di stampa del kit (grafica composta sul materiale, `-luce` = dove il materiale
 	 * si vede attraverso l'inchiostro, `-nudo` = dove e' nudo, `kit-rilievo-sx/dx` = le due mappe di luce del rilievo).
+	 * La sagoma e' quella del taglio vero, non della stampa (oro: la linea di taglio del file; pallone: 66 mm su 70 stampati).
+	 * Nel kit argento e oro hanno in piu' lo strato `specchio` sul materiale nudo, il resinato l'ombra della cupola.
 	 */
 	import { onMount } from 'svelte';
 	import { usaLingua } from '$lib/traduzioni';
@@ -18,7 +20,7 @@
 	let { serie = 'logo' }: { serie?: 'logo' | 'kit' } = $props();
 
 	const C = '/images/campioni/';
-	type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina';
+	type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'specchio' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina' | 'resina-ombra';
 	/* `larga`: larghezza dell'adesivo in % del palco (74 se manca), per le sagome alte o strette del kit */
 	type Voce = { id: string; foto: string; w: number; h: number; larga?: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
 	const vinile = (id: string, foto: string, mini: string, luci: Voce['luci']): Voce => {
@@ -42,10 +44,10 @@
 	const KIT = (): Voce[] => [
 		kit('glitterato', 727, 900, 47, 'glitter', [['brillantini', 'kit-glitterato-luce']]),
 		kit('olografico', 516, 900, 35, 'olo', [['olo-inchiostro', 'kit-olografico-luce'], ['olo', 'kit-olografico-nudo'], ['metallo', 'kit-olografico-luce']]),
-		{ id: 'resinato', foto: 'kit-resinato', w: 720, h: 720, mini: '/images/estimator/res/round_res.webp', luci: [['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') },
-		{ id: 'rilievo', foto: 'kit-rilievo', w: 900, h: 900, larga: 56, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'kit-rilievo-sx'], ['rilievo-dx', 'kit-rilievo-dx'], ['vernice', 'kit-rilievo-luce']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
-		kit('argento', 900, 328, 80, 'silver', [['metallo', 'kit-argento-luce']]),
-		kit('oro', 900, 721, 64, 'gold', [['metallo', 'kit-oro-luce']]),
+		{ id: 'resinato', foto: 'kit-resinato', w: 720, h: 720, mini: '/images/estimator/res/round_res.webp', luci: [['resina-ombra'], ['resina']], nome: t('home.materiali.extra.resinato.nome'), alt: t('home.materiali.extra.resinato.alt'), href: path('/adesivi-resinati') },
+		{ id: 'rilievo', foto: 'kit-rilievo', w: 899, h: 900, larga: 56, mini: `${C}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'kit-rilievo-sx'], ['rilievo-dx', 'kit-rilievo-dx'], ['vernice', 'kit-rilievo-luce']], nome: t('home.materiali.extra.rilievo.nome'), alt: t('home.materiali.extra.rilievo.alt'), href: path('/adesivi-rilievo') },
+		kit('argento', 900, 328, 80, 'silver', [['specchio', 'kit-argento-nudo'], ['metallo', 'kit-argento-luce']]),
+		kit('oro', 900, 720, 64, 'gold', [['specchio', 'kit-oro-nudo'], ['metallo', 'kit-oro-luce']]),
 		kit('trasparente', 786, 900, 50, 'transparent', [['vetro', 'kit-trasparente-luce']])
 	];
 	// svelte-ignore state_referenced_locally
@@ -122,7 +124,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="mv" use:guarda onmouseenter={() => (sopra = true)} onmouseleave={() => (sopra = false)} onfocusin={() => (sopra = true)} onfocusout={() => (sopra = false)}>
+<div class="mv" class:mv--kit={serie === 'kit'} use:guarda onmouseenter={() => (sopra = true)} onmouseleave={() => (sopra = false)} onfocusin={() => (sopra = true)} onfocusout={() => (sopra = false)}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="mv__palco" bind:this={palco} ontouchstart={giu} ontouchend={su} onpointermove={mouse} onpointerleave={() => (mira.attiva = false)}>
 		{#each VOCI as m, n (m.id)}
@@ -170,6 +172,8 @@
 	/* l'adesivo (un link alla sua pagina): fuori l'ingresso (gira di taglio e si apre), dentro il dondolio in 3D che segue --ry e --rx */
 	.mv__entra { display: block; position: relative; z-index: 1; width: min(calc(var(--w, 74) * 1%), calc(var(--w, 74) * 6.22px)); transform: perspective(900px) rotateY(-70deg) scale(0.86); transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
 	.mv__scena--resinato .mv__entra { --w: 56; }
+	/* kit: l'adesivo argento e' largo e basso, sta un po' piu' giu' sul palco */
+	.mv--kit .mv__scena--argento .mv__entra { top: 7cqw; }
 	.mv__scena.is-on .mv__entra { transform: perspective(900px) rotateY(0deg) scale(1); }
 	.mv__pezzo { position: relative; transform: perspective(900px) rotateZ(-4deg) rotateY(calc(var(--ry) * 24deg)) rotateX(calc(var(--rx) * -13deg)) translateY(calc(var(--rx) * -7px)); will-change: transform; }
 	.mv__adesivo { display: block; width: 100%; height: 100%; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.5)); }
@@ -187,6 +191,11 @@
 	/* cromo (argento, oro) e lampo sull'olografico: bande chiare e scure che scorrono, come su uno specchio */
 	.mv__luce--metallo { background-image: linear-gradient(104deg, transparent 18%, rgba(0, 0, 0, 0.45) 30%, rgba(255, 255, 255, 0.95) 43%, rgba(255, 255, 255, 0.25) 49%, rgba(0, 0, 0, 0.4) 57%, rgba(255, 255, 255, 0.7) 67%, transparent 80%); background-size: 300% 100%; background-position: calc(50% - var(--ry) * 62%) 0; mix-blend-mode: overlay; }
 	.mv__scena--olografico .mv__luce--metallo { opacity: 0.55; }
+	/* specchio (kit, sul materiale nudo): il riflesso di una stanza, con stacchi netti fra chiaro e scuro che scorrono; sopra, cielo chiaro in alto e pavimento scuro in basso */
+	.mv__luce--specchio { --cielo: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 42%, rgba(8, 14, 30, 0) 58%, rgba(8, 14, 30, 0.3)); background-size: 100% 100%, 340% 100%; background-position: 0 0, calc(50% - var(--ry) * 72% + var(--rx) * 14%) 0; }
+	.mv__scena--argento .mv__luce--specchio { background-image: var(--cielo), linear-gradient(102deg, #cfd7e0 0%, #f9fbfd 8%, #9aa6b3 15%, #333b46 20.5%, #1a2028 22.5%, #6f7a87 25%, #dfe6ed 35%, #fff 44%, #eef2f6 50%, #b9c3ce 55%, #5a6470 61%, #262d37 63%, #8f9aa7 66%, #eef2f6 76%, #fff 83%, #a8b2be 92%, #d6dde5 100%); }
+	.mv__scena--oro .mv__luce--specchio { background-image: var(--cielo), linear-gradient(102deg, #e6cf8e 0%, #fff9e0 8%, #cfae62 15%, #7a5f25 20.5%, #5b4418 22.5%, #b3924a 25%, #f1dfa6 35%, #fffdf0 44%, #f7ebc2 50%, #dcc27e 55%, #99793a 61%, #664e1c 63%, #bf9f57 66%, #f6e8b6 76%, #fffdf0 83%, #d2b46c 92%, #ead79c 100%); }
+	.mv--kit .mv__scena--argento .mv__luce--metallo, .mv--kit .mv__scena--oro .mv__luce--metallo { opacity: 0.8; }
 	/* brillantini: due tasselli di granelli che scorrono in versi opposti; si accende solo dove coincidono, quindi sfarfalla */
 	.mv__luce--brillantini { background-image: url(/images/campioni/luce-brillantini-a.webp), url(/images/campioni/luce-brillantini-b.webp); background-repeat: repeat; background-size: 176px 176px, 214px 214px; background-position: calc(var(--ry) * 44px) calc(var(--rx) * 30px), calc(var(--ry) * -36px) calc(var(--rx) * -24px); background-blend-mode: multiply; mix-blend-mode: screen; filter: brightness(2.6) contrast(1.25); }
 	/* rilievo: due mappe di luce (da sinistra e da destra) che si danno il cambio, piu' il lucido della vernice sulle lettere */
@@ -200,6 +209,11 @@
 		radial-gradient(70% 70% at calc(50% - var(--ry) * 16%) calc(50% + var(--rx) * 10%), transparent 78%, rgba(255, 255, 255, 0.4) 91%, transparent 99%),
 		radial-gradient(46% 34% at calc(66% - var(--ry) * 20%) calc(78% + var(--rx) * 8%), rgba(120, 190, 255, 0.34), transparent 72%);
 		mix-blend-mode: screen; }
+	/* kit, resinato chiaro: su un adesivo bianco i riflessi non si leggono, lo spessore lo dice l'ombra della cupola, dalla parte opposta alla luce */
+	.mv__luce--resina-ombra { background-image:
+		radial-gradient(52% 44% at calc(70% - var(--ry) * 22%) calc(76% + var(--rx) * 12%), rgba(14, 22, 70, 0.3), rgba(14, 22, 70, 0.1) 55%, transparent 78%),
+		radial-gradient(71% 71% at calc(50% + var(--ry) * 5%) calc(50% - var(--rx) * 4%), transparent 80%, rgba(14, 22, 70, 0.26) 97%);
+		mix-blend-mode: multiply; }
 
 	/* la «pelle» del nome: gli stessi toni delle texture del motore (material-texture.ts) */
 	.mv__scena--bianco { --pelle: linear-gradient(180deg, #fff, #fff); --forza: 1; }
