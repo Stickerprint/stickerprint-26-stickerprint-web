@@ -146,6 +146,19 @@ const it = {
 		aggiungi: 'Aggiungi al carrello',
 		spedizione: '🚀 Spedizione stimata <b>{data}</b> · nessun file da caricare',
 		reelTitolo: 'Kit campioni Stickerprint',
+		/* griglia sotto la vetrina: per ogni adesivo del kit, chi e' (`chi`, il disegno) e come e' fatto (`testo`); l'ordine e' quello di vociKit */
+		grigliaTitolo: 'Otto adesivi,<br /><span class="hl hl--yellow">otto lavorazioni.</span>',
+		grigliaTesto: 'Li riconosci dal disegno. Per ognuno ti raccontiamo materiale, stampa e finitura: così sai cosa scegliere per il tuo.',
+		grigliaVai: 'Configura il tuo',
+		adesivi: {
+			bianco: { chi: 'Il logo Stickerprint', testo: 'Il nostro materiale più scelto. Stampa a colori su vinile bianco, laminazione lucida che protegge e taglio sagomato lungo il contorno del logo.' },
+			glitterato: { chi: 'Il pesce', testo: 'Sul corpo del pesce il colore è stampato direttamente sul vinile glitterato e i brillantini si vedono attraverso. Gambe e bordo hanno sotto una base di bianco e restano pieni. Finitura: vernice lucida.' },
+			olografico: { chi: 'L’accendino «Do the right thing»', testo: 'Il disegno è stampato direttamente sul vinile olografico, così i riflessi arcobaleno passano attraverso il colore. Le scritte sono materiale a vista, senza inchiostro. Solo coperchio e targhetta hanno la base di bianco. Finitura: vernice lucida.' },
+			resinato: { chi: 'Il tondo Stickerprint', testo: 'Stampiamo su vinile bianco e poi versiamo sopra la resina trasparente: forma una cupola lucida, morbida al tatto, che dà spessore e protegge la stampa.' },
+			rilievo: { chi: 'Il pallone «Stickerprint Playground»', testo: 'Stampa UV con vernice applicata solo dove serve: le linee del pallone e le scritte prendono spessore, il fondo arancione resta piatto. Lo senti passando il dito.' },
+			argento: { chi: '«The Sticker Machine»', testo: 'La scritta «stickerprint» è vinile argento cromo a vista: lì non c’è inchiostro e il materiale fa da specchio. Il bianco e l’azzurro di «The Sticker Machine» hanno sotto la base di bianco. Finitura: vernice lucida.' },
+			oro: { chi: 'Lo stemma «Born to be a Sticker Print»', testo: 'Il rosso è stampato sopra una base di bianco, per questo è pieno e acceso. Tutto il resto è vinile oro cromo a vista. Finitura: vernice lucida.' },
+			trasparente: { chi: 'Il polpo nel sacchetto', testo: 'Sotto il polpo c’è la base di bianco, che lo rende coprente. Sacchetto e acqua sono stampati senza bianco sul vinile trasparente e lasciano vedere la superficie su cui lo attacchi. Finitura: vernice lucida.' } },
 		aggiuntoTitolo: 'Kit campioni aggiunto al carrello',
 		aggiuntoTesto: '{prezzo} · spedizione gratuita' },
 	chiSiamo: {
@@ -372,6 +385,19 @@ const en: Pagine = {
 		testo: 'Discover the materials and combinations we use to make great custom stickers, domed stickers and embossed stickers. All included in this sample kit for <b>{prezzo} with free shipping</b>.',
 		p1: 'Get our best stickers', p2: 'Feel our quality first-hand', p3: 'Get it back right away on your first order',
 		aggiungi: 'Add to cart', spedizione: '🚀 Estimated ship date <b>{data}</b> · no file to upload', reelTitolo: 'Stickerprint sample kit',
+		/* griglia sotto la vetrina: per ogni adesivo del kit, chi e' (`chi`, il disegno) e come e' fatto (`testo`); l'ordine e' quello di vociKit */
+		grigliaTitolo: 'Eight stickers,<br /><span class="hl hl--yellow">eight ways to make them.</span>',
+		grigliaTesto: 'You’ll recognize each one by its design. Here’s the material, print and finish behind it, so you know what to pick for yours.',
+		grigliaVai: 'Configure yours',
+		adesivi: {
+			bianco: { chi: 'The Stickerprint logo', testo: 'Our most popular material. Full-color print on white vinyl, a glossy laminate for protection and a die-cut that follows the outline of the logo.' },
+			glitterato: { chi: 'The fish', testo: 'On the fish’s body the color is printed straight onto glitter vinyl, so the sparkles show through. The legs and the border have a white base underneath and stay solid. Finish: glossy varnish.' },
+			olografico: { chi: 'The “Do the right thing” lighter', testo: 'The artwork is printed straight onto holographic vinyl, so the rainbow reflections come through the color. The lettering is bare material, with no ink. Only the lid and the label have a white base. Finish: glossy varnish.' },
+			resinato: { chi: 'The round Stickerprint', testo: 'We print on white vinyl, then pour clear resin on top: it forms a glossy dome, soft to the touch, that adds thickness and protects the print.' },
+			rilievo: { chi: 'The “Stickerprint Playground” basketball', testo: 'UV print with varnish applied only where it counts: the lines of the ball and the lettering are raised, the orange background stays flat. Run a finger over it and you’ll feel it.' },
+			argento: { chi: '“The Sticker Machine”', testo: 'The word “stickerprint” is bare chrome silver vinyl: no ink there, so the material works like a mirror. The white and blue of “The Sticker Machine” sit on a white base. Finish: glossy varnish.' },
+			oro: { chi: 'The “Born to be a Sticker Print” crest', testo: 'The red is printed over a white base, which is why it looks solid and bright. Everything else is bare chrome gold vinyl. Finish: glossy varnish.' },
+			trasparente: { chi: 'The octopus in a bag', testo: 'The octopus has a white base underneath, which makes it opaque. The bag and the water are printed without white on clear vinyl, so the surface you stick it on shows through. Finish: glossy varnish.' } },
 		aggiuntoTitolo: 'Sample kit added to cart', aggiuntoTesto: '{prezzo} · free shipping' },
 	chiSiamo: {
 		seoTitolo: 'About us | Stickerprint',
@@ -524,6 +550,19 @@ const es: Pagine = {
 		testo: 'Descubre los materiales y las combinaciones que usamos para preparar pegatinas personalizadas, pegatinas resinadas y pegatinas en relieve de primera. Todo incluido en este kit de muestras por <b>{prezzo} con envío gratis</b>.',
 		p1: 'Recibes nuestras mejores pegatinas', p2: 'Tocas con tus manos nuestra calidad', p3: 'Lo recuperas en tu primer pedido',
 		aggiungi: 'Añadir al carrito', spedizione: '🚀 Envío estimado <b>{data}</b> · sin archivo que subir', reelTitolo: 'Kit de muestras Stickerprint',
+		/* griglia sotto la vetrina: per ogni adesivo del kit, chi e' (`chi`, il disegno) e come e' fatto (`testo`); l'ordine e' quello di vociKit */
+		grigliaTitolo: 'Ocho pegatinas,<br /><span class="hl hl--yellow">ocho formas de hacerlas.</span>',
+		grigliaTesto: 'Las reconocerás por el dibujo. De cada una te contamos material, impresión y acabado: así sabes qué elegir para la tuya.',
+		grigliaVai: 'Configura la tuya',
+		adesivi: {
+			bianco: { chi: 'El logo de Stickerprint', testo: 'Nuestro material más elegido. Impresión a color sobre vinilo blanco, laminado brillo que protege y corte troquelado siguiendo el contorno del logo.' },
+			glitterato: { chi: 'El pez', testo: 'En el cuerpo del pez el color se imprime directamente sobre el vinilo glitter y los brillos se ven a través. Las piernas y el borde llevan debajo una base blanca y quedan sólidos. Acabado: barniz brillante.' },
+			olografico: { chi: 'El mechero «Do the right thing»', testo: 'El dibujo se imprime directamente sobre el vinilo holográfico, así los reflejos arcoíris atraviesan el color. Las letras son material a la vista, sin tinta. Solo la tapa y la placa llevan base blanca. Acabado: barniz brillante.' },
+			resinato: { chi: 'El redondo de Stickerprint', testo: 'Imprimimos sobre vinilo blanco y después vertemos encima la resina transparente: forma una cúpula brillante, suave al tacto, que da grosor y protege la impresión.' },
+			rilievo: { chi: 'El balón «Stickerprint Playground»', testo: 'Impresión UV con barniz aplicado solo donde hace falta: las líneas del balón y las letras cogen relieve, el fondo naranja queda plano. Lo notas al pasar el dedo.' },
+			argento: { chi: '«The Sticker Machine»', testo: 'La palabra «stickerprint» es vinilo cromo plata a la vista: ahí no hay tinta y el material hace de espejo. El blanco y el azul de «The Sticker Machine» llevan debajo la base blanca. Acabado: barniz brillante.' },
+			oro: { chi: 'El escudo «Born to be a Sticker Print»', testo: 'El rojo se imprime sobre una base blanca, por eso se ve sólido e intenso. Todo lo demás es vinilo cromo oro a la vista. Acabado: barniz brillante.' },
+			trasparente: { chi: 'El pulpo en la bolsa', testo: 'Debajo del pulpo hay una base blanca que lo hace opaco. La bolsa y el agua se imprimen sin blanco sobre el vinilo transparente y dejan ver la superficie donde la pegas. Acabado: barniz brillante.' } },
 		aggiuntoTitolo: 'Kit de muestras añadido al carrito', aggiuntoTesto: '{prezzo} · envío gratis' },
 	chiSiamo: {
 		seoTitolo: 'Quiénes somos | Stickerprint',
@@ -676,6 +715,19 @@ const fr: Pagine = {
 		testo: 'Découvrez les matériaux et les combinaisons que nous utilisons pour fabriquer de superbes stickers personnalisés, stickers résinés et stickers en relief. Tout est inclus dans ce kit d’échantillons pour <b>{prezzo}, livraison gratuite</b>.',
 		p1: 'Vous recevez nos meilleurs stickers', p2: 'Vous touchez notre qualité du doigt', p3: 'Vous le récupérez dès votre première commande',
 		aggiungi: 'Ajouter au panier', spedizione: '🚀 Expédition estimée <b>{data}</b> · aucun fichier à envoyer', reelTitolo: 'Kit d’échantillons Stickerprint',
+		/* griglia sotto la vetrina: per ogni adesivo del kit, chi e' (`chi`, il disegno) e come e' fatto (`testo`); l'ordine e' quello di vociKit */
+		grigliaTitolo: 'Huit stickers,<br /><span class="hl hl--yellow">huit fabrications.</span>',
+		grigliaTesto: 'Vous les reconnaîtrez à leur dessin. Pour chacun, voici la matière, l’impression et la finition : vous saurez quoi choisir pour le vôtre.',
+		grigliaVai: 'Configurer le vôtre',
+		adesivi: {
+			bianco: { chi: 'Le logo Stickerprint', testo: 'Notre matière la plus choisie. Impression couleur sur vinyle blanc, lamination brillante qui protège et découpe à la forme le long du contour du logo.' },
+			glitterato: { chi: 'Le poisson', testo: 'Sur le corps du poisson, la couleur est imprimée directement sur le vinyle pailleté et les paillettes se voient à travers. Les jambes et le bord ont une base blanche en dessous et restent pleins. Finition : vernis brillant.' },
+			olografico: { chi: 'Le briquet « Do the right thing »', testo: 'Le dessin est imprimé directement sur le vinyle holographique : les reflets arc-en-ciel traversent la couleur. Les lettres sont de la matière nue, sans encre. Seuls le capot et la plaque ont une base blanche. Finition : vernis brillant.' },
+			resinato: { chi: 'Le rond Stickerprint', testo: 'Nous imprimons sur vinyle blanc, puis nous coulons la résine transparente par-dessus : elle forme un dôme brillant, souple au toucher, qui donne de l’épaisseur et protège l’impression.' },
+			rilievo: { chi: 'Le ballon « Stickerprint Playground »', testo: 'Impression UV avec un vernis appliqué uniquement là où il faut : les lignes du ballon et les lettres prennent du relief, le fond orange reste plat. On le sent en passant le doigt.' },
+			argento: { chi: '« The Sticker Machine »', testo: 'Le mot « stickerprint » est du vinyle chrome argent nu : pas d’encre à cet endroit, la matière fait miroir. Le blanc et le bleu de « The Sticker Machine » reposent sur une base blanche. Finition : vernis brillant.' },
+			oro: { chi: 'L’écusson « Born to be a Sticker Print »', testo: 'Le rouge est imprimé sur une base blanche, c’est pourquoi il est plein et vif. Tout le reste est du vinyle chrome or nu. Finition : vernis brillant.' },
+			trasparente: { chi: 'La pieuvre dans son sachet', testo: 'Sous la pieuvre, une base blanche la rend opaque. Le sachet et l’eau sont imprimés sans blanc sur le vinyle transparent et laissent voir la surface sur laquelle vous le collez. Finition : vernis brillant.' } },
 		aggiuntoTitolo: 'Kit d’échantillons ajouté au panier', aggiuntoTesto: '{prezzo} · livraison gratuite' },
 	chiSiamo: {
 		seoTitolo: 'Qui sommes-nous | Stickerprint',
@@ -828,6 +880,19 @@ const de: Pagine = {
 		testo: 'Entdecke die Materialien und Kombinationen, mit denen wir großartige individuelle Aufkleber, Doming-Aufkleber und Relief-Aufkleber machen. Alles drin in diesem Muster-Set für <b>{prezzo} inklusive kostenlosem Versand</b>.',
 		p1: 'Du bekommst unsere besten Aufkleber', p2: 'Du fühlst unsere Qualität mit eigenen Händen', p3: 'Du bekommst es bei der ersten Bestellung zurück',
 		aggiungi: 'In den Warenkorb', spedizione: '🚀 Voraussichtlicher Versand <b>{data}</b> · keine Datei nötig', reelTitolo: 'Stickerprint Muster-Set',
+		/* griglia sotto la vetrina: per ogni adesivo del kit, chi e' (`chi`, il disegno) e come e' fatto (`testo`); l'ordine e' quello di vociKit */
+		grigliaTitolo: 'Acht Aufkleber,<br /><span class="hl hl--yellow">acht Macharten.</span>',
+		grigliaTesto: 'Du erkennst sie am Motiv. Zu jedem verraten wir dir Material, Druck und Veredelung: So weißt du, was du für deinen wählst.',
+		grigliaVai: 'Deinen konfigurieren',
+		adesivi: {
+			bianco: { chi: 'Das Stickerprint-Logo', testo: 'Unser meistgewähltes Material. Farbdruck auf weißem Vinyl, glänzende Laminierung als Schutz und Konturschnitt entlang des Logos.' },
+			glitterato: { chi: 'Der Fisch', testo: 'Am Körper des Fisches ist die Farbe direkt auf das Glitzer-Vinyl gedruckt, der Glitzer scheint durch. Beine und Rand haben eine weiße Grundierung darunter und bleiben deckend. Veredelung: Glanzlack.' },
+			olografico: { chi: 'Das Feuerzeug „Do the right thing“', testo: 'Das Motiv ist direkt auf das holografische Vinyl gedruckt, so schimmern die Regenbogenreflexe durch die Farbe. Die Schrift ist blankes Material, ohne Tinte. Nur Deckel und Schild haben eine weiße Grundierung. Veredelung: Glanzlack.' },
+			resinato: { chi: 'Der runde Stickerprint', testo: 'Wir drucken auf weißes Vinyl und gießen dann klares Harz darüber: Es bildet eine glänzende, weiche Kuppel, die dem Aufkleber Tiefe gibt und den Druck schützt.' },
+			rilievo: { chi: 'Der Basketball „Stickerprint Playground“', testo: 'UV-Druck mit Lack nur dort, wo er hingehört: Die Linien des Balls und die Schrift werden erhaben, der orange Hintergrund bleibt flach. Fahr mit dem Finger darüber, du spürst es.' },
+			argento: { chi: '„The Sticker Machine“', testo: 'Der Schriftzug „stickerprint“ ist blankes Vinyl in Chrom-Silber: Dort ist keine Tinte, das Material spiegelt. Das Weiß und das Blau von „The Sticker Machine“ liegen auf einer weißen Grundierung. Veredelung: Glanzlack.' },
+			oro: { chi: 'Das Wappen „Born to be a Sticker Print“', testo: 'Das Rot ist auf eine weiße Grundierung gedruckt, deshalb wirkt es deckend und kräftig. Alles andere ist blankes Vinyl in Chrom-Gold. Veredelung: Glanzlack.' },
+			trasparente: { chi: 'Der Oktopus im Beutel', testo: 'Unter dem Oktopus liegt eine weiße Grundierung, die ihn deckend macht. Beutel und Wasser sind ohne Weiß auf das transparente Vinyl gedruckt und lassen die Oberfläche durchscheinen, auf die du ihn klebst. Veredelung: Glanzlack.' } },
 		aggiuntoTitolo: 'Muster-Set im Warenkorb', aggiuntoTesto: '{prezzo} · kostenloser Versand' },
 	chiSiamo: {
 		seoTitolo: 'Über uns | Stickerprint',
@@ -980,6 +1045,19 @@ const nl: Pagine = {
 		testo: 'Ontdek de materialen en combinaties die we gebruiken om fantastische stickers op maat, doming stickers en reliëf stickers te maken. Allemaal in dit proefpakket voor <b>{prezzo} met gratis verzending</b>.',
 		p1: 'Je krijgt onze beste stickers', p2: 'Je voelt onze kwaliteit met je eigen handen', p3: 'Je krijgt het terug bij je eerste bestelling',
 		aggiungi: 'In de winkelwagen', spedizione: '🚀 Verwachte verzending <b>{data}</b> · geen bestand nodig', reelTitolo: 'Stickerprint proefpakket',
+		/* griglia sotto la vetrina: per ogni adesivo del kit, chi e' (`chi`, il disegno) e come e' fatto (`testo`); l'ordine e' quello di vociKit */
+		grigliaTitolo: 'Acht stickers,<br /><span class="hl hl--yellow">acht manieren van maken.</span>',
+		grigliaTesto: 'Je herkent ze aan het ontwerp. Bij elke sticker vertellen we materiaal, druk en afwerking: zo weet je wat je voor de jouwe kiest.',
+		grigliaVai: 'Stel de jouwe samen',
+		adesivi: {
+			bianco: { chi: 'Het Stickerprint-logo', testo: 'Ons meest gekozen materiaal. Kleurendruk op wit vinyl, glanslaminaat als bescherming en contoursnede langs de rand van het logo.' },
+			glitterato: { chi: 'De vis', testo: 'Op het lijf van de vis is de kleur direct op het glittervinyl gedrukt, waardoor de glitters erdoorheen schijnen. De benen en de rand hebben een witte onderlaag en blijven dekkend. Afwerking: glanslak.' },
+			olografico: { chi: 'De aansteker “Do the right thing”', testo: 'Het ontwerp is direct op het holografische vinyl gedrukt, zodat de regenboogreflecties door de kleur heen komen. De letters zijn kaal materiaal, zonder inkt. Alleen de klep en het plaatje hebben een witte onderlaag. Afwerking: glanslak.' },
+			resinato: { chi: 'De ronde Stickerprint', testo: 'We drukken op wit vinyl en gieten er daarna heldere hars overheen: die vormt een glanzende koepel, zacht om aan te raken, die dikte geeft en de druk beschermt.' },
+			rilievo: { chi: 'De basketbal “Stickerprint Playground”', testo: 'UV-druk met lak alleen waar het telt: de lijnen van de bal en de letters komen omhoog, de oranje achtergrond blijft vlak. Je voelt het als je er met je vinger overheen gaat.' },
+			argento: { chi: '“The Sticker Machine”', testo: 'Het woord “stickerprint” is kaal chroomzilver vinyl: daar zit geen inkt en het materiaal werkt als een spiegel. Het wit en het blauw van “The Sticker Machine” liggen op een witte onderlaag. Afwerking: glanslak.' },
+			oro: { chi: 'Het embleem “Born to be a Sticker Print”', testo: 'Het rood is over een witte onderlaag gedrukt, daarom is het dekkend en fel. Al het andere is kaal chroomgoud vinyl. Afwerking: glanslak.' },
+			trasparente: { chi: 'De octopus in een zakje', testo: 'Onder de octopus zit een witte onderlaag die hem dekkend maakt. Het zakje en het water zijn zonder wit op het transparante vinyl gedrukt en laten het oppervlak zien waarop je hem plakt. Afwerking: glanslak.' } },
 		aggiuntoTitolo: 'Proefpakket toegevoegd aan de winkelwagen', aggiuntoTesto: '{prezzo} · gratis verzending' },
 	chiSiamo: {
 		seoTitolo: 'Over ons | Stickerprint',
