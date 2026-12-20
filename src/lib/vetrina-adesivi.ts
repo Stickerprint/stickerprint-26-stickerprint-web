@@ -1,0 +1,58 @@
+/**
+ * Gli adesivi delle vetrine: lo stesso logo sui materiali (apertura della home) e gli adesivi veri del kit campioni
+ * (pagina /campioni: vetrina in alto e griglia con le descrizioni sotto). Ogni voce ha la foto e i suoi strati di luce,
+ * che `AdesivoLuce.svelte` disegna. Le foto `kit-*.webp` nascono dai file di stampa del kit (grafica composta sul
+ * materiale, `-luce` = dove il materiale si vede attraverso l'inchiostro, `-nudo` = dove e' nudo, `kit-rilievo-sx/dx` =
+ * le due mappe di luce del rilievo). La sagoma e' quella del taglio vero, non della stampa (oro: la linea di taglio del
+ * file; pallone: 66 mm su 70 stampati).
+ */
+import type { T } from '$lib/traduzioni';
+
+export const CAMPIONI = '/images/campioni/';
+export type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'specchio' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina' | 'resina-ombra';
+/* `larga`: larghezza dell'adesivo in % del palco (74 se manca), per le sagome alte o strette del kit.
+   `luci`: strato di luce + maschera; senza maschera vale la foto stessa (tutto l'adesivo); per il rilievo la «maschera» e' la mappa di luce */
+export type Voce = { id: string; foto: string; w: number; h: number; larga?: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
+type Path = (p: string) => string;
+
+function fabbrica(t: T, path: Path) {
+	const vinile = (id: string, foto: string, mini: string, luci: Voce['luci']): Voce => {
+		const nome = t(`configuratore.opzioni.materiali.${id}.label`);
+		return { id, foto, w: 1009, h: 799, mini: `/images/estimator/${mini}.webp`, luci, nome, alt: t('home.materiali.alt', { materiale: nome.toLowerCase() }), href: `${path('/adesivi-personalizzati')}?materiale=${id}` };
+	};
+	const extra = (id: 'rilievo' | 'resinato', resto: Pick<Voce, 'foto' | 'w' | 'h' | 'mini' | 'luci'> & { larga?: number }): Voce =>
+		({ id, ...resto, nome: t(`home.materiali.extra.${id}.nome`), alt: t(`home.materiali.extra.${id}.alt`), href: path(id === 'rilievo' ? '/adesivi-rilievo' : '/adesivi-resinati') });
+	return { vinile, extra };
+}
+
+/** home: il nostro logo sui sei materiali, piu' il rilievo e il resinato */
+export function vociLogo(t: T, path: Path): Voce[] {
+	const { vinile, extra } = fabbrica(t, path);
+	return [
+		vinile('bianco', 'camp1', 'white', [['lucido']]),
+		vinile('olografico', 'camp6', 'olo', [['olo-inchiostro', 'luce-lettere'], ['olo', 'luce-stampa'], ['metallo', 'luce-lettere']]),
+		vinile('glitterato', 'camp3', 'glitter', [['brillantini', 'luce-lettere']]),
+		/* trasparente: foto in simil trasparenza (camp2-vetro: fondo dell'adesivo grigio molto scuro, il bianco di PRINT non c'e' e li' si vede il blu della pagina); il riflesso tiene la sagoma piena di camp2 */
+		vinile('trasparente', 'camp2-vetro', 'transparent', [['vetro', 'camp2']]),
+		vinile('argento', 'camp4', 'silver', [['specchio', 'luce-stampa'], ['metallo', 'luce-lettere']]),
+		vinile('oro', 'camp5-oro', 'gold', [['specchio', 'luce-stampa'], ['metallo', 'luce-lettere']]),
+		extra('rilievo', { foto: 'camp12', w: 1009, h: 799, mini: `${CAMPIONI}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'luce-rilievo-sx'], ['rilievo-dx', 'luce-rilievo-dx'], ['vernice', 'luce-lettere']] }),
+		extra('resinato', { foto: 'camp7-720', w: 720, h: 715, mini: '/images/estimator/res/round_res.webp', luci: [['resina']] })
+	];
+}
+
+/** /campioni: gli adesivi del kit campioni, uno per lavorazione; il bianco e' il logo della home */
+export function vociKit(t: T, path: Path): Voce[] {
+	const { vinile, extra } = fabbrica(t, path);
+	const kit = (id: string, w: number, h: number, larga: number, mini: string, luci: Voce['luci']): Voce => ({ ...vinile(id, `kit-${id}`, mini, luci), w, h, larga });
+	return [
+		vinile('bianco', 'camp1', 'white', [['lucido']]),
+		kit('glitterato', 727, 900, 47, 'glitter', [['brillantini', 'kit-glitterato-luce']]),
+		kit('olografico', 516, 900, 35, 'olo', [['olo-inchiostro', 'kit-olografico-luce'], ['olo', 'kit-olografico-nudo'], ['metallo', 'kit-olografico-luce']]),
+		extra('resinato', { foto: 'kit-resinato', w: 720, h: 720, mini: '/images/estimator/res/round_res.webp', luci: [['resina-ombra'], ['resina']] }),
+		extra('rilievo', { foto: 'kit-rilievo', w: 899, h: 900, larga: 56, mini: `${CAMPIONI}luce-rilievo-mini.webp`, luci: [['rilievo-sx', 'kit-rilievo-sx'], ['rilievo-dx', 'kit-rilievo-dx'], ['vernice', 'kit-rilievo-luce']] }),
+		kit('argento', 900, 328, 80, 'silver', [['specchio', 'kit-argento-nudo'], ['metallo', 'kit-argento-luce']]),
+		kit('oro', 900, 720, 64, 'gold', [['specchio', 'kit-oro-nudo'], ['metallo', 'kit-oro-luce']]),
+		kit('trasparente', 786, 900, 50, 'transparent', [['vetro', 'kit-trasparente-luce']])
+	];
+}

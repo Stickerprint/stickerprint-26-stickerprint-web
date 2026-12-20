@@ -9,6 +9,8 @@
 	let added = $state(false);
 	/* a destra la vetrina della home, con gli adesivi veri del kit (uno per materiale) */
 	import MaterialShowcase from '$lib/components/MaterialShowcase.svelte';
+	/* sotto, su bianco: la griglia degli stessi adesivi con la descrizione di come sono fatti */
+	import KitGriglia from '$lib/components/KitGriglia.svelte';
 	/* prezzo del kit in euro: nella pagina si mostra con prezzo() (dollari in /us) */
 	const KIT_EUR = 10;
 	const prezzoKit = $derived(prezzo(KIT_EUR, 0));
@@ -41,6 +43,7 @@
 </section>
 </div>
 
+<KitGriglia />
 
 {#if added}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
