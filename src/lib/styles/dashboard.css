@@ -12,7 +12,9 @@
 .dash__group a.is-active { background: var(--blue); color: #fff; }
 .dash__user { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.12); font-size: 13px; }
 .dash__user-name { display: grid; line-height: 1.2; } .dash__user-name small { color: #9aa0c6; text-transform: capitalize; }
-.dash__user form { grid-column: 1 / -1; } .dash__user .link-btn { color: #d9dcf2; font-size: 12.5px; padding: 0; }
+.dash__user-azioni { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .dash__user .link-btn { color: #d9dcf2; font-size: 12.5px; padding: 0; }
+.dash__user-pw { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.28); padding: 7px 10px; font-size: 11.5px; }
+.dash__user-pw:hover, .dash__user-pw.is-active { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
 .dash__main { min-width: 0; }
 .dash__top { display: flex; justify-content: flex-end; padding: 14px 28px; border-bottom: 1px solid var(--line); background: #fff; }
 .dash__content { padding: 28px; display: grid; gap: 22px; align-content: start; }
