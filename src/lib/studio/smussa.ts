@@ -217,27 +217,53 @@ function pezzoDa(G: Giro, da: number, a: number): Tratto[] {
 	return out;
 }
 
+/** due spigoli piu' vicini di cosi' (mm) sono UNO spigolo solo, con un moncone in mezzo */
+const ATTACCATI = 0.3;
+
+/** uno spigolo del contorno: dove comincia e dove finisce (mm dal via) e quanto e' chiuso.
+    Di solito `s` ed `e` coincidono; si allargano quando lo spigolo e' fatto di due vertici attaccati. */
+interface Spigolo { i: number; s: number; e: number; gradi: number }
+
 /** gli spigoli di un contorno: dove si trovano (in millimetri dal via) e quanto sono chiusi */
-function spigoli(G: Giro, soglia: number): { i: number; s: number; gradi: number }[] {
-	const out: { i: number; s: number; gradi: number }[] = [];
+function spigoli(G: Giro, soglia: number): Spigolo[] {
+	const vertici: Spigolo[] = [];
 	const n = G.t.length;
 	for (let i = 0; i < n; i++) {
 		const prec = i === 0 ? (G.chiusa ? n - 1 : -1) : i - 1;
 		if (prec < 0) continue;
 		const g = angoloFra(G.t[prec], G.t[i]);
-		if (g < soglia) out.push({ i, s: G.s[i], gradi: Math.round(g) });
+		if (g < soglia) vertici.push({ i, s: G.s[i], e: G.s[i], gradi: Math.round(g) });
+	}
+	/* I file dei clienti hanno spesso un moncone di pochi centesimi di millimetro proprio sullo
+	   spigolo (98599 AFMN, 21/12/2026: 0,03 mm prima dell'angolo sinistro della linguetta). Contati
+	   come due spigoli, il "respiro" fra i due era di un centesimo e quel raccordo non si apriva:
+	   si stondava solo l'angolo destro. Vertici cosi' vicini diventano un unico spigolo. */
+	const out: Spigolo[] = [];
+	for (const v of vertici) {
+		const u = out[out.length - 1];
+		if (u && v.s - u.e < ATTACCATI) { u.e = v.s; u.gradi = Math.min(u.gradi, v.gradi); }
+		else out.push({ ...v });
+	}
+	/* sul contorno chiuso l'ultimo e il primo possono essere attaccati a cavallo del via */
+	const tot = G.s[G.s.length - 1];
+	if (G.chiusa && out.length > 1) {
+		const primo = out[0], ultimo = out[out.length - 1];
+		if (primo.s + tot - ultimo.e < ATTACCATI) {
+			out.pop();
+			out[0] = { i: ultimo.i, s: ultimo.s - tot, e: primo.e, gradi: Math.min(primo.gradi, ultimo.gradi) };
+		}
 	}
 	return out;
 }
 
 /** quanto puo' aprirsi ogni raccordo senza toccare quello vicino: meta' strada fra due spigoli */
-function respiro(G: Giro, sp: { s: number }[]): number[] {
+function respiro(G: Giro, sp: Spigolo[]): number[] {
 	const tot = G.s[G.s.length - 1];
 	if (!sp.length) return [];
-	if (sp.length === 1) return [G.chiusa ? tot * 0.45 : Math.min(sp[0].s, tot - sp[0].s) * 0.9];
+	if (sp.length === 1) return [G.chiusa ? (tot - (sp[0].e - sp[0].s)) * 0.45 : Math.min(sp[0].s, tot - sp[0].e) * 0.9];
 	return sp.map((c, k) => {
-		const prima = k === 0 ? (G.chiusa ? tot - sp[sp.length - 1].s + c.s : c.s) : c.s - sp[k - 1].s;
-		const dopo = k === sp.length - 1 ? (G.chiusa ? tot - c.s + sp[0].s : tot - c.s) : sp[k + 1].s - c.s;
+		const prima = k === 0 ? (G.chiusa ? tot - sp[sp.length - 1].e + c.s : c.s) : c.s - sp[k - 1].e;
+		const dopo = k === sp.length - 1 ? (G.chiusa ? tot - c.e + sp[0].s : tot - c.e) : sp[k + 1].s - c.e;
 		return Math.min(prima, dopo) * 0.45;
 	});
 }
@@ -309,20 +335,22 @@ export function smussa(d: string, raggio: number, soglia = VIVO): string {
 			/* si parte subito DOPO il primo raccordo e si gira fino a tornarci */
 			for (let n = 0; n < sp.length; n++) {
 				const c = sp[n], dq = q[n];
-				const A = puntoA(G, c.s - dq), B = puntoA(G, c.s + dq);
-				if (dq > 1e-4) pezzi.push(raccordo(A, B, G.t[c.i].p[0], tangenteA(G, c.s - dq), tangenteA(G, c.s + dq)));
+				const A = puntoA(G, c.s - dq), B = puntoA(G, c.e + dq);
+				if (dq > 1e-4) pezzi.push(raccordo(A, B, G.t[c.i].p[0], tangenteA(G, c.s - dq), tangenteA(G, c.e + dq)));
+				else pezzi.push(...pezzoDa(G, c.s, c.e));
 				const prossimo = n === sp.length - 1 ? sp[0].s + tot : sp[n + 1].s;
 				const dqProssimo = n === sp.length - 1 ? q[0] : q[n + 1];
-				pezzi.push(...pezzoDa(G, c.s + dq, prossimo - dqProssimo));
+				pezzi.push(...pezzoDa(G, c.e + dq, prossimo - dqProssimo));
 			}
 		} else {
 			let cursore = 0;
 			for (let n = 0; n < sp.length; n++) {
 				const c = sp[n], dq = q[n];
 				pezzi.push(...pezzoDa(G, cursore, c.s - dq));
-				const A = puntoA(G, c.s - dq), B = puntoA(G, c.s + dq);
-				if (dq > 1e-4) pezzi.push(raccordo(A, B, G.t[c.i].p[0], tangenteA(G, c.s - dq), tangenteA(G, c.s + dq)));
-				cursore = c.s + dq;
+				const A = puntoA(G, c.s - dq), B = puntoA(G, c.e + dq);
+				if (dq > 1e-4) pezzi.push(raccordo(A, B, G.t[c.i].p[0], tangenteA(G, c.s - dq), tangenteA(G, c.e + dq)));
+				else pezzi.push(...pezzoDa(G, c.s, c.e));
+				cursore = c.e + dq;
 			}
 			pezzi.push(...pezzoDa(G, cursore, tot));
 		}
