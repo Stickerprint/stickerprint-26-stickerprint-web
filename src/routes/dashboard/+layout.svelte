@@ -210,7 +210,10 @@
 			<div class="dash__user">
 				<span class="avatar">{(data.fullName ?? 'A').split(/\s+/).map((s: string) => s[0]).join('').slice(0, 2).toUpperCase()}</span>
 				<span class="dash__user-name">{data.fullName ?? 'Amministratore'}<small>{data.role}</small></span>
-				<form method="POST" action="/logout"><button class="link-btn" type="submit">Esci</button></form>
+				<div class="dash__user-azioni">
+					<a class="btn btn--xs dash__user-pw" href="/dashboard/password" class:is-active={path === '/dashboard/password'}>🔑 Cambia password</a>
+					<form method="POST" action="/logout"><button class="link-btn" type="submit">Esci</button></form>
+				</div>
 			</div>
 		</aside>
 		<div class="dash__main">
