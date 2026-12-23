@@ -59,7 +59,7 @@
 		mix-blend-mode: multiply; }
 	/* resinato non tondo (quadrato, ovale): il riflesso che si sposta e la macchia chiara, senza il filo tondo sul bordo */
 	.al__luce--resina-riflesso { background-image:
-		radial-gradient(38% 24% at calc(32% - var(--ry) * 26%) calc(23% + var(--rx) * 12%), rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.18) 55%, transparent 74%),
+		radial-gradient(44% 20% at calc(34% - var(--ry) * 30%) calc(20% + var(--rx) * 12%), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 55%, transparent 76%),
 		radial-gradient(46% 34% at calc(68% - var(--ry) * 20%) calc(78% + var(--rx) * 8%), rgba(120, 190, 255, 0.32), transparent 72%);
 		mix-blend-mode: screen; }
 	/* resinato chiaro non tondo: l'ombra della cupola dalla parte opposta alla luce */

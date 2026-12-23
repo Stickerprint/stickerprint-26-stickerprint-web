@@ -31,7 +31,8 @@ const it = {
 		resinati: { nome: 'Adesivi resinati', desc: 'Effetto 3D con cupola in resina. Premium.' },
 		personalizzati: { nome: 'Adesivi personalizzati', desc: 'Vinile fustellato, qualsiasi forma. Opachi o lucidi.' },
 		rilievo: { nome: 'Adesivi in rilievo', desc: 'Dettagli in rilievo che si sentono al tatto.' },
-		etichette: { nome: 'Etichette in fogli', desc: 'Per prodotti, packaging e confezioni.' } },
+		etichette: { nome: 'Etichette in fogli', desc: 'Per prodotti, packaging e confezioni.' },
+		fogli: { nome: 'Fogli di adesivi', desc: 'Più adesivi diversi su un foglio solo. Da staccare uno a uno.' } },
 	anteprima: {
 		tag: 'Anteprima automatica',
 		titolo: 'Prima lo vedi.',
@@ -122,7 +123,8 @@ const en: Home = {
 		resinati: { nome: 'Domed stickers', desc: '3D effect with a resin dome. Premium.' },
 		personalizzati: { nome: 'Custom stickers', desc: 'Die-cut vinyl, any shape. Matte or glossy.' },
 		rilievo: { nome: 'Embossed stickers', desc: 'Embossed details you can feel.' },
-		etichette: { nome: 'Custom label sheets', desc: 'For products, packaging and boxes.' } },
+		etichette: { nome: 'Custom label sheets', desc: 'For products, packaging and boxes.' },
+		fogli: { nome: 'Sticker sheets', desc: 'Several different stickers on a single sheet. Peel them one by one.' } },
 	anteprima: {
 		tag: 'Instant preview',
 		titolo: 'See it first.',
@@ -212,7 +214,8 @@ const es: Home = {
 		resinati: { nome: 'Pegatinas resinadas', desc: 'Efecto 3D con cúpula de resina. Premium.' },
 		personalizzati: { nome: 'Pegatinas personalizadas', desc: 'Vinilo troquelado, cualquier forma. Mate o brillo.' },
 		rilievo: { nome: 'Pegatinas en relieve', desc: 'Detalles en relieve que se notan al tacto.' },
-		etichette: { nome: 'Etiquetas en hojas', desc: 'Para productos, packaging y envases.' } },
+		etichette: { nome: 'Etiquetas en hojas', desc: 'Para productos, packaging y envases.' },
+		fogli: { nome: 'Hojas de pegatinas', desc: 'Varias pegatinas distintas en una sola hoja. Para despegar una a una.' } },
 	anteprima: {
 		tag: 'Vista previa automática',
 		titolo: 'Primero lo ves.',
@@ -302,7 +305,8 @@ const fr: Home = {
 		resinati: { nome: 'Stickers résinés', desc: 'Effet 3D avec dôme en résine. Premium.' },
 		personalizzati: { nome: 'Stickers personnalisés', desc: 'Vinyle découpé à la forme, toutes les formes. Mat ou brillant.' },
 		rilievo: { nome: 'Stickers en relief', desc: 'Des détails en relief qui se sentent au toucher.' },
-		etichette: { nome: 'Étiquettes en planches', desc: 'Pour vos produits, packagings et emballages.' } },
+		etichette: { nome: 'Étiquettes en planches', desc: 'Pour vos produits, packagings et emballages.' },
+		fogli: { nome: 'Planches de stickers', desc: 'Plusieurs stickers différents sur une seule planche. À décoller un par un.' } },
 	anteprima: {
 		tag: 'Aperçu automatique',
 		titolo: 'D’abord vous le voyez.',
@@ -392,7 +396,8 @@ const de: Home = {
 		resinati: { nome: 'Doming-Aufkleber', desc: '3D-Effekt mit Harzkuppel. Premium.' },
 		personalizzati: { nome: 'Individuelle Aufkleber', desc: 'Konturgeschnittenes Vinyl, jede Form. Matt oder glänzend.' },
 		rilievo: { nome: 'Relief-Aufkleber', desc: 'Erhabene Details, die man fühlen kann.' },
-		etichette: { nome: 'Etiketten auf Bögen', desc: 'Für Produkte, Packaging und Verpackungen.' } },
+		etichette: { nome: 'Etiketten auf Bögen', desc: 'Für Produkte, Packaging und Verpackungen.' },
+		fogli: { nome: 'Stickerbögen', desc: 'Mehrere verschiedene Sticker auf einem Bogen. Einzeln abziehbar.' } },
 	anteprima: {
 		tag: 'Automatische Vorschau',
 		titolo: 'Erst siehst du es.',
@@ -482,7 +487,8 @@ const nl: Home = {
 		resinati: { nome: 'Doming stickers', desc: '3D-effect met een laag hars. Premium.' },
 		personalizzati: { nome: 'Stickers op maat', desc: 'Contourgesneden vinyl, elke vorm. Mat of glanzend.' },
 		rilievo: { nome: 'Reliëf stickers', desc: 'Details in reliëf die je kunt voelen.' },
-		etichette: { nome: 'Etiketten op vellen', desc: 'Voor producten, packaging en verpakkingen.' } },
+		etichette: { nome: 'Etiketten op vellen', desc: 'Voor producten, packaging en verpakkingen.' },
+		fogli: { nome: 'Stickervellen', desc: 'Meerdere verschillende stickers op één vel. Los af te halen.' } },
 	anteprima: {
 		tag: 'Automatisch voorbeeld',
 		titolo: 'Eerst zie je het.',

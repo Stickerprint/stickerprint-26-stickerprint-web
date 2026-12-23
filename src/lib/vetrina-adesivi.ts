@@ -59,25 +59,31 @@ export function vociKit(t: T, path: Path): Voce[] {
 
 /**
  * Home, sezione «Cosa creiamo oggi?» (Palco): per ogni prodotto gli adesivi che si danno il cambio sul palco.
- * Resinati: quattro sagome con la cupola (`res-*.webp` = campioni ridotti, script cdr2pdf/kit-campioni/palco.py).
- * Personalizzati: quattro adesivi del kit con sagome e materiali diversi. Rilievo: il pallone del kit.
- * Etichette: tre fogli (`foglio-*.webp`, stesso script) con etichette tonde, rettangolari e ovali.
+ * `cli-*.webp` = lavori veri dei clienti, ritagliati dai PDF di «Stampe del giorno» con
+ * cdr2pdf/kit-campioni/clienti.py (resinati con la cupola dei mockup, rilievi con le due mappe di luce, fogli con
+ * le linee di taglio appena visibili). Personalizzati: quattro adesivi del kit con sagome e materiali diversi.
  */
 export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
 	const kit = vociKit(t, path);
 	const di = (id: string) => kit.find((v) => v.id === id) as Voce;
 	const cupola = (foto: string, w: number, h: number, luci: Voce['luci']): Voce => ({ ...di('resinato'), foto, w, h, luci });
-	const etichette = t('home.prodotti.etichette.nome');
-	const foglio = (foto: string): Voce => ({ id: 'foglio', foto, w: 720, h: 960, mini: '', luci: [['lucido']], nome: etichette, alt: etichette, href: path('/etichette') });
+	const rilievo = (foto: string, w: number, h: number, olo = false): Voce => ({
+		...di('rilievo'), foto, w, h,
+		luci: [...(olo ? [['olo', `${foto}-nudo`] as [Luce, string]] : []), ['rilievo-sx', `${foto}-sx`], ['rilievo-dx', `${foto}-dx`], ['vernice', `${foto}-luce`]]
+	});
+	const foglio = (foto: string, w: number, h: number, nome: string, href: string): Voce => ({ id: 'foglio', foto, w, h, mini: '', luci: [['lucido']], nome, alt: nome, href: path(href) });
+	const etichette = t('home.prodotti.etichette.nome'), fogli = t('home.prodotti.fogli.nome');
 	return {
 		adesivi_resinati: [
 			di('resinato'),
-			cupola('res-tondo-nero', 720, 715, [['resina']]),
-			cupola('res-quadrato', 720, 720, [['resina-velo'], ['resina-riflesso']]),
-			cupola('res-ovale', 900, 532, [['resina-riflesso']])
+			cupola('cli-res-tondo', 754, 760, [['resina']]),
+			cupola('cli-res-sagomato', 760, 760, [['resina-riflesso']]),
+			cupola('cli-res-quadrato', 760, 760, [['resina-riflesso']]),
+			cupola('cli-res-rettangolo', 760, 380, [['resina-riflesso']])
 		],
 		adesivi_personalizzati: [di('glitterato'), di('olografico'), di('oro'), di('trasparente')],
-		adesivi_rilievo: [di('rilievo')],
-		etichette: [foglio('foglio-tonde'), foglio('foglio-rettangolari'), foglio('foglio-ovali')]
+		adesivi_rilievo: [di('rilievo'), rilievo('cli-ril-ovale', 900, 557, true), rilievo('cli-ril-quadrato', 900, 900)],
+		etichette: [foglio('cli-eti-fiore', 491, 900, etichette, '/etichette'), foglio('cli-eti-tricolore', 679, 900, etichette, '/etichette'), foglio('cli-eti-casa', 732, 900, etichette, '/etichette')],
+		fogli_adesivi: [foglio('cli-fogli-cani', 602, 900, fogli, '/fogli'), foglio('cli-fogli-icone', 900, 603, fogli, '/fogli'), foglio('cli-fogli-cani-o', 900, 602, fogli, '/fogli')]
 	};
 }

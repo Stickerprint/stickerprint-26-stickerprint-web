@@ -69,7 +69,7 @@
 
 <div
 	class="pp"
-	style="--c:{p.colore};--tc:{p.testo}"
+	style="--c:{p.colore};--tc:{p.testo};--n:{prodotti.length}"
 	use:sulloSchermo={(v) => (visibile = v)}
 	onpointerenter={(e) => { if (e.pointerType === 'mouse') fermo = true; }}
 	onpointerleave={lascia}
@@ -155,8 +155,8 @@
 	.pp__vai { background: #fff; color: var(--navy); font-family: var(--font-display); font-weight: 800; font-size: 15px; text-transform: uppercase; text-decoration: none; border-radius: 10px; padding: 16px 22px; transition: transform .15s ease, background-color .2s ease, color .2s ease; }
 	.pp__vai:hover { transform: translateY(-2px); background: var(--c); color: var(--tc); }
 
-	.pp__schede { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(255,255,255,.14); background: rgba(5,5,56,.5); }
-	.pp__scheda { appearance: none; background: none; border: 0; border-right: 1px solid rgba(255,255,255,.1); color: rgba(255,255,255,.55); font: inherit; font-family: var(--font-display); font-weight: 800; font-size: clamp(13px, 1.15vw, 16px); letter-spacing: -0.01em; text-align: left; padding: 18px clamp(14px, 1.8vw, 26px) 16px; cursor: pointer; display: grid; gap: 12px; transition: color .2s ease, background-color .2s ease; }
+	.pp__schede { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); border-top: 1px solid rgba(255,255,255,.14); background: rgba(5,5,56,.5); }
+	.pp__scheda { appearance: none; background: none; border: 0; border-right: 1px solid rgba(255,255,255,.1); color: rgba(255,255,255,.55); font: inherit; font-family: var(--font-display); font-weight: 800; font-size: clamp(13px, 1.05vw, 15.5px); letter-spacing: -0.01em; text-align: left; padding: 18px clamp(12px, 1.5vw, 22px) 16px; cursor: pointer; display: grid; gap: 12px; transition: color .2s ease, background-color .2s ease; }
 	.pp__scheda:last-child { border-right: 0; }
 	.pp__scheda:hover { color: #fff; background: rgba(255,255,255,.05); }
 	.pp__scheda.is-on { color: #fff; }
@@ -179,8 +179,9 @@
 		.pp__da { width: 98px; }
 		.pp__da b { font-size: 26px; }
 		.pp__schede { grid-template-columns: repeat(2, 1fr); }
-		.pp__scheda:nth-child(2) { border-right: 0; }
-		.pp__scheda:nth-child(-n + 2) { border-bottom: 1px solid rgba(255,255,255,.1); }
+		.pp__scheda { border-bottom: 1px solid rgba(255,255,255,.1); padding: 14px 16px 13px; }
+		.pp__scheda:nth-child(even) { border-right: 0; }
+		.pp__scheda:last-child:nth-child(odd) { grid-column: 1 / -1; border-bottom: 0; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pp__scritta span, .pp__entra, .pp__corre { animation: none; }

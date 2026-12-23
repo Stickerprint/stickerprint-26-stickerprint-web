@@ -59,6 +59,11 @@
 		slug: p.slug, href: path(p.href), nome: p.name, desc: p.desc, colore: p.color, testo: SCURO.has(p.slug) ? 'var(--navy)' : '#fff',
 		foto: FOTO[p.slug] ?? [p.img], prezzo: data.fromPrices?.[p.slug] ? prezzo(data.fromPrices[p.slug], 0) : null
 	})));
+	/* il Palco ha un prodotto in più, i fogli di adesivi */
+	const palco = $derived<ProdottoVetrina[]>([...vetrina, {
+		slug: 'fogli_adesivi', href: path('/fogli'), nome: t('home.prodotti.fogli.nome'), desc: t('home.prodotti.fogli.desc'), colore: '#7c4dff', testo: '#fff',
+		foto: ['/images/prodotti/fogli/1.webp'], prezzo: data.fromPrices?.fogli_adesivi ? prezzo(data.fromPrices.fogli_adesivi, 0) : null
+	}]);
 	/* nel mosaico il riquadro grande è il prodotto principale, poi i resinati in largo */
 	const mosaico = $derived([vetrina[1], vetrina[0], vetrina[2], vetrina[3]]);
 	let proposta = $state(0);
@@ -136,7 +141,7 @@
 	{#if dev && proposta === 1}
 		<ProdottiFisarmonica prodotti={vetrina} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
 	{:else if dev && proposta === 2}
-		<ProdottiPalco prodotti={vetrina} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
+		<ProdottiPalco prodotti={palco} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
 	{:else if dev && proposta === 3}
 		<ProdottiMosaico prodotti={mosaico} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} forme={{ adesivi_personalizzati: 'grande', adesivi_resinati: 'largo' }} />
 	{:else}
