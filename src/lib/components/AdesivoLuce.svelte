@@ -57,6 +57,13 @@
 		radial-gradient(52% 44% at calc(70% - var(--ry) * 22%) calc(76% + var(--rx) * 12%), rgba(14, 22, 70, 0.3), rgba(14, 22, 70, 0.1) 55%, transparent 78%),
 		radial-gradient(71% 71% at calc(50% + var(--ry) * 5%) calc(50% - var(--rx) * 4%), transparent 80%, rgba(14, 22, 70, 0.26) 97%);
 		mix-blend-mode: multiply; }
+	/* resinato non tondo (quadrato, ovale): il riflesso che si sposta e la macchia chiara, senza il filo tondo sul bordo */
+	.al__luce--resina-riflesso { background-image:
+		radial-gradient(44% 20% at calc(34% - var(--ry) * 30%) calc(20% + var(--rx) * 12%), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 55%, transparent 76%),
+		radial-gradient(46% 34% at calc(68% - var(--ry) * 20%) calc(78% + var(--rx) * 8%), rgba(120, 190, 255, 0.32), transparent 72%);
+		mix-blend-mode: screen; }
+	/* resinato chiaro non tondo: l'ombra della cupola dalla parte opposta alla luce */
+	.al__luce--resina-velo { background-image: radial-gradient(56% 46% at calc(70% - var(--ry) * 24%) calc(76% + var(--rx) * 12%), rgba(14, 22, 70, 0.17), rgba(14, 22, 70, 0.06) 55%, transparent 80%); mix-blend-mode: multiply; }
 	/* trasparente: dentro il disegno si vede il fondo della pagina, ombra piu' leggera cosi' li' resta blu */
 	.al--trasparente .al__foto { filter: drop-shadow(var(--al-ombra-vetro, 0 24px 30px rgba(0, 0, 0, 0.28))); }
 </style>

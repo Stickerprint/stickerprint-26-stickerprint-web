@@ -9,7 +9,7 @@
 import type { T } from '$lib/traduzioni';
 
 export const CAMPIONI = '/images/campioni/';
-export type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'specchio' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina' | 'resina-ombra';
+export type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'specchio' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina' | 'resina-ombra' | 'resina-riflesso' | 'resina-velo';
 /* `larga`: larghezza dell'adesivo in % del palco (74 se manca), per le sagome alte o strette del kit.
    `luci`: strato di luce + maschera; senza maschera vale la foto stessa (tutto l'adesivo); per il rilievo la «maschera» e' la mappa di luce */
 export type Voce = { id: string; foto: string; w: number; h: number; larga?: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
@@ -55,4 +55,47 @@ export function vociKit(t: T, path: Path): Voce[] {
 		kit('oro', 900, 720, 64, 'gold', [['specchio', 'kit-oro-nudo'], ['metallo', 'kit-oro-luce']]),
 		kit('trasparente', 786, 900, 50, 'transparent', [['vetro', 'kit-trasparente-luce']])
 	];
+}
+
+/**
+ * Home, sezione «Cosa creiamo oggi?» (Palco): per ogni prodotto gli adesivi che si danno il cambio sul palco.
+ * `ord-*.webp` = lavori veri dei clienti, dagli ordini scelti da Mattia (il numero dell'ordine è nel nome), fatti con
+ * cdr2pdf/kit-campioni/ordini.py: resinati con la cupola dei mockup, rilievi con le due mappe di luce, fogli con le
+ * linee di taglio appena visibili. `cli-eti-*.webp` = fogli di etichette presi da «Stampe del giorno» (clienti.py).
+ * Personalizzati: quattro adesivi del kit con sagome e materiali diversi; l'accendino olografico qui ha i colori piu'
+ * saturi (`kit-olografico-vivo`, stesse maschere di luce), in /campioni resta quello di sempre.
+ */
+export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
+	const kit = vociKit(t, path);
+	const di = (id: string) => kit.find((v) => v.id === id) as Voce;
+	const cupola = (foto: string, w: number, h: number, luci: Voce['luci']): Voce => ({ ...di('resinato'), foto, w, h, luci });
+	const rilievo = (foto: string, w: number, h: number, olo = false): Voce => ({
+		...di('rilievo'), foto, w, h,
+		luci: [...(olo ? [['olo', `${foto}-nudo`] as [Luce, string]] : []), ['rilievo-sx', `${foto}-sx`], ['rilievo-dx', `${foto}-dx`], ['vernice', `${foto}-luce`]]
+	});
+	const foglio = (foto: string, w: number, h: number, nome: string, href: string): Voce => ({ id: 'foglio', foto, w, h, mini: '', luci: [['lucido']], nome, alt: nome, href: path(href) });
+	const etichette = t('home.prodotti.etichette.nome'), fogli = t('home.prodotti.fogli.nome');
+	return {
+		/* dagli ordini scelti da Mattia il 23/12: il primo di ogni serie resta il nostro del kit */
+		adesivi_resinati: [
+			di('resinato'),
+			cupola('ord-res-649', 760, 760, [['resina']]),
+			cupola('ord-res-667', 760, 383, [['resina-velo'], ['resina-riflesso']]),
+			cupola('ord-res-658', 760, 327, [['resina-riflesso']]),
+			cupola('ord-res-834', 760, 760, [['resina-ombra'], ['resina']]),
+			cupola('ord-res-780', 760, 232, [['resina-riflesso']]),
+			cupola('ord-res-771', 760, 760, [['resina-ombra'], ['resina']])
+		],
+		adesivi_personalizzati: [di('glitterato'), { ...di('olografico'), foto: 'kit-olografico-vivo' }, di('oro'), di('trasparente')],
+		adesivi_rilievo: [di('rilievo'), rilievo('ord-ril-345', 900, 900), rilievo('ord-ril-773', 893, 900), rilievo('ord-ril-349', 900, 592), rilievo('ord-ril-788', 900, 562, true)],
+		etichette: [foglio('cli-eti-fiore', 491, 900, etichette, '/etichette'), foglio('cli-eti-tricolore', 679, 900, etichette, '/etichette'), foglio('cli-eti-casa', 732, 900, etichette, '/etichette')],
+		fogli_adesivi: [
+			foglio('ord-fogli-743', 698, 900, fogli, '/fogli'),
+			foglio('ord-fogli-818', 634, 900, fogli, '/fogli'),
+			foglio('ord-fogli-732', 636, 900, fogli, '/fogli'),
+			foglio('ord-fogli-728', 698, 900, fogli, '/fogli'),
+			foglio('ord-fogli-653', 636, 900, fogli, '/fogli'),
+			foglio('ord-fogli-354', 637, 900, fogli, '/fogli')
+		]
+	};
 }

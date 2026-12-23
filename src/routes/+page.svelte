@@ -31,13 +31,23 @@
 	/* media delle recensioni con una cifra decimale (4,8 / 4.8) nel formato della lingua */
 	const mediaRecensioni = $derived(new Intl.NumberFormat(locale.intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(data.stats.average));
 
-	// card "Cosa creiamo oggi?": ordine fisso, un colore per card, prezzo minimo dal listino (data.fromPrices)
-	const products = [
-		{ slug: 'adesivi_resinati', href: '/adesivi-resinati', img: '/images/prodotti/resinati/other-3.webp', name: t('home.prodotti.resinati.nome'), desc: t('home.prodotti.resinati.desc'), pill: 'pill--blue', color: 'var(--blue)' },
-		{ slug: 'adesivi_personalizzati', href: '/adesivi-personalizzati', img: '/images/prodotti/adesivi-personalizzati/other-3.webp', name: t('home.prodotti.personalizzati.nome'), desc: t('home.prodotti.personalizzati.desc'), pill: 'pill--yellow', color: 'var(--yellow)' },
-		{ slug: 'adesivi_rilievo', href: '/adesivi-rilievo', img: '/images/home/rilievo-card.webp', name: t('home.prodotti.rilievo.nome'), desc: t('home.prodotti.rilievo.desc'), pill: 'pill--pink', color: 'var(--pink)' },
-		{ slug: 'etichette', href: '/etichette', img: '/images/prodotti/etichette/other-4.webp', name: t('home.prodotti.etichette.nome'), desc: t('home.prodotti.etichette.desc'), pill: 'pill--green', color: 'var(--green)' }
-	];
+	/* «Cosa creiamo oggi?»: il Palco, un prodotto alla volta con i suoi adesivi in 3D (ProdottiPalco). Ordine fisso,
+	   un colore per prodotto, prezzo minimo dal listino (data.fromPrices) */
+	import ProdottiPalco from '$lib/components/prodotti/ProdottiPalco.svelte';
+	import type { ProdottoVetrina } from '$lib/components/prodotti/tipi';
+	import { vociProdotti } from '$lib/vetrina-adesivi';
+	const adesiviPalco = vociProdotti(t, path);
+	const PRODOTTI = [
+		{ slug: 'adesivi_resinati', href: '/adesivi-resinati', chiave: 'resinati', colore: 'var(--blue)', testo: '#fff' },
+		{ slug: 'adesivi_personalizzati', href: '/adesivi-personalizzati', chiave: 'personalizzati', colore: 'var(--yellow)', testo: 'var(--navy)' },
+		{ slug: 'adesivi_rilievo', href: '/adesivi-rilievo', chiave: 'rilievo', colore: 'var(--pink)', testo: '#fff' },
+		{ slug: 'fogli_adesivi', href: '/fogli', chiave: 'fogli', colore: '#7c4dff', testo: '#fff' },
+		{ slug: 'etichette', href: '/etichette', chiave: 'etichette', colore: 'var(--green)', testo: 'var(--navy)' }
+	] as const;
+	const palco = $derived<ProdottoVetrina[]>(PRODOTTI.map((p) => ({
+		slug: p.slug, href: path(p.href), nome: t(`home.prodotti.${p.chiave}.nome`), desc: t(`home.prodotti.${p.chiave}.desc`), colore: p.colore, testo: p.testo,
+		prezzo: data.fromPrices?.[p.slug] ? prezzo(data.fromPrices[p.slug], 0) : null
+	})));
 
 	import { untrack } from 'svelte';
 	const IG_URL = 'https://www.instagram.com/stickerprint.it/';
@@ -108,21 +118,9 @@
 	<p class="lead" style="margin-top:18px">
 		{@html t('home.prodotti.testo')}
 	</p>
-	<div class="products" style="text-align:left">
-		{#each products as p (p.slug)}
-			<a class="product" href={path(p.href)} style="--c:{p.color}">
-				<div class="product__art"><img src={p.img} alt="" width="600" height="600" loading="lazy" /></div>
-				<div class="product__name">{p.name}</div>
-				<div class="product__desc">{p.desc}</div>
-				{#if data.fromPrices?.[p.slug]}
-					<div class="product__from {p.pill}"><span>{t('home.prodotti.aPartireDa')}</span> <b>{prezzo(data.fromPrices[p.slug], 0)}</b></div>
-				{/if}
-			</a>
-		{/each}
-	</div>
+	<ProdottiPalco prodotti={palco} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('home.prodotti.vai')} />
 	<p style="margin-top:32px"><a class="link" href={path('/prodotti')}>{t('home.prodotti.tutti')}</a></p>
 </section>
-
 <!-- ANTEPRIMA AUTOMATICA -->
 <section class="section container" id="anteprima">
 	<div class="center">

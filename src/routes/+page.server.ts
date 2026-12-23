@@ -11,7 +11,7 @@ const localeNoon = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 
 export const load: PageServerLoad = async ({ locals: { supabase, locale } }) => {
 	// tutto in parallelo: recensioni, feed Instagram (con cache) e listini (con cache)
-	const SLUGS = ['adesivi_resinati', 'adesivi_personalizzati', 'adesivi_rilievo', 'etichette'];
+	const SLUGS = ['adesivi_resinati', 'adesivi_personalizzati', 'adesivi_rilievo', 'etichette', 'fogli_adesivi'];
 	const [{ reviews, stats }, instagram, engines] = await Promise.all([
 		loadReviews(supabase, undefined, langOf(locale)),
 		getInstagram(),
