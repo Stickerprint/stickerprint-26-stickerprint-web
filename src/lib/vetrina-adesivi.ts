@@ -62,7 +62,8 @@ export function vociKit(t: T, path: Path): Voce[] {
  * `ord-*.webp` = lavori veri dei clienti, dagli ordini scelti da Mattia (il numero dell'ordine è nel nome), fatti con
  * cdr2pdf/kit-campioni/ordini.py: resinati con la cupola dei mockup, rilievi con le due mappe di luce, fogli con le
  * linee di taglio appena visibili. `cli-eti-*.webp` = fogli di etichette presi da «Stampe del giorno» (clienti.py).
- * Personalizzati: quattro adesivi del kit con sagome e materiali diversi.
+ * Personalizzati: quattro adesivi del kit con sagome e materiali diversi; l'accendino olografico qui ha i colori piu'
+ * saturi (`kit-olografico-vivo`, stesse maschere di luce), in /campioni resta quello di sempre.
  */
 export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
 	const kit = vociKit(t, path);
@@ -79,23 +80,21 @@ export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
 		adesivi_resinati: [
 			di('resinato'),
 			cupola('ord-res-649', 760, 760, [['resina']]),
-			cupola('ord-res-667', 760, 379, [['resina-velo'], ['resina-riflesso']]),
-			cupola('ord-res-738', 760, 760, [['resina']]),
-			cupola('ord-res-658', 760, 322, [['resina-riflesso']]),
+			cupola('ord-res-667', 760, 383, [['resina-velo'], ['resina-riflesso']]),
+			cupola('ord-res-658', 760, 327, [['resina-riflesso']]),
 			cupola('ord-res-834', 760, 760, [['resina-ombra'], ['resina']]),
-			cupola('ord-res-780', 760, 226, [['resina-riflesso']]),
+			cupola('ord-res-780', 760, 232, [['resina-riflesso']]),
 			cupola('ord-res-771', 760, 760, [['resina-ombra'], ['resina']])
 		],
-		adesivi_personalizzati: [di('glitterato'), di('olografico'), di('oro'), di('trasparente')],
+		adesivi_personalizzati: [di('glitterato'), { ...di('olografico'), foto: 'kit-olografico-vivo' }, di('oro'), di('trasparente')],
 		adesivi_rilievo: [di('rilievo'), rilievo('ord-ril-345', 900, 900), rilievo('ord-ril-773', 893, 900), rilievo('ord-ril-349', 900, 592), rilievo('ord-ril-788', 900, 562, true)],
 		etichette: [foglio('cli-eti-fiore', 491, 900, etichette, '/etichette'), foglio('cli-eti-tricolore', 679, 900, etichette, '/etichette'), foglio('cli-eti-casa', 732, 900, etichette, '/etichette')],
 		fogli_adesivi: [
 			foglio('ord-fogli-743', 698, 900, fogli, '/fogli'),
 			foglio('ord-fogli-818', 634, 900, fogli, '/fogli'),
-			foglio('ord-fogli-732', 900, 636, fogli, '/fogli'),
+			foglio('ord-fogli-732', 636, 900, fogli, '/fogli'),
 			foglio('ord-fogli-728', 698, 900, fogli, '/fogli'),
 			foglio('ord-fogli-653', 636, 900, fogli, '/fogli'),
-			foglio('ord-fogli-663', 698, 900, fogli, '/fogli'),
 			foglio('ord-fogli-354', 637, 900, fogli, '/fogli')
 		]
 	};

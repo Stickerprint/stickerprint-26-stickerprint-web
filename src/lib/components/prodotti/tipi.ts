@@ -1,4 +1,4 @@
-/** Un prodotto della sezione «Cosa creiamo oggi?» in home: stessi dati per tutte le vetrine. */
+/** Un prodotto della sezione «Cosa creiamo oggi?» in home (ProdottiPalco). */
 export interface ProdottoVetrina {
 	slug: string;
 	href: string;
@@ -7,7 +7,6 @@ export interface ProdottoVetrina {
 	/** colore del prodotto (token del sito) e colore del testo che ci sta sopra */
 	colore: string;
 	testo: string;
-	foto: string[];
 	/** «48 €» già scritto nella valuta della pagina; null se il listino non risponde */
 	prezzo: string | null;
 }

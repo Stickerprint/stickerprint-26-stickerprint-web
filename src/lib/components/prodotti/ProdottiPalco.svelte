@@ -91,15 +91,16 @@
 
 	<div class="pp__scena" bind:this={scena} onpointermove={mouse} role="presentation">
 		{#each prodotti as q, i (q.slug)}
-			{#if pronti[i]}
-				<a class="pp__gruppo" class:is-on={i === attivo} href={q.href} tabindex={i === attivo ? 0 : -1} aria-label={q.nome}>
+			<!-- il link al prodotto c'e' sempre, anche nell'HTML del server; gli adesivi si disegnano un prodotto alla volta -->
+			<a class="pp__gruppo" class:is-on={i === attivo} href={q.href} tabindex={i === attivo ? 0 : -1} aria-label={q.nome}>
+				{#if pronti[i]}
 					{#each serie(i) as v, k (v.foto)}
 						<span class="pp__adesivo" class:is-su={i === attivo && k === disegno} style="--r:{(v.w / v.h).toFixed(3)}">
 							<span class="pp__pezzo"><AdesivoLuce voce={v} /></span>
 						</span>
 					{/each}
-				</a>
-			{/if}
+				{/if}
+			</a>
 		{/each}
 		{#if serie(attivo).length > 1}
 			<span class="pp__quale" aria-hidden="true">

@@ -31,43 +31,23 @@
 	/* media delle recensioni con una cifra decimale (4,8 / 4.8) nel formato della lingua */
 	const mediaRecensioni = $derived(new Intl.NumberFormat(locale.intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(data.stats.average));
 
-	// card "Cosa creiamo oggi?": ordine fisso, un colore per card, prezzo minimo dal listino (data.fromPrices)
-	const products = [
-		{ slug: 'adesivi_resinati', href: '/adesivi-resinati', img: '/images/prodotti/resinati/other-3.webp', name: t('home.prodotti.resinati.nome'), desc: t('home.prodotti.resinati.desc'), pill: 'pill--blue', color: 'var(--blue)' },
-		{ slug: 'adesivi_personalizzati', href: '/adesivi-personalizzati', img: '/images/prodotti/adesivi-personalizzati/other-3.webp', name: t('home.prodotti.personalizzati.nome'), desc: t('home.prodotti.personalizzati.desc'), pill: 'pill--yellow', color: 'var(--yellow)' },
-		{ slug: 'adesivi_rilievo', href: '/adesivi-rilievo', img: '/images/home/rilievo-card.webp', name: t('home.prodotti.rilievo.nome'), desc: t('home.prodotti.rilievo.desc'), pill: 'pill--pink', color: 'var(--pink)' },
-		{ slug: 'etichette', href: '/etichette', img: '/images/prodotti/etichette/other-4.webp', name: t('home.prodotti.etichette.nome'), desc: t('home.prodotti.etichette.desc'), pill: 'pill--green', color: 'var(--green)' }
-	];
-
-	/* PROVA IN LOCALE (23/12/2026): tre proposte per la sezione «Cosa creiamo oggi?». Si scelgono dal selettore
-	   in basso, che esiste solo in sviluppo; in produzione resta la sezione di sempre (variante 0). */
-	import { dev } from '$app/environment';
-	import ProdottiFisarmonica from '$lib/components/prodotti/ProdottiFisarmonica.svelte';
+	/* «Cosa creiamo oggi?»: il Palco, un prodotto alla volta con i suoi adesivi in 3D (ProdottiPalco). Ordine fisso,
+	   un colore per prodotto, prezzo minimo dal listino (data.fromPrices) */
 	import ProdottiPalco from '$lib/components/prodotti/ProdottiPalco.svelte';
-	import ProdottiMosaico from '$lib/components/prodotti/ProdottiMosaico.svelte';
 	import type { ProdottoVetrina } from '$lib/components/prodotti/tipi';
 	import { vociProdotti } from '$lib/vetrina-adesivi';
 	const adesiviPalco = vociProdotti(t, path);
-	const FOTO: Record<string, string[]> = {
-		adesivi_resinati: ['/images/prodotti/resinati/other-3.webp', '/images/prodotti/resinati/3.webp', '/images/prodotti/resinati/other-2.webp'],
-		adesivi_personalizzati: ['/images/prodotti/adesivi-personalizzati/other-3.webp', '/images/prodotti/adesivi-personalizzati/other-2.webp', '/images/prodotti/adesivi-personalizzati/5.webp', '/images/prodotti/adesivi-personalizzati/4.webp'],
-		adesivi_rilievo: ['/images/home/rilievo-card.webp', '/images/prodotti/rilievo/5.webp', '/images/prodotti/rilievo/6.webp', '/images/prodotti/rilievo/4.webp'],
-		etichette: ['/images/prodotti/etichette/other-4.webp', '/images/prodotti/etichette/other-2.webp', '/images/prodotti/etichette/other-3.webp', '/images/prodotti/etichette/2.webp']
-	};
-	const SCURO = new Set(['adesivi_personalizzati', 'etichette']);
-	const vetrina = $derived<ProdottoVetrina[]>(products.map((p) => ({
-		slug: p.slug, href: path(p.href), nome: p.name, desc: p.desc, colore: p.color, testo: SCURO.has(p.slug) ? 'var(--navy)' : '#fff',
-		foto: FOTO[p.slug] ?? [p.img], prezzo: data.fromPrices?.[p.slug] ? prezzo(data.fromPrices[p.slug], 0) : null
+	const PRODOTTI = [
+		{ slug: 'adesivi_resinati', href: '/adesivi-resinati', chiave: 'resinati', colore: 'var(--blue)', testo: '#fff' },
+		{ slug: 'adesivi_personalizzati', href: '/adesivi-personalizzati', chiave: 'personalizzati', colore: 'var(--yellow)', testo: 'var(--navy)' },
+		{ slug: 'adesivi_rilievo', href: '/adesivi-rilievo', chiave: 'rilievo', colore: 'var(--pink)', testo: '#fff' },
+		{ slug: 'fogli_adesivi', href: '/fogli', chiave: 'fogli', colore: '#7c4dff', testo: '#fff' },
+		{ slug: 'etichette', href: '/etichette', chiave: 'etichette', colore: 'var(--green)', testo: 'var(--navy)' }
+	] as const;
+	const palco = $derived<ProdottoVetrina[]>(PRODOTTI.map((p) => ({
+		slug: p.slug, href: path(p.href), nome: t(`home.prodotti.${p.chiave}.nome`), desc: t(`home.prodotti.${p.chiave}.desc`), colore: p.colore, testo: p.testo,
+		prezzo: data.fromPrices?.[p.slug] ? prezzo(data.fromPrices[p.slug], 0) : null
 	})));
-	/* il Palco ha un prodotto in più, i fogli di adesivi */
-	const palco = $derived<ProdottoVetrina[]>([...vetrina, {
-		slug: 'fogli_adesivi', href: path('/fogli'), nome: t('home.prodotti.fogli.nome'), desc: t('home.prodotti.fogli.desc'), colore: '#7c4dff', testo: '#fff',
-		foto: ['/images/prodotti/fogli/1.webp'], prezzo: data.fromPrices?.fogli_adesivi ? prezzo(data.fromPrices.fogli_adesivi, 0) : null
-	}]);
-	/* nel mosaico il riquadro grande è il prodotto principale, poi i resinati in largo */
-	const mosaico = $derived([vetrina[1], vetrina[0], vetrina[2], vetrina[3]]);
-	let proposta = $state(0);
-	$effect(() => { if (dev) { const n = Number(new URLSearchParams(location.search).get('prodotti')); if (n >= 1 && n <= 3) proposta = n; } });
 
 	import { untrack } from 'svelte';
 	const IG_URL = 'https://www.instagram.com/stickerprint.it/';
@@ -138,37 +118,9 @@
 	<p class="lead" style="margin-top:18px">
 		{@html t('home.prodotti.testo')}
 	</p>
-	{#if dev && proposta === 1}
-		<ProdottiFisarmonica prodotti={vetrina} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
-	{:else if dev && proposta === 2}
-		<ProdottiPalco prodotti={palco} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
-	{:else if dev && proposta === 3}
-		<ProdottiMosaico prodotti={mosaico} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} forme={{ adesivi_personalizzati: 'grande', adesivi_resinati: 'largo' }} />
-	{:else}
-	<div class="products" style="text-align:left">
-		{#each products as p (p.slug)}
-			<a class="product" href={path(p.href)} style="--c:{p.color}">
-				<div class="product__art"><img src={p.img} alt="" width="600" height="600" loading="lazy" /></div>
-				<div class="product__name">{p.name}</div>
-				<div class="product__desc">{p.desc}</div>
-				{#if data.fromPrices?.[p.slug]}
-					<div class="product__from {p.pill}"><span>{t('home.prodotti.aPartireDa')}</span> <b>{prezzo(data.fromPrices[p.slug], 0)}</b></div>
-				{/if}
-			</a>
-		{/each}
-	</div>
-	{/if}
+	<ProdottiPalco prodotti={palco} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('home.prodotti.vai')} />
 	<p style="margin-top:32px"><a class="link" href={path('/prodotti')}>{t('home.prodotti.tutti')}</a></p>
 </section>
-{#if dev}
-	<div class="prova-prodotti" role="group" aria-label="Proposte per la sezione prodotti">
-		<b>Sezione prodotti</b>
-		{#each ['Attuale', '1 · Fisarmonica', '2 · Palco', '3 · Mosaico'] as nome, n}
-			<button type="button" class:is-on={proposta === n} onclick={() => (proposta = n)}>{nome}</button>
-		{/each}
-	</div>
-{/if}
-
 <!-- ANTEPRIMA AUTOMATICA -->
 <section class="section container" id="anteprima">
 	<div class="center">
@@ -273,10 +225,3 @@
 
 <!-- FINALE -->
 <FinalCta {shipDate} />
-
-<style>
-	.prova-prodotti { position: fixed; z-index: 90; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--navy); box-shadow: 0 14px 34px rgba(5,5,56,.28); font-size: 13px; white-space: nowrap; max-width: calc(100vw - 16px); overflow-x: auto; }
-	.prova-prodotti b { font-family: var(--font-display); font-weight: 800; margin-right: 4px; }
-	.prova-prodotti button { border: 0; border-radius: 999px; padding: 8px 13px; background: var(--sky); color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; }
-	.prova-prodotti button.is-on { background: var(--navy); color: #fff; }
-</style>
