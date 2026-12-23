@@ -2,13 +2,11 @@
 	/* «Palco»: un prodotto alla volta a tutta larghezza. A sinistra l'adesivo vero in 3D, con le luci del suo materiale
 	   (AdesivoLuce, lo stesso della vetrina in apertura e della pagina campioni): dondola da solo e segue il mouse.
 	   Per ogni prodotto gli adesivi si danno il cambio in fretta; il nome scorre enorme sullo sfondo e la fascia
-	   prende il colore del prodotto. Le schede in basso fanno da indice e da barra del tempo.
-	   Con `apertura` e' la versione stretta per la colonna destra dell'apertura della home: senza riquadro, sul blu
-	   della fascia, adesivo sopra, nome e prezzo sotto, schede in una riga (sul telefono solo le barre). */
+	   prende il colore del prodotto. Le schede in basso fanno da indice e da barra del tempo. */
 	import AdesivoLuce from '../AdesivoLuce.svelte';
 	import type { Voce } from '$lib/vetrina-adesivi';
 	import { sulloSchermo, pocoMovimento, type ProdottoVetrina } from './tipi';
-	let { prodotti, adesivi, aPartireDa, vai, apertura = false }: { prodotti: ProdottoVetrina[]; adesivi: Record<string, Voce[]>; aPartireDa: string; vai: string; apertura?: boolean } = $props();
+	let { prodotti, adesivi, aPartireDa, vai }: { prodotti: ProdottoVetrina[]; adesivi: Record<string, Voce[]>; aPartireDa: string; vai: string } = $props();
 
 	const PASSO = 1500;                 // ogni quanto cambia l'adesivo
 	let attivo = $state(0);
@@ -80,7 +78,6 @@
 
 <div
 	class="pp"
-	class:pp--apertura={apertura}
 	style="--c:{p.colore};--tc:{p.testo};--n:{prodotti.length}"
 	use:sulloSchermo={(v) => (visibile = v)}
 	onpointerenter={(e) => { if (e.pointerType === 'mouse') fermo = true; }}
@@ -98,7 +95,7 @@
 				<a class="pp__gruppo" class:is-on={i === attivo} href={q.href} tabindex={i === attivo ? 0 : -1} aria-label={q.nome}>
 					{#each serie(i) as v, k (v.foto)}
 						<span class="pp__adesivo" class:is-su={i === attivo && k === disegno} style="--r:{(v.w / v.h).toFixed(3)}">
-							<span class="pp__pezzo"><AdesivoLuce voce={v} subito={apertura && i === 0 && k === 0} /></span>
+							<span class="pp__pezzo"><AdesivoLuce voce={v} /></span>
 						</span>
 					{/each}
 				</a>
@@ -128,7 +125,7 @@
 
 	<div class="pp__schede">
 		{#each prodotti as q, i (q.slug)}
-			<button type="button" class="pp__scheda" class:is-on={i === attivo} style="--c:{q.colore};--durata:{passi(i) * PASSO}ms" aria-pressed={i === attivo} aria-label={q.nome} onclick={() => scegli(i)}>
+			<button type="button" class="pp__scheda" class:is-on={i === attivo} style="--c:{q.colore};--durata:{passi(i) * PASSO}ms" aria-pressed={i === attivo} onclick={() => scegli(i)}>
 				<span>{q.nome}</span>
 				<i>{#if i === attivo}<b class:pp__corre={!fermo && visibile}></b>{/if}</i>
 			</button>
@@ -194,39 +191,6 @@
 		.pp__scheda { border-bottom: 1px solid rgba(255,255,255,.1); padding: 14px 16px 13px; }
 		.pp__scheda:nth-child(even) { border-right: 0; }
 		.pp__scheda:last-child:nth-child(odd) { grid-column: 1 / -1; border-bottom: 0; }
-	}
-
-	/* versione per l'apertura della home: niente riquadro, tutto in colonna sul blu della fascia */
-	.pp--apertura { margin-top: 0; height: auto; min-width: 0; overflow: visible; border-radius: 0; background: none; grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
-	.pp--apertura .pp__luce { left: 8%; top: -8%; width: 84%; opacity: .6; filter: none; -webkit-mask-image: radial-gradient(closest-side, #000, rgba(0,0,0,.42) 50%, transparent); mask-image: radial-gradient(closest-side, #000, rgba(0,0,0,.42) 50%, transparent); }
-	.pp--apertura .pp__scritta { right: 0; top: 19%; overflow: hidden; font-size: clamp(84px, 10.5vw, 158px); -webkit-text-stroke-color: rgba(255,255,255,.2); -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
-	.pp--apertura .pp__scena { aspect-ratio: 1 / .66; }
-	.pp--apertura .pp__adesivo { width: min(66cqw, calc(82cqh * var(--r))); margin-bottom: 8cqh; }
-	.pp--apertura .pp__quale { bottom: 2px; }
-	.pp--apertura .pp__testo { padding: 10px 4px 16px; }
-	.pp--apertura .pp__entra { width: 100%; grid-template-columns: 1fr auto; column-gap: 20px; row-gap: 6px; align-items: center; }
-	.pp--apertura .pp__conta { grid-column: 1; font-size: 13.5px; }
-	.pp--apertura .pp__nome { grid-column: 1; font-size: clamp(27px, 2.75vw, 39px); line-height: 1; }
-	.pp--apertura .pp__desc { grid-column: 1; font-size: 15.5px; line-height: 1.4; max-width: 38ch; }
-	.pp--apertura .pp__riga { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; flex-direction: column; gap: 12px; }
-	.pp--apertura .pp__da { width: 98px; }
-	.pp--apertura .pp__da b { font-size: 26px; }
-	.pp--apertura .pp__vai { font-size: 12.5px; padding: 11px 14px; border-radius: 9px; white-space: nowrap; }
-	.pp--apertura .pp__schede { background: none; border-top: 0; gap: 10px; }
-	.pp--apertura .pp__scheda { border: 0; padding: 0 0 4px; font-size: clamp(11.5px, .92vw, 13.5px); line-height: 1.15; gap: 9px; grid-template-rows: 1fr auto; align-items: end; }
-	.pp--apertura .pp__scheda:hover { background: none; }
-	@media (max-width: 900px) {
-		.pp--apertura { margin-top: 18px; }
-		.pp--apertura .pp__scena { height: auto; aspect-ratio: 1 / .78; }
-		.pp--apertura .pp__scritta { top: 18%; }
-		.pp--apertura .pp__entra { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-		.pp--apertura .pp__riga { grid-column: 1; grid-row: auto; flex-direction: row; justify-content: center; margin-top: 8px; }
-		.pp--apertura .pp__desc { max-width: 32ch; }
-		/* sul telefono le schede sono solo le barre, in cima all'adesivo, come nelle storie */
-		.pp--apertura .pp__schede { grid-row: 1; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 6px; padding: 0 2px 6px; }
-		.pp--apertura .pp__scheda { border: 0; padding: 10px 0; }
-		.pp--apertura .pp__scheda span { display: none; }
-		.pp--apertura .pp__scheda:last-child:nth-child(odd) { grid-column: auto; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pp__scritta span, .pp__entra, .pp__corre { animation: none; }

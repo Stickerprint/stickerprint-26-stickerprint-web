@@ -67,14 +67,7 @@
 	/* nel mosaico il riquadro grande è il prodotto principale, poi i resinati in largo */
 	const mosaico = $derived([vetrina[1], vetrina[0], vetrina[2], vetrina[3]]);
 	let proposta = $state(0);
-	/* seconda prova (23/12/2026): il Palco al posto della vetrina dei materiali, a destra del titolo dell'apertura */
-	let apertura = $state(0);
-	$effect(() => {
-		if (!dev) return;
-		const q = new URLSearchParams(location.search);
-		const n = Number(q.get('prodotti')); if (n >= 1 && n <= 3) proposta = n;
-		if (q.get('apertura') === '1') apertura = 1;
-	});
+	$effect(() => { if (dev) { const n = Number(new URLSearchParams(location.search).get('prodotti')); if (n >= 1 && n <= 3) proposta = n; } });
 
 	import { untrack } from 'svelte';
 	const IG_URL = 'https://www.instagram.com/stickerprint.it/';
@@ -128,11 +121,7 @@
 			<p class="hero__ship"><span class="hero__rocket" aria-hidden="true">🚀</span><span class="hero__ship-txt"><span>{t('home.hero.spedizioneStimata')}</span><i class="hero__ship-sep">&nbsp;</i><b>{shipDate}</b><i class="hero__ship-sep">,&nbsp;</i><span>{t('home.hero.gratuitaDa', { soglia })}</span></span></p>
 		</div>
 		<!-- al posto della pila di adesivi: lo stesso adesivo sui materiali, in rilievo e resinato, che si muove -->
-		{#if dev && apertura === 1}
-			<ProdottiPalco apertura prodotti={palco} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
-		{:else}
-			<MaterialShowcase />
-		{/if}
+		<MaterialShowcase />
 	</div>
 </section>
 </div>
@@ -173,11 +162,7 @@
 </section>
 {#if dev}
 	<div class="prova-prodotti" role="group" aria-label="Proposte per la sezione prodotti">
-		<b>Apertura</b>
-		{#each ['Materiali', 'Palco'] as nome, n}
-			<button type="button" class:is-on={apertura === n} onclick={() => (apertura = n)}>{nome}</button>
-		{/each}
-		<b style="margin-left:10px">Sezione prodotti</b>
+		<b>Sezione prodotti</b>
 		{#each ['Attuale', '1 · Fisarmonica', '2 · Palco', '3 · Mosaico'] as nome, n}
 			<button type="button" class:is-on={proposta === n} onclick={() => (proposta = n)}>{nome}</button>
 		{/each}
