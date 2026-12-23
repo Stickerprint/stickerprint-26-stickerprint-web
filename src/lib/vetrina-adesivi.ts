@@ -59,9 +59,10 @@ export function vociKit(t: T, path: Path): Voce[] {
 
 /**
  * Home, sezione «Cosa creiamo oggi?» (Palco): per ogni prodotto gli adesivi che si danno il cambio sul palco.
- * `cli-*.webp` = lavori veri dei clienti, ritagliati dai PDF di «Stampe del giorno» con
- * cdr2pdf/kit-campioni/clienti.py (resinati con la cupola dei mockup, rilievi con le due mappe di luce, fogli con
- * le linee di taglio appena visibili). Personalizzati: quattro adesivi del kit con sagome e materiali diversi.
+ * `ord-*.webp` = lavori veri dei clienti, dagli ordini scelti da Mattia (il numero dell'ordine è nel nome), fatti con
+ * cdr2pdf/kit-campioni/ordini.py: resinati con la cupola dei mockup, rilievi con le due mappe di luce, fogli con le
+ * linee di taglio appena visibili. `cli-eti-*.webp` = fogli di etichette presi da «Stampe del giorno» (clienti.py).
+ * Personalizzati: quattro adesivi del kit con sagome e materiali diversi.
  */
 export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
 	const kit = vociKit(t, path);
@@ -74,16 +75,28 @@ export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
 	const foglio = (foto: string, w: number, h: number, nome: string, href: string): Voce => ({ id: 'foglio', foto, w, h, mini: '', luci: [['lucido']], nome, alt: nome, href: path(href) });
 	const etichette = t('home.prodotti.etichette.nome'), fogli = t('home.prodotti.fogli.nome');
 	return {
+		/* dagli ordini scelti da Mattia il 23/12: il primo di ogni serie resta il nostro del kit */
 		adesivi_resinati: [
 			di('resinato'),
-			cupola('cli-res-tondo', 754, 760, [['resina']]),
-			cupola('cli-res-sagomato', 760, 760, [['resina-riflesso']]),
-			cupola('cli-res-quadrato', 760, 760, [['resina-riflesso']]),
-			cupola('cli-res-rettangolo', 760, 380, [['resina-riflesso']])
+			cupola('ord-res-649', 760, 760, [['resina']]),
+			cupola('ord-res-667', 760, 379, [['resina-velo'], ['resina-riflesso']]),
+			cupola('ord-res-738', 760, 760, [['resina']]),
+			cupola('ord-res-658', 760, 322, [['resina-riflesso']]),
+			cupola('ord-res-834', 760, 760, [['resina-ombra'], ['resina']]),
+			cupola('ord-res-780', 760, 226, [['resina-riflesso']]),
+			cupola('ord-res-771', 760, 760, [['resina-ombra'], ['resina']])
 		],
 		adesivi_personalizzati: [di('glitterato'), di('olografico'), di('oro'), di('trasparente')],
-		adesivi_rilievo: [di('rilievo'), rilievo('cli-ril-ovale', 900, 557, true), rilievo('cli-ril-quadrato', 900, 900)],
+		adesivi_rilievo: [di('rilievo'), rilievo('ord-ril-345', 900, 900), rilievo('ord-ril-773', 893, 900), rilievo('ord-ril-349', 900, 592), rilievo('ord-ril-788', 900, 562, true)],
 		etichette: [foglio('cli-eti-fiore', 491, 900, etichette, '/etichette'), foglio('cli-eti-tricolore', 679, 900, etichette, '/etichette'), foglio('cli-eti-casa', 732, 900, etichette, '/etichette')],
-		fogli_adesivi: [foglio('cli-fogli-cani', 602, 900, fogli, '/fogli'), foglio('cli-fogli-icone', 900, 603, fogli, '/fogli'), foglio('cli-fogli-cani-o', 900, 602, fogli, '/fogli')]
+		fogli_adesivi: [
+			foglio('ord-fogli-743', 698, 900, fogli, '/fogli'),
+			foglio('ord-fogli-818', 634, 900, fogli, '/fogli'),
+			foglio('ord-fogli-732', 900, 636, fogli, '/fogli'),
+			foglio('ord-fogli-728', 698, 900, fogli, '/fogli'),
+			foglio('ord-fogli-653', 636, 900, fogli, '/fogli'),
+			foglio('ord-fogli-663', 698, 900, fogli, '/fogli'),
+			foglio('ord-fogli-354', 637, 900, fogli, '/fogli')
+		]
 	};
 }

@@ -16,9 +16,13 @@
 	let riparti = $state(0);
 	const p = $derived(prodotti[attivo]);
 	const serie = (i: number) => adesivi[prodotti[i].slug] ?? [];
-	/* un prodotto resta sul palco almeno tre passi, anche se ha un adesivo solo */
-	const passi = (i: number) => Math.max(3, serie(i).length);
-	const disegno = $derived(passo % Math.max(1, serie(attivo).length));
+	/* un prodotto resta sul palco almeno tre passi, anche se ha un adesivo solo, e al massimo GIRO: chi ha tanti adesivi
+	   ne mostra quattro per volta e al giro dopo riprende da dove era rimasto (inizio), cosi' il ritmo resta svelto */
+	const GIRO = 4;
+	const passi = (i: number) => Math.min(GIRO, Math.max(3, serie(i).length));
+	// svelte-ignore state_referenced_locally
+	let inizio = $state(prodotti.map(() => 0));
+	const disegno = $derived((inizio[attivo] + passo) % Math.max(1, serie(attivo).length));
 	const conNomi = $derived(new Set(serie(attivo).map((v) => v.nome)).size > 1);
 
 	/* gli adesivi si disegnano un prodotto alla volta: quello sul palco e quello che sta per arrivare */
@@ -31,12 +35,17 @@
 		if (!visibile || pocoMovimento()) return;
 		const id = setInterval(() => {
 			if (fermo || passo + 1 < passi(attivo)) passo += 1;
-			else { attivo = (attivo + 1) % prodotti.length; passo = 0; }
+			else {
+				const n = serie(attivo).length;
+				if (n > GIRO) inizio[attivo] = (inizio[attivo] + GIRO) % n;
+				attivo = (attivo + 1) % prodotti.length; passo = 0;
+			}
 		}, PASSO);
 		return () => clearInterval(id);
 	});
-	function scegli(i: number) { attivo = i; passo = 0; fermo = true; riparti += 1; }
-	function lascia() { if (fermo) { fermo = false; passo = 0; riparti += 1; } mira.attiva = false; }
+	/* a mouse sopra gli adesivi del prodotto girano tutti; quando esce si riparte da quello che si stava guardando */
+	function scegli(i: number) { if (i !== attivo) { attivo = i; passo = 0; } fermo = true; riparti += 1; }
+	function lascia() { if (fermo) { fermo = false; inizio[attivo] = disegno; passo = 0; riparti += 1; } mira.attiva = false; }
 
 	/* movimento, come nella vetrina in apertura: due numeri da -1 a 1 (--ry, --rx) per l'inclinazione e per le luci */
 	let scena: HTMLElement | undefined = $state();
