@@ -9,7 +9,7 @@
 import type { T } from '$lib/traduzioni';
 
 export const CAMPIONI = '/images/campioni/';
-export type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'specchio' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina' | 'resina-ombra';
+export type Luce = 'lucido' | 'vetro' | 'olo' | 'olo-inchiostro' | 'metallo' | 'specchio' | 'brillantini' | 'rilievo-sx' | 'rilievo-dx' | 'vernice' | 'resina' | 'resina-ombra' | 'resina-riflesso' | 'resina-velo';
 /* `larga`: larghezza dell'adesivo in % del palco (74 se manca), per le sagome alte o strette del kit.
    `luci`: strato di luce + maschera; senza maschera vale la foto stessa (tutto l'adesivo); per il rilievo la «maschera» e' la mappa di luce */
 export type Voce = { id: string; foto: string; w: number; h: number; larga?: number; mini: string; luci: [Luce, string?][]; nome: string; alt: string; href: string };
@@ -55,4 +55,29 @@ export function vociKit(t: T, path: Path): Voce[] {
 		kit('oro', 900, 720, 64, 'gold', [['specchio', 'kit-oro-nudo'], ['metallo', 'kit-oro-luce']]),
 		kit('trasparente', 786, 900, 50, 'transparent', [['vetro', 'kit-trasparente-luce']])
 	];
+}
+
+/**
+ * Home, sezione «Cosa creiamo oggi?» (Palco): per ogni prodotto gli adesivi che si danno il cambio sul palco.
+ * Resinati: quattro sagome con la cupola (`res-*.webp` = campioni ridotti, script cdr2pdf/kit-campioni/palco.py).
+ * Personalizzati: quattro adesivi del kit con sagome e materiali diversi. Rilievo: il pallone del kit.
+ * Etichette: tre fogli (`foglio-*.webp`, stesso script) con etichette tonde, rettangolari e ovali.
+ */
+export function vociProdotti(t: T, path: Path): Record<string, Voce[]> {
+	const kit = vociKit(t, path);
+	const di = (id: string) => kit.find((v) => v.id === id) as Voce;
+	const cupola = (foto: string, w: number, h: number, luci: Voce['luci']): Voce => ({ ...di('resinato'), foto, w, h, luci });
+	const etichette = t('home.prodotti.etichette.nome');
+	const foglio = (foto: string): Voce => ({ id: 'foglio', foto, w: 720, h: 960, mini: '', luci: [['lucido']], nome: etichette, alt: etichette, href: path('/etichette') });
+	return {
+		adesivi_resinati: [
+			di('resinato'),
+			cupola('res-tondo-nero', 720, 715, [['resina']]),
+			cupola('res-quadrato', 720, 720, [['resina-velo'], ['resina-riflesso']]),
+			cupola('res-ovale', 900, 532, [['resina-riflesso']])
+		],
+		adesivi_personalizzati: [di('glitterato'), di('olografico'), di('oro'), di('trasparente')],
+		adesivi_rilievo: [di('rilievo')],
+		etichette: [foglio('foglio-tonde'), foglio('foglio-rettangolari'), foglio('foglio-ovali')]
+	};
 }

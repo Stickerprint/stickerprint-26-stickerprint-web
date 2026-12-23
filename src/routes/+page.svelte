@@ -46,6 +46,8 @@
 	import ProdottiPalco from '$lib/components/prodotti/ProdottiPalco.svelte';
 	import ProdottiMosaico from '$lib/components/prodotti/ProdottiMosaico.svelte';
 	import type { ProdottoVetrina } from '$lib/components/prodotti/tipi';
+	import { vociProdotti } from '$lib/vetrina-adesivi';
+	const adesiviPalco = vociProdotti(t, path);
 	const FOTO: Record<string, string[]> = {
 		adesivi_resinati: ['/images/prodotti/resinati/other-3.webp', '/images/prodotti/resinati/3.webp', '/images/prodotti/resinati/other-2.webp'],
 		adesivi_personalizzati: ['/images/prodotti/adesivi-personalizzati/other-3.webp', '/images/prodotti/adesivi-personalizzati/other-2.webp', '/images/prodotti/adesivi-personalizzati/5.webp', '/images/prodotti/adesivi-personalizzati/4.webp'],
@@ -134,7 +136,7 @@
 	{#if dev && proposta === 1}
 		<ProdottiFisarmonica prodotti={vetrina} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
 	{:else if dev && proposta === 2}
-		<ProdottiPalco prodotti={vetrina} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
+		<ProdottiPalco prodotti={vetrina} adesivi={adesiviPalco} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
 	{:else if dev && proposta === 3}
 		<ProdottiMosaico prodotti={mosaico} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} forme={{ adesivi_personalizzati: 'grande', adesivi_resinati: 'largo' }} />
 	{:else}

@@ -1,30 +1,78 @@
 <script lang="ts">
-	/* Proposta 2, «Palco»: un prodotto alla volta a tutta larghezza, con tre foto impilate come adesivi,
-	   il nome che scorre enorme sullo sfondo e il colore della fascia che cambia col prodotto.
-	   Le schede in basso fanno da indice e da barra del tempo. */
+	/* «Palco»: un prodotto alla volta a tutta larghezza. A sinistra l'adesivo vero in 3D, con le luci del suo materiale
+	   (AdesivoLuce, lo stesso della vetrina in apertura e della pagina campioni): dondola da solo e segue il mouse.
+	   Per ogni prodotto gli adesivi si danno il cambio in fretta; il nome scorre enorme sullo sfondo e la fascia
+	   prende il colore del prodotto. Le schede in basso fanno da indice e da barra del tempo. */
+	import AdesivoLuce from '../AdesivoLuce.svelte';
+	import type { Voce } from '$lib/vetrina-adesivi';
 	import { sulloSchermo, pocoMovimento, type ProdottoVetrina } from './tipi';
-	let { prodotti, aPartireDa, vai }: { prodotti: ProdottoVetrina[]; aPartireDa: string; vai: string } = $props();
+	let { prodotti, adesivi, aPartireDa, vai }: { prodotti: ProdottoVetrina[]; adesivi: Record<string, Voce[]>; aPartireDa: string; vai: string } = $props();
 
-	const DURATA = 5200;
+	const PASSO = 1500;                 // ogni quanto cambia l'adesivo
 	let attivo = $state(0);
-	let fermo = $state(false);
+	let passo = $state(0);
+	let fermo = $state(false);          // mouse sopra o scheda scelta: il prodotto resta, gli adesivi continuano a girare
 	let visibile = $state(false);
-	const gira = $derived(visibile && !fermo);
+	let riparti = $state(0);
 	const p = $derived(prodotti[attivo]);
+	const serie = (i: number) => adesivi[prodotti[i].slug] ?? [];
+	/* un prodotto resta sul palco almeno tre passi, anche se ha un adesivo solo */
+	const passi = (i: number) => Math.max(3, serie(i).length);
+	const disegno = $derived(passo % Math.max(1, serie(attivo).length));
+	const conNomi = $derived(new Set(serie(attivo).map((v) => v.nome)).size > 1);
+
+	/* gli adesivi si disegnano un prodotto alla volta: quello sul palco e quello che sta per arrivare */
+	// svelte-ignore state_referenced_locally
+	let pronti = $state(prodotti.map((_, i) => i === 0));
+	$effect(() => { for (const i of [attivo, (attivo + 1) % prodotti.length]) if (!pronti[i]) pronti[i] = true; });
 
 	$effect(() => {
-		if (!gira || pocoMovimento()) return;
-		const id = setInterval(() => { attivo = (attivo + 1) % prodotti.length; }, DURATA);
+		void riparti;
+		if (!visibile || pocoMovimento()) return;
+		const id = setInterval(() => {
+			if (fermo || passo + 1 < passi(attivo)) passo += 1;
+			else { attivo = (attivo + 1) % prodotti.length; passo = 0; }
+		}, PASSO);
 		return () => clearInterval(id);
+	});
+	function scegli(i: number) { attivo = i; passo = 0; fermo = true; riparti += 1; }
+	function lascia() { if (fermo) { fermo = false; passo = 0; riparti += 1; } mira.attiva = false; }
+
+	/* movimento, come nella vetrina in apertura: due numeri da -1 a 1 (--ry, --rx) per l'inclinazione e per le luci */
+	let scena: HTMLElement | undefined = $state();
+	const mira = { x: 0, y: 0, attiva: false };
+	function mouse(e: PointerEvent) {
+		if (e.pointerType !== 'mouse' || !scena) return;
+		const r = scena.getBoundingClientRect();
+		mira.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+		mira.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+		mira.attiva = true;
+	}
+	$effect(() => {
+		const el = scena;
+		if (!el || !visibile || pocoMovimento()) return;
+		let id = 0, rx = 0, ry = 0;
+		const t0 = performance.now();
+		const giro = (ora: number) => {
+			const s = (ora - t0) / 1000;
+			const tx = mira.attiva ? mira.x : Math.sin(s * 1.25);
+			const ty = mira.attiva ? mira.y : Math.sin(s * 0.85 + 1) * 0.55;
+			ry += (tx - ry) * 0.09; rx += (ty - rx) * 0.09;
+			el.style.setProperty('--ry', ry.toFixed(3));
+			el.style.setProperty('--rx', rx.toFixed(3));
+			id = requestAnimationFrame(giro);
+		};
+		id = requestAnimationFrame(giro);
+		return () => cancelAnimationFrame(id);
 	});
 </script>
 
 <div
 	class="pp"
-	style="--c:{p.colore};--tc:{p.testo};--durata:{DURATA}ms"
+	style="--c:{p.colore};--tc:{p.testo}"
 	use:sulloSchermo={(v) => (visibile = v)}
 	onpointerenter={(e) => { if (e.pointerType === 'mouse') fermo = true; }}
-	onpointerleave={() => (fermo = false)}
+	onpointerleave={lascia}
 	role="group"
 >
 	<span class="pp__luce" aria-hidden="true"></span>
@@ -32,14 +80,24 @@
 		<div class="pp__scritta" aria-hidden="true"><span>{#each Array(6) as _}{p.nome} ✦ {/each}</span></div>
 	{/key}
 
-	<div class="pp__foto">
+	<div class="pp__scena" bind:this={scena} onpointermove={mouse} role="presentation">
 		{#each prodotti as q, i (q.slug)}
-			<a class="pp__pila" class:is-on={i === attivo} href={q.href} tabindex={i === attivo ? 0 : -1} aria-label={q.nome}>
-				{#each q.foto.slice(0, 3) as f, k}
-					<img class="pp__f pp__f--{k}" src={f} alt="" loading="lazy" />
-				{/each}
-			</a>
+			{#if pronti[i]}
+				<a class="pp__gruppo" class:is-on={i === attivo} href={q.href} tabindex={i === attivo ? 0 : -1} aria-label={q.nome}>
+					{#each serie(i) as v, k (v.foto)}
+						<span class="pp__adesivo" class:is-su={i === attivo && k === disegno} style="--r:{(v.w / v.h).toFixed(3)}">
+							<span class="pp__pezzo"><AdesivoLuce voce={v} /></span>
+						</span>
+					{/each}
+				</a>
+			{/if}
 		{/each}
+		{#if serie(attivo).length > 1}
+			<span class="pp__quale" aria-hidden="true">
+				{#if conNomi}<b>{serie(attivo)[disegno].nome}</b>{/if}
+				{#each serie(attivo) as v, k (v.foto)}<i class:is-on={k === disegno}></i>{/each}
+			</span>
+		{/if}
 	</div>
 
 	<div class="pp__testo">
@@ -58,36 +116,33 @@
 
 	<div class="pp__schede">
 		{#each prodotti as q, i (q.slug)}
-			<button type="button" class="pp__scheda" class:is-on={i === attivo} style="--c:{q.colore}" aria-pressed={i === attivo} onclick={() => { attivo = i; fermo = true; }}>
+			<button type="button" class="pp__scheda" class:is-on={i === attivo} style="--c:{q.colore};--durata:{passi(i) * PASSO}ms" aria-pressed={i === attivo} onclick={() => scegli(i)}>
 				<span>{q.nome}</span>
-				<i>{#if i === attivo}<b class:pp__corre={gira}></b>{/if}</i>
+				<i>{#if i === attivo}<b class:pp__corre={!fermo && visibile}></b>{/if}</i>
 			</button>
 		{/each}
 	</div>
 </div>
 
 <style>
-	.pp { position: relative; isolation: isolate; overflow: hidden; margin-top: 44px; border-radius: 34px; background: var(--navy); color: #fff; text-align: left; display: grid; grid-template-columns: 1.08fr 1fr; grid-template-rows: 1fr auto; min-height: clamp(500px, 44vw, 610px); }
-	.pp__luce { position: absolute; z-index: -2; left: -12%; top: -30%; width: 70%; aspect-ratio: 1; border-radius: 50%; background-color: var(--c); opacity: .5; filter: blur(110px); transition: background-color .8s ease; }
+	.pp { position: relative; isolation: isolate; overflow: hidden; margin-top: 44px; border-radius: 34px; background: var(--navy); color: #fff; text-align: left; display: grid; grid-template-columns: 1.08fr 1fr; grid-template-rows: 1fr auto; height: clamp(520px, 45vw, 620px); }
+	.pp__luce { position: absolute; z-index: -2; left: -6%; top: -22%; width: 62%; aspect-ratio: 1; border-radius: 50%; background-color: var(--c); opacity: .5; filter: blur(110px); transition: background-color .8s ease; }
 	.pp__scritta { position: absolute; z-index: -1; left: 0; top: 4%; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: clamp(90px, 12.5vw, 190px); line-height: 1; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,.13); animation: pp-appare .8s ease both; pointer-events: none; }
 	.pp__scritta span { display: inline-block; animation: pp-scorre 38s linear infinite; }
 
-	.pp__foto { position: relative; min-height: 300px; }
-	.pp__pila { position: absolute; inset: 0; pointer-events: none; }
-	.pp__pila.is-on { pointer-events: auto; }
-	.pp__f { position: absolute; object-fit: cover; border: 7px solid #fff; border-radius: 26px; box-shadow: 0 26px 50px rgba(0,0,0,.42); opacity: 0; transition: opacity .45s ease, transform .8s cubic-bezier(.2,.9,.25,1.05); }
-	.pp__f--0 { z-index: 3; left: 15%; top: 15%; width: 62%; aspect-ratio: 4 / 3; transform: translate(-60px, 40px) rotate(-12deg) scale(.86); }
-	.pp__f--1 { z-index: 2; right: 3%; top: 7%; width: 34%; aspect-ratio: 1; transform: translate(70px, -30px) rotate(20deg) scale(.8); }
-	.pp__f--2 { z-index: 4; left: 4%; bottom: 7%; width: 30%; aspect-ratio: 1; transform: translate(-50px, 60px) rotate(-22deg) scale(.8); }
-	.pp__pila.is-on .pp__f { opacity: 1; }
-	.pp__pila.is-on .pp__f--0 { transform: rotate(-3deg); transition-delay: .05s; }
-	.pp__pila.is-on .pp__f--1 { transform: rotate(8deg); transition-delay: .18s; }
-	.pp__pila.is-on .pp__f--2 { transform: rotate(-9deg); transition-delay: .3s; }
-	.pp__pila.is-on:hover .pp__f--0 { transform: rotate(-1deg) scale(1.03); transition-delay: 0s; }
-	.pp__pila.is-on:hover .pp__f--1 { transform: translate(10px, -8px) rotate(12deg); transition-delay: 0s; }
-	.pp__pila.is-on:hover .pp__f--2 { transform: translate(-10px, 8px) rotate(-13deg); transition-delay: 0s; }
+	/* il palco dell'adesivo: container-type size, cosi' ogni sagoma si misura sul palco (alta, larga o tonda) */
+	.pp__scena { position: relative; min-width: 0; min-height: 0; container-type: size; --ry: 0; --rx: 0; --al-ombra: 0 34px 38px rgba(0, 0, 0, .5); --al-ombra-vetro: 0 34px 38px rgba(0, 0, 0, .28); }
+	.pp__gruppo { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+	.pp__gruppo.is-on { pointer-events: auto; }
+	.pp__adesivo { grid-area: 1 / 1; width: min(64cqw, calc(68cqh * var(--r))); margin-bottom: 3cqh; opacity: 0; visibility: hidden; transform: scale(.55) rotate(-18deg); transition: opacity .16s ease, transform .2s ease-in, visibility 0s linear .2s; }
+	.pp__adesivo.is-su { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .6s cubic-bezier(.2, 1.55, .4, 1), visibility 0s; }
+	.pp__pezzo { display: block; transform: perspective(900px) rotateZ(-4deg) rotateY(calc(var(--ry) * 24deg)) rotateX(calc(var(--rx) * -13deg)) translateY(calc(var(--rx) * -7px)); will-change: transform; }
+	.pp__quale { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 999px; background: rgba(5,5,56,.55); backdrop-filter: blur(6px); white-space: nowrap; }
+	.pp__quale b { font-family: var(--font-display); font-weight: 800; font-size: 12.5px; letter-spacing: .01em; margin-right: 4px; }
+	.pp__quale i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.3); transition: background-color .2s ease, width .25s ease; }
+	.pp__quale i.is-on { width: 20px; background: var(--c); }
 
-	.pp__testo { display: flex; align-items: center; padding: clamp(24px, 3.4vw, 54px); padding-left: clamp(8px, 1.4vw, 22px); }
+	.pp__testo { display: flex; align-items: center; min-width: 0; padding: clamp(24px, 3.4vw, 54px); padding-left: clamp(8px, 1.4vw, 22px); }
 	.pp__entra { display: grid; gap: 14px; animation: pp-sale .6s cubic-bezier(.2,.9,.25,1) both; }
 	.pp__conta { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .04em; color: var(--c); }
 	.pp__conta i { font-style: normal; color: rgba(255,255,255,.45); }
@@ -116,10 +171,11 @@
 	@keyframes pp-barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 	@media (max-width: 860px) {
-		.pp { grid-template-columns: 1fr; grid-template-rows: auto auto auto; border-radius: 26px; margin-top: 28px; min-height: 0; }
-		.pp__foto { height: 290px; min-height: 0; }
-		.pp__f { border-width: 5px; border-radius: 20px; }
-		.pp__testo { padding: 6px 22px 26px; }
+		.pp { grid-template-columns: 1fr; grid-template-rows: auto auto auto; border-radius: 26px; margin-top: 28px; height: auto; }
+		.pp__scena { height: 320px; }
+		.pp__adesivo { width: min(70cqw, calc(72cqh * var(--r))); }
+		.pp__quale { bottom: 6px; }
+		.pp__testo { padding: 14px 22px 26px; }
 		.pp__da { width: 98px; }
 		.pp__da b { font-size: 26px; }
 		.pp__schede { grid-template-columns: repeat(2, 1fr); }
@@ -128,6 +184,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pp__scritta span, .pp__entra, .pp__corre { animation: none; }
-		.pp__f { transition: opacity .3s ease; }
+		.pp__adesivo, .pp__adesivo.is-su { transition: opacity .3s ease; transform: none; }
+		.pp__pezzo { transform: rotateZ(-4deg); }
 	}
 </style>
