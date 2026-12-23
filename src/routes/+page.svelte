@@ -39,6 +39,29 @@
 		{ slug: 'etichette', href: '/etichette', img: '/images/prodotti/etichette/other-4.webp', name: t('home.prodotti.etichette.nome'), desc: t('home.prodotti.etichette.desc'), pill: 'pill--green', color: 'var(--green)' }
 	];
 
+	/* PROVA IN LOCALE (23/12/2026): tre proposte per la sezione «Cosa creiamo oggi?». Si scelgono dal selettore
+	   in basso, che esiste solo in sviluppo; in produzione resta la sezione di sempre (variante 0). */
+	import { dev } from '$app/environment';
+	import ProdottiFisarmonica from '$lib/components/prodotti/ProdottiFisarmonica.svelte';
+	import ProdottiPalco from '$lib/components/prodotti/ProdottiPalco.svelte';
+	import ProdottiMosaico from '$lib/components/prodotti/ProdottiMosaico.svelte';
+	import type { ProdottoVetrina } from '$lib/components/prodotti/tipi';
+	const FOTO: Record<string, string[]> = {
+		adesivi_resinati: ['/images/prodotti/resinati/other-3.webp', '/images/prodotti/resinati/3.webp', '/images/prodotti/resinati/other-2.webp'],
+		adesivi_personalizzati: ['/images/prodotti/adesivi-personalizzati/other-3.webp', '/images/prodotti/adesivi-personalizzati/other-2.webp', '/images/prodotti/adesivi-personalizzati/5.webp', '/images/prodotti/adesivi-personalizzati/4.webp'],
+		adesivi_rilievo: ['/images/home/rilievo-card.webp', '/images/prodotti/rilievo/5.webp', '/images/prodotti/rilievo/6.webp', '/images/prodotti/rilievo/4.webp'],
+		etichette: ['/images/prodotti/etichette/other-4.webp', '/images/prodotti/etichette/other-2.webp', '/images/prodotti/etichette/other-3.webp', '/images/prodotti/etichette/2.webp']
+	};
+	const SCURO = new Set(['adesivi_personalizzati', 'etichette']);
+	const vetrina = $derived<ProdottoVetrina[]>(products.map((p) => ({
+		slug: p.slug, href: path(p.href), nome: p.name, desc: p.desc, colore: p.color, testo: SCURO.has(p.slug) ? 'var(--navy)' : '#fff',
+		foto: FOTO[p.slug] ?? [p.img], prezzo: data.fromPrices?.[p.slug] ? prezzo(data.fromPrices[p.slug], 0) : null
+	})));
+	/* nel mosaico il riquadro grande è il prodotto principale, poi i resinati in largo */
+	const mosaico = $derived([vetrina[1], vetrina[0], vetrina[2], vetrina[3]]);
+	let proposta = $state(0);
+	$effect(() => { if (dev) { const n = Number(new URLSearchParams(location.search).get('prodotti')); if (n >= 1 && n <= 3) proposta = n; } });
+
 	import { untrack } from 'svelte';
 	const IG_URL = 'https://www.instagram.com/stickerprint.it/';
 	/* follower mostrati quando il feed vero non risponde: numero del 16/12/2026, da aggiornare a mano ogni tanto */
@@ -108,6 +131,13 @@
 	<p class="lead" style="margin-top:18px">
 		{@html t('home.prodotti.testo')}
 	</p>
+	{#if dev && proposta === 1}
+		<ProdottiFisarmonica prodotti={vetrina} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
+	{:else if dev && proposta === 2}
+		<ProdottiPalco prodotti={vetrina} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} />
+	{:else if dev && proposta === 3}
+		<ProdottiMosaico prodotti={mosaico} aPartireDa={t('home.prodotti.aPartireDa')} vai={t('pagine.campioni.grigliaVai')} forme={{ adesivi_personalizzati: 'grande', adesivi_resinati: 'largo' }} />
+	{:else}
 	<div class="products" style="text-align:left">
 		{#each products as p (p.slug)}
 			<a class="product" href={path(p.href)} style="--c:{p.color}">
@@ -120,8 +150,17 @@
 			</a>
 		{/each}
 	</div>
+	{/if}
 	<p style="margin-top:32px"><a class="link" href={path('/prodotti')}>{t('home.prodotti.tutti')}</a></p>
 </section>
+{#if dev}
+	<div class="prova-prodotti" role="group" aria-label="Proposte per la sezione prodotti">
+		<b>Sezione prodotti</b>
+		{#each ['Attuale', '1 · Fisarmonica', '2 · Palco', '3 · Mosaico'] as nome, n}
+			<button type="button" class:is-on={proposta === n} onclick={() => (proposta = n)}>{nome}</button>
+		{/each}
+	</div>
+{/if}
 
 <!-- ANTEPRIMA AUTOMATICA -->
 <section class="section container" id="anteprima">
@@ -227,3 +266,10 @@
 
 <!-- FINALE -->
 <FinalCta {shipDate} />
+
+<style>
+	.prova-prodotti { position: fixed; z-index: 90; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--navy); box-shadow: 0 14px 34px rgba(5,5,56,.28); font-size: 13px; white-space: nowrap; max-width: calc(100vw - 16px); overflow-x: auto; }
+	.prova-prodotti b { font-family: var(--font-display); font-weight: 800; margin-right: 4px; }
+	.prova-prodotti button { border: 0; border-radius: 999px; padding: 8px 13px; background: var(--sky); color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; }
+	.prova-prodotti button.is-on { background: var(--navy); color: #fff; }
+</style>
