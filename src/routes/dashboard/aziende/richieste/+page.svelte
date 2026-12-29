@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
-	import { REQUEST_FILTERS, REQUEST_STATUS, richiestaNelFiltro, type RequestFilter, type RequestStatus } from '$lib/dashboard/richieste';
+	import { REQUEST_FILTERS, REQUEST_STATUS, filtroRichiestaDa, richiestaNelFiltro, type RequestFilter, type RequestStatus } from '$lib/dashboard/richieste';
 	import { fmtAgo } from '$lib/dashboard/produzione';
 	import { fmtDataOra } from '$lib/production/format';
 	let { data, form } = $props();
 	/* si apre su «Nuove», come le richieste di aiuto (Mattia, 29/12/2026); un indirizzo vecchio con ?stato=aperte cade lì */
-	const filter = $derived<RequestFilter>(REQUEST_FILTERS.find((f) => f.key === page.url.searchParams.get('stato'))?.key ?? 'nuove');
+	const filter = $derived<RequestFilter>(filtroRichiestaDa(page.url.searchParams.get('stato')));
 	/* le più nuove in cima: la lista arriva già ordinata per data di ricezione */
 	const list = $derived(data.requests.filter((r) => richiestaNelFiltro(r, filter)));
 	const counts = $derived(Object.fromEntries(REQUEST_FILTERS.map((f) => [f.key, data.requests.filter((r) => richiestaNelFiltro(r, f.key)).length])) as Record<RequestFilter, number>);

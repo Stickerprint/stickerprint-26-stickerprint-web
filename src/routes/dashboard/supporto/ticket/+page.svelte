@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
-	import { OPEN_TICKET, SLA_HOURS, TICKET_FILTERS, TICKET_KIND, TICKET_STATUS, nelFiltro, waitingHours, type TicketFilter, type TicketKind, type TicketStatus } from '$lib/dashboard/helpdesk';
+	import { OPEN_TICKET, SLA_HOURS, TICKET_FILTERS, TICKET_KIND, TICKET_STATUS, filtroDa, nelFiltro, waitingHours, type TicketFilter, type TicketKind, type TicketStatus } from '$lib/dashboard/helpdesk';
 	import { fmtAgo } from '$lib/dashboard/produzione';
 	import { fmtDataOra } from '$lib/production/format';
 	let { data, form } = $props();
 	/* si apre su «Nuove» (Mattia, 29/12/2026); un indirizzo vecchio con ?stato=aperti cade sul filtro di partenza */
-	const filter = $derived<TicketFilter>(TICKET_FILTERS.find((f) => f.key === page.url.searchParams.get('stato'))?.key ?? 'nuove');
+	const filter = $derived<TicketFilter>(filtroDa(page.url.searchParams.get('stato')));
 	const kind = $derived(page.url.searchParams.get('tipo') ?? '');
 	/* le più nuove in cima, le più vecchie in fondo (Mattia, 29/12/2026): conta l'ultimo messaggio, nostro o del cliente.
 	   Chi aspetta noi si riconosce dal pallino blu e, oltre le 24 ore, dal bordo rosso. */
