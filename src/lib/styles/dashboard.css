@@ -302,6 +302,11 @@
 .rq-row.is-unread .rq-dot { background: var(--blue); box-shadow: 0 0 0 3px #dbeafe; }
 .rq-row.is-unread .rq-head b { color: var(--blue); }
 .rq-main { display: grid; gap: 4px; min-width: 0; }
+/* richieste di aiuto: a destra di ogni riga lo stato a mano e il cestino (la riga non è più un link intero, lo è il testo) */
+.rq-row--azioni { grid-template-columns: 14px 1fr auto; }
+.rq-row--azioni .rq-main { color: inherit; text-decoration: none; }
+.rq-azioni { display: flex; align-items: center; gap: 6px; align-self: center; }
+@media (max-width: 700px) { .rq-row--azioni { grid-template-columns: 14px 1fr; } .rq-azioni { grid-column: 2; justify-content: space-between; } }
 .rq-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; }
 .rq-msg { font-size: 13.5px; color: var(--ink-soft); }
 .rq-detail { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
