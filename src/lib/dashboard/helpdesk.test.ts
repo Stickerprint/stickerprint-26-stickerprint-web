@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KIND_CLIENTE, TICKET_FILTERS, TICKET_KIND, nelFiltro, type TicketStatus } from './helpdesk';
+import { KIND_CLIENTE, TICKET_FILTERS, TICKET_KIND, nelFiltro, pulizia, type TicketStatus } from './helpdesk';
 
 const t = (status: TicketStatus) => ({ status });
 
@@ -22,5 +22,26 @@ describe('filtri delle richieste di aiuto', () => {
 	it('il cliente sceglie fra cinque categorie, «preventivo» compresa, e tutte hanno etichetta', () => {
 		expect(KIND_CLIENTE).toEqual(['domanda', 'problema', 'lamentela', 'reso', 'preventivo']);
 		for (const k of KIND_CLIENTE) expect(TICKET_KIND[k].label).toBeTruthy();
+	});
+});
+
+describe('pulizia automatica', () => {
+	const ora = new Date('2026-12-29T05:00:00Z').getTime();
+	const giorniFa = (g: number) => new Date(ora - g * 864e5).toISOString();
+	const r = (id: string, status: TicketStatus, giorni: number, extra: Partial<{ updated_at: string; closed_at: string | null }> = {}) => ({ id, status, last_message_at: giorniFa(giorni), updated_at: giorniFa(giorni), closed_at: null, ...extra });
+
+	it('chiude dopo 30 giorni solo le richieste in attesa del cliente e risolte', () => {
+		const esito = pulizia([r('a', 'attesa_cliente', 31), r('b', 'risolto', 45), r('c', 'attesa_cliente', 29), r('d', 'nuovo', 200), r('e', 'in_carico', 200)], ora);
+		expect(esito).toEqual({ daChiudere: ['a', 'b'], daEliminare: [] });
+	});
+	it('una modifica recente rimette a zero il conto, anche se l’ultimo messaggio è vecchio', () => {
+		expect(pulizia([r('a', 'risolto', 60, { updated_at: giorniFa(2) })], ora).daChiudere).toEqual([]);
+	});
+	it('cancella le richieste chiuse solo dopo 12 mesi dalla chiusura', () => {
+		const esito = pulizia([r('a', 'chiuso', 400, { closed_at: giorniFa(370) }), r('b', 'chiuso', 400, { closed_at: giorniFa(300) }), r('c', 'chiuso', 90)], ora);
+		expect(esito).toEqual({ daChiudere: [], daEliminare: ['a'] });
+	});
+	it('una richiesta appena chiusa dalla pulizia non viene cancellata nello stesso giro', () => {
+		expect(pulizia([r('a', 'attesa_cliente', 500)], ora)).toEqual({ daChiudere: ['a'], daEliminare: [] });
 	});
 });

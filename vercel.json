@@ -21,6 +21,10 @@
 			"schedule": "0 7,13 * * *"
 		},
 		{
+			"path": "/api/supporto/pulizia",
+			"schedule": "45 4 * * *"
+		},
+		{
 			"path": "/api/cron/traduzioni",
 			"schedule": "30 4 * * *"
 		}
