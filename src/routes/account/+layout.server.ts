@@ -1,9 +1,12 @@
 import type { LayoutServerLoad } from './$types';
 import type { Loyalty } from '$lib/account';
 import { t } from '$lib/traduzioni';
+import { collegaOrdiniOspite } from '$lib/server/ordini-ospite';
 
 export const load: LayoutServerLoad = async ({ locals: { supabase, user, locale } }) => {
 	const uid = user!.id;
+	/* prima di contare: gli ordini fatti da ospite con la stessa email entrano nell'area personale (vedi ordini-ospite.ts) */
+	await collegaOrdiniOspite(user!);
 	const [{ data: profile }, { count: ordersCount }, { count: openCount }, { data: delivered }, { data: reviewed }, { data: loyalty }] = await Promise.all([
 		supabase.from('profiles').select('full_name, email, created_at, role, avatar_url').eq('id', uid).maybeSingle(),
 		supabase.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', uid),
