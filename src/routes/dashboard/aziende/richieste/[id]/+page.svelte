@@ -3,6 +3,7 @@
 	import { QUOTE_STATUS, REQUEST_STATUS, type QuoteStatus, type RequestStatus } from '$lib/dashboard/richieste';
 	import { money, dmy } from '$lib/dashboard/orders';
 	import { fmtAgo, fmtWhen } from '$lib/dashboard/produzione';
+	import { fmtDataOra } from '$lib/production/format';
 	import { untrack } from 'svelte';
 	import type { EsitoAuto } from '$lib/server/preventivo-auto';
 	let { data, form } = $props();
@@ -73,7 +74,7 @@
 <div class="rq-detail">
 	<div class="dcard">
 		<div class="toolbar" style="justify-content:space-between">
-			<div><h3 style="margin:0">{r.company || r.name}</h3><div class="osub">{#if r.company && r.name}{r.name} · {/if}{r.email}{#if r.phone} · {r.phone}{/if} · ricevuta {fmtWhen(r.created_at)} ({fmtAgo(r.created_at)})</div></div>
+			<div><h3 style="margin:0">{r.company || r.name}</h3><div class="osub">{#if r.company && r.name}{r.name} · {/if}{r.email}{#if r.phone} · {r.phone}{/if} · ricevuta il {fmtDataOra(r.created_at)} ({fmtAgo(r.created_at)})</div></div>
 			<span class="pill" style="background:{st.soft};color:{st.color}">{st.label}</span>
 		</div>
 		<div class="rq-message">{r.message}</div>

@@ -3,6 +3,7 @@
 	import { COMPLAINT_REASONS, TICKET_KIND, TICKET_STATUS, type TicketKind, type TicketStatus } from '$lib/dashboard/helpdesk';
 	import { ORDER_STATUS, money, dmy } from '$lib/dashboard/orders';
 	import { fmtAgo, fmtWhen } from '$lib/dashboard/produzione';
+	import { fmtDataOra } from '$lib/production/format';
 	let { data, form } = $props();
 	const t = $derived(data.ticket);
 	const st = $derived(TICKET_STATUS[t.status as TicketStatus]);
@@ -70,7 +71,7 @@
 				<dt>Cliente</dt><dd>{t.name ?? '—'}</dd>
 				<dt>Email</dt><dd><a class="link" href="mailto:{t.email}">{t.email}</a></dd>
 				{#if t.phone}<dt>Telefono</dt><dd>{t.phone}</dd>{/if}
-				<dt>Aperto</dt><dd>{fmtWhen(t.created_at)}</dd>
+				<dt>Ricevuta</dt><dd>{fmtDataOra(t.created_at)}</dd>
 				{#if t.assigned}<dt>Seguito da</dt><dd>{t.assigned}</dd>{/if}
 			</dl>
 			<p class="osub" style="margin-top:8px"><a class="link" href="/assistenza/{t.token}" target="_blank" rel="noopener">Pagina vista dal cliente ›</a></p>

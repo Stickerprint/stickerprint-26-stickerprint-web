@@ -30,8 +30,8 @@ describe('pulizia automatica', () => {
 	const giorniFa = (g: number) => new Date(ora - g * 864e5).toISOString();
 	const r = (id: string, status: TicketStatus, giorni: number, extra: Partial<{ updated_at: string; closed_at: string | null }> = {}) => ({ id, status, last_message_at: giorniFa(giorni), updated_at: giorniFa(giorni), closed_at: null, ...extra });
 
-	it('chiude dopo 30 giorni solo le richieste in attesa del cliente e risolte', () => {
-		const esito = pulizia([r('a', 'attesa_cliente', 31), r('b', 'risolto', 45), r('c', 'attesa_cliente', 29), r('d', 'nuovo', 200), r('e', 'in_carico', 200)], ora);
+	it('chiude dopo 10 giorni le richieste in attesa del cliente e dopo 30 quelle risolte', () => {
+		const esito = pulizia([r('a', 'attesa_cliente', 11), r('b', 'risolto', 45), r('c', 'attesa_cliente', 9), r('f', 'risolto', 20), r('d', 'nuovo', 200), r('e', 'in_carico', 200)], ora);
 		expect(esito).toEqual({ daChiudere: ['a', 'b'], daEliminare: [] });
 	});
 	it('una modifica recente rimette a zero il conto, anche se l’ultimo messaggio è vecchio', () => {

@@ -44,22 +44,23 @@ export interface TicketFile { path: string; name: string; size?: number; type?: 
 export interface ReplyTemplate { id: string; title: string; body: string; sort: number; kind?: 'supporto' | 'preventivo'; subject?: string | null }
 
 /* Pulizia automatica (Mattia, 29/12/2026), una volta al giorno:
-   - una richiesta ferma da 30 giorni «in attesa del cliente» o «risolta» passa a «chiusa»;
+   - una richiesta ferma da 10 giorni «in attesa del cliente» passa a «chiusa» (da 30 se è «risolta»);
    - una richiesta chiusa da 12 mesi si cancella, conversazione e allegati compresi.
    «Ferma» = nessun messaggio e nessuna modifica: vale la data più recente fra ultimo messaggio, ultima modifica e chiusura.
    Le richieste nuove e quelle prese in carico non si toccano mai. */
-export const PULIZIA_CHIUDI_GIORNI = 30;
+export const PULIZIA_ATTESA_GIORNI = 10;
+export const PULIZIA_RISOLTO_GIORNI = 30;
 export const PULIZIA_ELIMINA_MESI = 12;
 export function pulizia(tickets: Pick<Ticket, 'id' | 'status' | 'last_message_at' | 'updated_at' | 'closed_at'>[], now = Date.now()): { daChiudere: string[]; daEliminare: string[] } {
 	const ferma = (t: (typeof tickets)[number]) => Math.max(...[t.last_message_at, t.updated_at, t.closed_at].map((d) => (d ? new Date(d).getTime() : 0)));
-	const limiteChiusura = now - PULIZIA_CHIUDI_GIORNI * 864e5;
+	const limiteAttesa = now - PULIZIA_ATTESA_GIORNI * 864e5, limiteRisolto = now - PULIZIA_RISOLTO_GIORNI * 864e5;
 	const d = new Date(now); d.setMonth(d.getMonth() - PULIZIA_ELIMINA_MESI);
 	const limiteElimina = d.getTime();
 	const daChiudere: string[] = [], daEliminare: string[] = [];
 	for (const t of tickets) {
 		const f = ferma(t);
 		if (!f) continue; // senza date non si decide nulla
-		if ((t.status === 'attesa_cliente' || t.status === 'risolto') && f < limiteChiusura) daChiudere.push(t.id);
+		if ((t.status === 'attesa_cliente' && f < limiteAttesa) || (t.status === 'risolto' && f < limiteRisolto)) daChiudere.push(t.id);
 		else if (t.status === 'chiuso' && f < limiteElimina) daEliminare.push(t.id);
 	}
 	return { daChiudere, daEliminare };

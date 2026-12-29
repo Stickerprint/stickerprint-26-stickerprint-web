@@ -8,7 +8,7 @@ import type { RequestHandler } from './$types';
 
 /**
  * Cron giornaliero (04:45 UTC) della pulizia delle richieste di aiuto (Mattia, 29/12/2026). Regole in `pulizia`:
- *  - ferme da 30 giorni «in attesa del cliente» o «risolte» → «chiuse» (al cliente non parte nessuna email);
+ *  - ferme da 10 giorni «in attesa del cliente», o da 30 «risolte» → «chiuse» (al cliente non parte nessuna email);
  *  - chiuse da 12 mesi → cancellate con conversazione e allegati (`deleteTicket`, come il cestino della dashboard).
  * `?prova=1` conta soltanto e non tocca nulla.
  */

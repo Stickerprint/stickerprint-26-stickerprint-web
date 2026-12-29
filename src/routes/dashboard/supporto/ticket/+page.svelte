@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { OPEN_TICKET, SLA_HOURS, TICKET_FILTERS, TICKET_KIND, TICKET_STATUS, nelFiltro, waitingHours, type TicketFilter, type TicketKind, type TicketStatus } from '$lib/dashboard/helpdesk';
 	import { fmtAgo } from '$lib/dashboard/produzione';
+	import { fmtDataOra } from '$lib/production/format';
 	let { data, form } = $props();
 	/* si apre su «Nuove» (Mattia, 29/12/2026); un indirizzo vecchio con ?stato=aperti cade sul filtro di partenza */
 	const filter = $derived<TicketFilter>(TICKET_FILTERS.find((f) => f.key === page.url.searchParams.get('stato'))?.key ?? 'nuove');
@@ -61,7 +62,7 @@
 				<a class="rq-main" href="/dashboard/supporto/ticket/{t.id}">
 					<div class="rq-head"><span class="pr-chip">{t.number}</span><b>{t.name || t.email}</b><span class="pr-chip">{k.icon} {k.label}</span>{#if t.order_number}<span class="pr-chip">📦 {t.order_number}</span>{/if}{#if (w ?? 0) > SLA_HOURS}<span class="pr-chip pr-chip--late">aspetta da {w} h</span>{/if}</div>
 					<div class="rq-msg">{t.subject ?? ''}</div>
-					<div class="osub">{t.email} · ultimo messaggio {fmtAgo(t.last_message_at)}{#if t.assigned} · {t.assigned}{/if}</div>
+					<div class="osub">ricevuta il {fmtDataOra(t.created_at)} · {t.email} · ultimo messaggio {fmtAgo(t.last_message_at)}{#if t.assigned} · {t.assigned}{/if}</div>
 				</a>
 				<!-- azioni veloci, come nella lista ordini: stato a mano e cestino -->
 				<div class="rq-azioni">
