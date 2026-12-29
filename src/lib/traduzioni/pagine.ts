@@ -197,6 +197,7 @@ const it = {
 		ok: 'Messaggio ricevuto! Ti rispondiamo entro 24 ore all’indirizzo indicato. Ti abbiamo mandato anche un’email di conferma con il numero della richiesta.',
 		nome: 'Nome',
 		email: 'E-mail*',
+		categoria: 'Di cosa si tratta?*', categoriaScegli: 'Scegli una categoria', catDomanda: 'Domanda', catProblema: 'Problema sull’ordine', catLamentela: 'Lamentela', catReso: 'Reso', catPreventivo: 'Preventivo',
 		ordine: 'Numero d’ordine (se c’è)',
 		ordinePlaceholder: 'es. SP-1234',
 		messaggio: 'Come possiamo aiutarti?*',
@@ -425,7 +426,7 @@ const en: Pagine = {
 		seoDescrizione: 'Have a question about an order, a file or a shipment? Write to Stickerprint customer service: we reply by email within 24 hours.',
 		titolo: 'Write to customer service', testo: 'We reply within 24 hours. If it’s about an order, include the number: it’s faster.',
 		ok: 'Message received! We’ll reply within 24 hours to the address you gave us. We also sent you a confirmation email with your request number.',
-		nome: 'Name', email: 'Email*', ordine: 'Order number (if you have one)', ordinePlaceholder: 'e.g. SP-1234', messaggio: 'How can we help?*', allegato: 'Attachment', cta: 'Send the message', torna: '← Back to help topics' },
+		nome: 'Name', email: 'Email*', categoria: 'What is it about?*', categoriaScegli: 'Choose a category', catDomanda: 'Question', catProblema: 'Problem with an order', catLamentela: 'Complaint', catReso: 'Return', catPreventivo: 'Quote', ordine: 'Order number (if you have one)', ordinePlaceholder: 'e.g. SP-1234', messaggio: 'How can we help?*', allegato: 'Attachment', cta: 'Send the message', torna: '← Back to help topics' },
 	resi: {
 		seoTitolo: 'Returns and order problems | Stickerprint',
 		seoDescrizione: 'Something didn’t go as planned? It rarely happens. When it does, we take care of it.',
@@ -590,7 +591,7 @@ const es: Pagine = {
 		seoDescrizione: '¿Tienes una duda sobre un pedido, un archivo o un envío? Escribe al servicio de atención al cliente de Stickerprint: te respondemos por correo en 24 horas.',
 		titolo: 'Escribe al servicio de atención al cliente', testo: 'Te respondemos en 24 horas. Si es sobre un pedido, indica el número: vamos más rápido.',
 		ok: '¡Mensaje recibido! Te respondemos en 24 horas a la dirección indicada. También te hemos enviado un correo de confirmación con el número de la solicitud.',
-		nome: 'Nombre', email: 'Correo electrónico*', ordine: 'Número de pedido (si lo hay)', ordinePlaceholder: 'p. ej. SP-1234', messaggio: '¿En qué podemos ayudarte?*', allegato: 'Adjunto', cta: 'Enviar el mensaje', torna: '← Volver a los temas de ayuda' },
+		nome: 'Nombre', email: 'Correo electrónico*', categoria: '¿De qué se trata?*', categoriaScegli: 'Elige una categoría', catDomanda: 'Pregunta', catProblema: 'Problema con el pedido', catLamentela: 'Queja', catReso: 'Devolución', catPreventivo: 'Presupuesto', ordine: 'Número de pedido (si lo hay)', ordinePlaceholder: 'p. ej. SP-1234', messaggio: '¿En qué podemos ayudarte?*', allegato: 'Adjunto', cta: 'Enviar el mensaje', torna: '← Volver a los temas de ayuda' },
 	resi: {
 		seoTitolo: 'Devoluciones y problemas con el pedido | Stickerprint',
 		seoDescrizione: '¿Algo no ha salido como esperabas? Pasa pocas veces. Cuando pasa, nos ocupamos nosotros.',
@@ -755,7 +756,7 @@ const fr: Pagine = {
 		seoDescrizione: 'Une question sur une commande, un fichier ou une livraison ? Écrivez au service client Stickerprint : nous vous répondons par e-mail sous 24 heures.',
 		titolo: 'Écrire au service client', testo: 'Nous vous répondons sous 24 heures. Si cela concerne une commande, indiquez le numéro : ce sera plus rapide.',
 		ok: 'Message reçu ! Nous vous répondons sous 24 heures à l’adresse indiquée. Nous vous avons aussi envoyé un e-mail de confirmation avec le numéro de la demande.',
-		nome: 'Nom', email: 'E-mail*', ordine: 'Numéro de commande (si vous en avez un)', ordinePlaceholder: 'ex. SP-1234', messaggio: 'Comment pouvons-nous vous aider ?*', allegato: 'Pièce jointe', cta: 'Envoyer le message', torna: '← Retour aux thèmes d’aide' },
+		nome: 'Nom', email: 'E-mail*', categoria: 'De quoi s’agit-il ?*', categoriaScegli: 'Choisissez une catégorie', catDomanda: 'Question', catProblema: 'Problème avec la commande', catLamentela: 'Réclamation', catReso: 'Retour', catPreventivo: 'Devis', ordine: 'Numéro de commande (si vous en avez un)', ordinePlaceholder: 'ex. SP-1234', messaggio: 'Comment pouvons-nous vous aider ?*', allegato: 'Pièce jointe', cta: 'Envoyer le message', torna: '← Retour aux thèmes d’aide' },
 	resi: {
 		seoTitolo: 'Retours et problèmes de commande | Stickerprint',
 		seoDescrizione: 'Quelque chose ne s’est pas passé comme prévu ? C’est rare. Quand ça arrive, nous nous en occupons.',
@@ -920,7 +921,7 @@ const de: Pagine = {
 		seoDescrizione: 'Eine Frage zu einer Bestellung, einer Datei oder einer Lieferung? Schreib dem Stickerprint-Kundenservice: Wir antworten per E-Mail innerhalb von 24 Stunden.',
 		titolo: 'Schreib dem Kundenservice', testo: 'Wir antworten innerhalb von 24 Stunden. Geht es um eine Bestellung, nenn uns die Nummer: Das geht schneller.',
 		ok: 'Nachricht erhalten! Wir antworten innerhalb von 24 Stunden an die angegebene Adresse. Eine Bestätigungs-E-Mail mit der Anfragenummer ist auch schon unterwegs.',
-		nome: 'Name', email: 'E-Mail*', ordine: 'Bestellnummer (falls vorhanden)', ordinePlaceholder: 'z. B. SP-1234', messaggio: 'Wie können wir dir helfen?*', allegato: 'Anhang', cta: 'Nachricht senden', torna: '← Zurück zu den Hilfethemen' },
+		nome: 'Name', email: 'E-Mail*', categoria: 'Worum geht es?*', categoriaScegli: 'Wähl eine Kategorie', catDomanda: 'Frage', catProblema: 'Problem mit der Bestellung', catLamentela: 'Beschwerde', catReso: 'Rückgabe', catPreventivo: 'Angebot', ordine: 'Bestellnummer (falls vorhanden)', ordinePlaceholder: 'z. B. SP-1234', messaggio: 'Wie können wir dir helfen?*', allegato: 'Anhang', cta: 'Nachricht senden', torna: '← Zurück zu den Hilfethemen' },
 	resi: {
 		seoTitolo: 'Rücksendungen und Probleme mit der Bestellung | Stickerprint',
 		seoDescrizione: 'Etwas ist nicht wie geplant gelaufen? Passiert selten. Und wenn, kümmern wir uns darum.',
@@ -1085,7 +1086,7 @@ const nl: Pagine = {
 		seoDescrizione: 'Een vraag over een bestelling, een bestand of een verzending? Schrijf de klantenservice van Stickerprint: we reageren per e-mail binnen 24 uur.',
 		titolo: 'Schrijf de klantenservice', testo: 'We reageren binnen 24 uur. Gaat het om een bestelling, geef dan het nummer door: dat gaat sneller.',
 		ok: 'Bericht ontvangen! We reageren binnen 24 uur op het opgegeven adres. Je hebt ook een bevestigingsmail van ons gekregen met het nummer van je aanvraag.',
-		nome: 'Naam', email: 'E-mail*', ordine: 'Bestelnummer (als je er een hebt)', ordinePlaceholder: 'bijv. SP-1234', messaggio: 'Waar kunnen we je mee helpen?*', allegato: 'Bijlage', cta: 'Bericht versturen', torna: '← Terug naar de hulponderwerpen' },
+		nome: 'Naam', email: 'E-mail*', categoria: 'Waar gaat het over?*', categoriaScegli: 'Kies een categorie', catDomanda: 'Vraag', catProblema: 'Probleem met de bestelling', catLamentela: 'Klacht', catReso: 'Retour', catPreventivo: 'Offerte', ordine: 'Bestelnummer (als je er een hebt)', ordinePlaceholder: 'bijv. SP-1234', messaggio: 'Waar kunnen we je mee helpen?*', allegato: 'Bijlage', cta: 'Bericht versturen', torna: '← Terug naar de hulponderwerpen' },
 	resi: {
 		seoTitolo: 'Retouren en problemen met je bestelling | Stickerprint',
 		seoDescrizione: 'Is er iets niet gegaan zoals gepland? Het gebeurt zelden. En als het gebeurt, lossen wij het op.',

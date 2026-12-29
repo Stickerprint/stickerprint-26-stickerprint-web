@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Lang } from '$lib/i18n';
 import { t, perLingua } from '$lib/traduzioni';
 import { createTicket } from './helpdesk';
+import { KIND_CLIENTE, type TicketKind } from '$lib/dashboard/helpdesk';
 import { sendEmail } from './email';
 import { OWNER_EMAIL, ownerNotifyEmail, aziendeReceivedEmail } from './email-templates';
 import { pushStaff } from './push';
@@ -14,7 +15,9 @@ export async function saveRequest(
 	fields: { name?: string; company?: string; email: string; phone?: string; order_number?: string; message: string },
 	origin = 'https://stickerprint.it',
 	/** lingua del sito da cui arriva il modulo: email di ricevuta nella lingua del cliente */
-	lang: Lang = 'it'
+	lang: Lang = 'it',
+	/** categoria scelta dal cliente nel modulo del servizio clienti; se manca o non è fra quelle offerte vale «domanda» */
+	categoria?: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	const m = (k: string, params?: Record<string, string>) => t(perLingua(lang), `pagine.richieste.${k}`, params);
 	if (!fields.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fields.email)) return { ok: false, error: m('emailNonValida') };
@@ -30,7 +33,8 @@ export async function saveRequest(
 	}
 	// supporto e resi vivono nell'helpdesk (ticket con conversazione); le richieste aziendali nel percorso preventivi
 	if (kind !== 'aziende') {
-		const r = await createTicket(supabase, kind === 'reso' ? 'reso' : 'domanda', { ...fields, file_path }, origin, lang);
+		const scelta: TicketKind = KIND_CLIENTE.includes(categoria as TicketKind) ? (categoria as TicketKind) : 'domanda';
+		const r = await createTicket(supabase, kind === 'reso' ? 'reso' : scelta, { ...fields, file_path }, origin, lang);
 		return r.ok ? { ok: true } : { ok: false, error: r.error };
 	}
 	/* la lingua del modulo resta sulla richiesta (colonna `lang`, migrazione 0065; finche' non c'e' si salva senza) */

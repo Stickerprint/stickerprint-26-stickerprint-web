@@ -22,6 +22,16 @@
 					<label>{t('pagine.supportEmail.nome')}<input name="name" /></label>
 					<label>{t('pagine.supportEmail.email')}<input name="email" type="email" required /></label>
 				</div>
+				<label>{t('pagine.supportEmail.categoria')}
+					<select name="kind" required>
+						<option value="" disabled selected>{t('pagine.supportEmail.categoriaScegli')}</option>
+						<option value="domanda">{t('pagine.supportEmail.catDomanda')}</option>
+						<option value="problema">{t('pagine.supportEmail.catProblema')}</option>
+						<option value="lamentela">{t('pagine.supportEmail.catLamentela')}</option>
+						<option value="reso">{t('pagine.supportEmail.catReso')}</option>
+						<option value="preventivo">{t('pagine.supportEmail.catPreventivo')}</option>
+					</select>
+				</label>
 				<label>{t('pagine.supportEmail.ordine')}<input name="order_number" placeholder={t('pagine.supportEmail.ordinePlaceholder')} /></label>
 				<label>{t('pagine.supportEmail.messaggio')}<textarea name="message" rows="6" required></textarea></label>
 				<label>{t('pagine.supportEmail.allegato')}<input name="file" type="file" accept="image/*,.pdf,.zip" /></label>

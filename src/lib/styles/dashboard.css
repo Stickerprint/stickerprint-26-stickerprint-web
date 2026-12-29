@@ -302,6 +302,17 @@
 .rq-row.is-unread .rq-dot { background: var(--blue); box-shadow: 0 0 0 3px #dbeafe; }
 .rq-row.is-unread .rq-head b { color: var(--blue); }
 .rq-main { display: grid; gap: 4px; min-width: 0; }
+/* richieste di aiuto: caselle delle categorie con il numero di richieste (sotto i filtri di stato) */
+.rq-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+.rq-cat { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; color: var(--ink); text-decoration: none; }
+.rq-cat:hover { border-color: var(--blue); }
+.rq-cat__ico { font-size: 18px; line-height: 1; }
+.rq-cat__nome { font-weight: 700; font-size: 13px; line-height: 1.2; }
+.rq-cat b { font-size: 18px; font-weight: 800; }
+.rq-cat.is-vuota b { color: var(--muted); font-weight: 600; }
+.rq-cat.is-active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.rq-cat.is-active b { color: #fff; }
+@media (max-width: 700px) { .rq-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* richieste di aiuto: a destra di ogni riga lo stato a mano e il cestino (la riga non è più un link intero, lo è il testo) */
 .rq-row--azioni { grid-template-columns: 14px 1fr auto; }
 .rq-row--azioni .rq-main { color: inherit; text-decoration: none; }

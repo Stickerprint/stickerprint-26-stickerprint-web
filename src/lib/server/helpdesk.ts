@@ -19,11 +19,17 @@ type DB = SupabaseClient;
 export async function createTicket(db: DB, kind: TicketKind, f: { name?: string; email: string; phone?: string; order_number?: string; message: string; file_path?: string | null }, origin: string, lang: Lang = 'it'): Promise<{ ok: true; number: string } | { ok: false; error: string }> {
 	const admin = adminClient() ?? db;
 	const subject = f.message.trim().split('\n')[0].slice(0, 80);
-	const row = { kind, name: f.name?.trim() || null, email: f.email.trim().toLowerCase(), phone: f.phone?.trim() || null, order_number: f.order_number?.trim() || null, subject };
+	const row: { kind: TicketKind; name: string | null; email: string; phone: string | null; order_number: string | null; subject: string } = { kind, name: f.name?.trim() || null, email: f.email.trim().toLowerCase(), phone: f.phone?.trim() || null, order_number: f.order_number?.trim() || null, subject };
 	/* la lingua del modulo resta sul ticket: le risposte dello staff partiranno in quella (colonna `lang`, migrazione 0065;
 	   finche' non c'e' si salva senza) */
 	let { data: t, error } = await admin.from('tickets').insert({ ...row, lang }).select('*').single();
 	if (error && /lang/.test(error.message)) ({ data: t, error } = await admin.from('tickets').insert(row).select('*').single());
+	/* «preventivo» entra nel database con la migrazione 0068: finché manca, la richiesta si salva come domanda
+	   con «[Preventivo]» davanti all'oggetto, così non si perde e si riconosce */
+	if (error && kind === 'preventivo' && /check|violates/i.test(error.message)) {
+		row.kind = 'domanda'; row.subject = `[Preventivo] ${subject}`.slice(0, 80);
+		({ data: t, error } = await admin.from('tickets').insert({ ...row, lang }).select('*').single());
+	}
 	if (error || !t) {
 		// senza chiave di servizio la RLS non lascia rileggere: si inserisce alla cieca
 		const { error: e2 } = await db.from('tickets').insert(row);
@@ -143,7 +149,11 @@ export async function updateTicket(db: DB, id: string, patch: Partial<Pick<Ticke
 	const p: Record<string, unknown> = { ...patch, updated_at: new Date().toISOString() };
 	if (patch.status === 'chiuso' || patch.status === 'risolto') p.closed_at = new Date().toISOString();
 	if (patch.status && !['chiuso', 'risolto'].includes(patch.status)) p.closed_at = null;
+	/* messa a mano in attesa, risolta o chiusa: non aspetta più una nostra risposta (via il pallino blu e le ore di attesa) */
+	if (patch.status && ['attesa_cliente', 'risolto', 'chiuso'].includes(patch.status)) p.unread = false;
 	const { error } = await db.from('tickets').update(p).eq('id', id);
+	/* «Preventivo» è una categoria nuova: il database la accetta dopo la migrazione 0068 */
+	if (error && patch.kind === 'preventivo' && /check|violates/i.test(error.message)) return 'La categoria «Preventivo» si potrà usare dopo la migrazione 0068 (supabase/migrations).';
 	return error?.message ?? null;
 }
 /** Risposta del cliente dalla pagina pubblica (client di servizio): il ticket torna a noi. `lang`: lingua della pagina per i messaggi al cliente */
