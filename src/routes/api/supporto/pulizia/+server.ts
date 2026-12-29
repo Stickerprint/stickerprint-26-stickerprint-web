@@ -8,8 +8,8 @@ import type { RequestHandler } from './$types';
 
 /**
  * Cron giornaliero (04:45 UTC) della pulizia delle richieste di aiuto (Mattia, 29/12/2026). Regole in `pulizia`:
- *  - ferme da 30 giorni «in attesa del cliente» o «risolte» → «chiuse» (al cliente non parte nessuna email);
- *  - chiuse da 12 mesi → cancellate con conversazione e allegati (`deleteTicket`, come il cestino della dashboard).
+ *  - «in attesa del cliente» da 10 giorni senza risposta → «chiuse», cioè fra le concluse (al cliente non parte nessuna email);
+ *  - concluse (risolte o chiuse) da 12 mesi → cancellate con conversazione e allegati (`deleteTicket`, come il cestino della dashboard).
  * `?prova=1` conta soltanto e non tocca nulla.
  */
 export const GET: RequestHandler = async ({ request, url }) => {
@@ -31,7 +31,7 @@ export const GET: RequestHandler = async ({ request, url }) => {
 	for (let i = 0; i < daChiudere.length; i += 100) {
 		const gruppo = daChiudere.slice(i, i + 100);
 		/* lo stato si ricontrolla nella scrittura: una richiesta a cui il cliente ha appena riscritto non si chiude */
-		const { data: fatte, error } = await db.from('tickets').update({ status: 'chiuso', closed_at: ora, updated_at: ora, unread: false }).in('id', gruppo).in('status', ['attesa_cliente', 'risolto']).select('id');
+		const { data: fatte, error } = await db.from('tickets').update({ status: 'chiuso', closed_at: ora, updated_at: ora, unread: false }).in('id', gruppo).eq('status', 'attesa_cliente').select('id');
 		if (error) errori.push(error.message); else chiuse += fatte?.length ?? 0;
 	}
 	for (const id of daEliminare) {

@@ -14,6 +14,26 @@ export const REQUEST_STATUS: Record<RequestStatus, { label: string; color: strin
 	lost: { label: 'Non conclusa', color: '#6b7280', soft: '#e5e7eb' },
 	closed: { label: 'Chiusa', color: '#6b7280', soft: '#e5e7eb' }
 };
+/* Filtri della lista delle richieste aziende, sulla falsariga delle richieste di aiuto (Mattia, 29/12/2026): si apre
+   su «Nuove»; «Da rispondere» sono le nuove e quelle in lavorazione, cioè quelle a cui dobbiamo ancora un preventivo;
+   «Concluse» raccoglie in una voce sola ordine creato, non conclusa e chiusa (gli stati restano, sul selettore di ogni riga). */
+export type RequestFilter = 'nuove' | 'da_rispondere' | 'quoted' | 'concluse' | 'tutte';
+export const REQUEST_FILTERS: { key: RequestFilter; label: string }[] = [
+	{ key: 'nuove', label: 'Nuove' }, { key: 'da_rispondere', label: 'Da rispondere' }, { key: 'quoted', label: 'Preventivo inviato' },
+	{ key: 'concluse', label: 'Concluse' }, { key: 'tutte', label: 'Tutte' }
+];
+export function richiestaNelFiltro(r: { status: string }, f: RequestFilter): boolean {
+	if (f === 'tutte') return true;
+	if (f === 'nuove') return r.status === 'new';
+	if (f === 'da_rispondere') return r.status === 'new' || r.status === 'in_progress';
+	if (f === 'concluse') return r.status === 'won' || r.status === 'lost' || r.status === 'closed';
+	return r.status === f;
+}
+/** il filtro scritto nell'indirizzo: i vecchi `?stato=won|lost|closed` portano a «Concluse», il resto a «Nuove» */
+export function filtroRichiestaDa(v: string | null): RequestFilter {
+	if (v === 'won' || v === 'lost' || v === 'closed') return 'concluse';
+	return REQUEST_FILTERS.find((f) => f.key === v)?.key ?? 'nuove';
+}
 export type QuoteStatus = 'bozza' | 'inviato' | 'accettato' | 'rifiutato' | 'scaduto' | 'ordinato';
 export const QUOTE_STATUS: Record<QuoteStatus, { label: string; color: string; soft: string }> = {
 	bozza: { label: 'Bozza', color: '#6b7280', soft: '#eceef3' },

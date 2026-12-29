@@ -13,6 +13,9 @@ export function fmtMin(min: number | null | undefined): string {
 const fTime = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const fDayShort = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit' });
 const fDayLong = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+const fRicevuta = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
+/** "29/12/2026 alle 16:05": data e ora per intero, per sapere quando è arrivata una richiesta */
+export const fmtDataOra = (d: Date | string | null | undefined) => (d ? `${fRicevuta.format(new Date(d))} alle ${fTime.format(new Date(d))}` : '—');
 export const fmtTime = (d: Date | string | null) => (d ? fTime.format(new Date(d)) : '—');
 /** "oggi alle 16:00", "domani alle 10:30", "gio 18/09 alle 09:00" */
 export function fmtWhen(d: Date | string | null | undefined, now = new Date(), cal: Calendar = DEFAULT_CALENDAR): string {
