@@ -1,9 +1,9 @@
 /** Costanti e tipi dell'helpdesk (condivisi tra server e browser). */
 
-export type TicketKind = 'domanda' | 'problema' | 'lamentela' | 'reso' | 'altro';
+export type TicketKind = 'domanda' | 'problema' | 'lamentela' | 'reso' | 'preventivo' | 'altro';
 export type TicketStatus = 'nuovo' | 'in_carico' | 'attesa_cliente' | 'risolto' | 'chiuso';
 export const TICKET_KIND: Record<TicketKind, { label: string; icon: string }> = {
-	domanda: { label: 'Domanda', icon: '💬' }, problema: { label: 'Problema sull’ordine', icon: '⚠️' }, lamentela: { label: 'Lamentela', icon: '😠' }, reso: { label: 'Reso', icon: '↩️' }, altro: { label: 'Altro', icon: '📎' }
+	domanda: { label: 'Domanda', icon: '💬' }, problema: { label: 'Problema sull’ordine', icon: '⚠️' }, lamentela: { label: 'Lamentela', icon: '😠' }, reso: { label: 'Reso', icon: '↩️' }, preventivo: { label: 'Preventivo', icon: '🧾' }, altro: { label: 'Altro', icon: '📎' }
 };
 export const TICKET_STATUS: Record<TicketStatus, { label: string; color: string; soft: string }> = {
 	nuovo: { label: 'Nuovo', color: '#b45309', soft: '#fef3c7' },
@@ -15,6 +15,24 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; color: string;
 export const COMPLAINT_REASONS = ['Qualità di stampa', 'Taglio o misura', 'Ritardo di consegna', 'Pacco danneggiato', 'Ordine incompleto', 'Comunicazione', 'Altro'];
 export const OPEN_TICKET = ['nuovo', 'in_carico', 'attesa_cliente', 'risolto'];
 export const SLA_HOURS = 24;
+/** categorie fra cui il cliente sceglie nel modulo «Scrivi al servizio clienti» (29/12/2026); «altro» resta solo per lo staff */
+export const KIND_CLIENTE: TicketKind[] = ['domanda', 'problema', 'lamentela', 'reso', 'preventivo'];
+
+/* Filtri della lista (Mattia, 29/12/2026). «Nuove» è la vista che si apre; «Da rispondere» sono le richieste che
+   aspettano noi: quelle nuove e quelle prese in carico (quando il cliente riscrive, la richiesta torna «Preso in carico»). */
+export type TicketFilter = 'nuove' | 'da_rispondere' | 'attesa_cliente' | 'risolto' | 'chiuso' | 'tutti';
+export const TICKET_FILTERS: { key: TicketFilter; label: string }[] = [
+	{ key: 'nuove', label: 'Nuove' }, { key: 'da_rispondere', label: 'Da rispondere' }, { key: 'attesa_cliente', label: 'In attesa del cliente' },
+	{ key: 'risolto', label: 'Risolto' }, { key: 'chiuso', label: 'Chiuso' }, { key: 'tutti', label: 'Tutti' }
+];
+export const daRispondere = (t: Pick<Ticket, 'status'>) => t.status === 'nuovo' || t.status === 'in_carico';
+export function nelFiltro(t: Pick<Ticket, 'status'>, f: TicketFilter): boolean {
+	if (f === 'tutti') return true;
+	if (f === 'nuove') return t.status === 'nuovo';
+	if (f === 'da_rispondere') return daRispondere(t);
+	return t.status === f;
+}
+
 
 export interface Ticket {
 	id: string; number: string; kind: TicketKind; status: TicketStatus; name: string | null; email: string; phone: string | null; order_number: string | null;

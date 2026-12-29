@@ -1,17 +1,24 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
-	import { OPEN_TICKET, SLA_HOURS, TICKET_KIND, TICKET_STATUS, waitingHours, type TicketKind, type TicketStatus } from '$lib/dashboard/helpdesk';
+	import { OPEN_TICKET, SLA_HOURS, TICKET_FILTERS, TICKET_KIND, TICKET_STATUS, nelFiltro, waitingHours, type TicketFilter, type TicketKind, type TicketStatus } from '$lib/dashboard/helpdesk';
 	import { fmtAgo } from '$lib/dashboard/produzione';
 	let { data, form } = $props();
-	const filter = $derived(page.url.searchParams.get('stato') ?? 'aperti');
+	/* si apre su «Nuove» (Mattia, 29/12/2026); un indirizzo vecchio con ?stato=aperti cade sul filtro di partenza */
+	const filter = $derived<TicketFilter>(TICKET_FILTERS.find((f) => f.key === page.url.searchParams.get('stato'))?.key ?? 'nuove');
 	const kind = $derived(page.url.searchParams.get('tipo') ?? '');
 	/* le più nuove in cima, le più vecchie in fondo (Mattia, 29/12/2026): conta l'ultimo messaggio, nostro o del cliente.
 	   Chi aspetta noi si riconosce dal pallino blu e, oltre le 24 ore, dal bordo rosso. */
 	const list = $derived(data.tickets
-		.filter((t) => (filter === 'aperti' ? OPEN_TICKET.includes(t.status) : filter === 'tutti' ? true : t.status === filter))
+		.filter((t) => nelFiltro(t, filter))
 		.filter((t) => (kind ? t.kind === kind : true))
 		.sort((a, b) => b.last_message_at.localeCompare(a.last_message_at)));
+	/* i numeri dei filtri: ogni stato conta dentro la categoria scelta, ogni categoria dentro lo stato scelto */
+	const perStato = $derived(Object.fromEntries(TICKET_FILTERS.map((f) => [f.key, data.tickets.filter((t) => nelFiltro(t, f.key) && (kind ? t.kind === kind : true)).length])) as Record<TicketFilter, number>);
+	const nelloStato = $derived(data.tickets.filter((t) => nelFiltro(t, filter)));
+	const perCategoria = $derived(Object.fromEntries(Object.keys(TICKET_KIND).map((k) => [k, nelloStato.filter((t) => t.kind === k).length])) as Record<TicketKind, number>);
+	/* «Altro» non si sceglie nel modulo: la casella compare solo se ci sono richieste di quel tipo */
+	const categorie = $derived((Object.keys(TICKET_KIND) as TicketKind[]).filter((k) => k !== 'altro' || perCategoria.altro > 0 || kind === 'altro'));
 	const waitingUs = $derived(data.tickets.filter((t) => OPEN_TICKET.includes(t.status) && (t.status === 'nuovo' || t.unread)));
 	const overSla = $derived(waitingUs.filter((t) => (waitingHours(t) ?? 0) > SLA_HOURS));
 </script>
@@ -19,7 +26,7 @@
 <svelte:head><title>Richieste di aiuto | Dashboard</title></svelte:head>
 
 <div class="toolbar" style="justify-content:space-between;align-items:flex-start">
-	<div><h1>Richieste di aiuto</h1><p class="lead">Supporto, problemi sugli ordini, resi e lamentele dai moduli del sito. Le più nuove in cima, le più vecchie in fondo. Il pallino blu segna chi aspetta una nostra risposta; ciò che aspetta da più di {SLA_HOURS} ore è rosso.</p></div>
+	<div><h1>Richieste di aiuto</h1><p class="lead">Supporto, problemi sugli ordini, resi e lamentele dai moduli del sito. Si apre sulle nuove. Le più recenti in cima, le più vecchie in fondo. Il pallino blu segna chi aspetta una nostra risposta; ciò che aspetta da più di {SLA_HOURS} ore è rosso.</p></div>
 	<div class="pr-kpis pr-kpis--side" style="min-width:260px">
 		<div class="pr-kpi" class:is-warn={waitingUs.length > 0}><b>{waitingUs.length}</b><span>aspettano noi</span></div>
 		<div class="pr-kpi" class:is-hot={overSla.length > 0}><b>{overSla.length}</b><span>oltre {SLA_HOURS} h</span></div>
@@ -30,13 +37,15 @@
 {#if form?.eliminata}<p class="ok">Richiesta {form.eliminata} eliminata.</p>{:else if page.url.searchParams.get('eliminata')}<p class="ok">Richiesta {page.url.searchParams.get('eliminata')} eliminata.</p>{/if}
 {#if form?.error}<p class="error">{form.error}</p>{/if}
 
-<div class="tabs">
-	<a class="tab-link" class:is-active={filter === 'aperti'} href="?stato=aperti&tipo={kind}">Aperti</a>
-	{#each Object.entries(TICKET_STATUS) as [k, v] (k)}<a class="tab-link" class:is-active={filter === k} href="?stato={k}&tipo={kind}">{v.label} ({data.tickets.filter((t) => t.status === k).length})</a>{/each}
-	<a class="tab-link" class:is-active={filter === 'tutti'} href="?stato=tutti&tipo={kind}">Tutti</a>
-	<span style="width:12px"></span>
-	<a class="tab-link" class:is-active={kind === ''} href="?stato={filter}">Ogni tipo</a>
-	{#each Object.entries(TICKET_KIND) as [k, v] (k)}<a class="tab-link" class:is-active={kind === k} href="?stato={filter}&tipo={k}">{v.icon} {v.label}</a>{/each}
+<div class="tabs" aria-label="Stato">
+	{#each TICKET_FILTERS as f (f.key)}<a class="tab-link" class:is-active={filter === f.key} href="?stato={f.key}&tipo={kind}">{f.label} ({perStato[f.key]})</a>{/each}
+</div>
+
+<div class="rq-cats" aria-label="Categoria">
+	<a class="rq-cat" class:is-active={kind === ''} href="?stato={filter}"><span class="rq-cat__ico">🗂️</span><span class="rq-cat__nome">Tutte le categorie</span><b>{nelloStato.length}</b></a>
+	{#each categorie as k (k)}
+		<a class="rq-cat" class:is-active={kind === k} class:is-vuota={perCategoria[k] === 0} href="?stato={filter}&tipo={k}"><span class="rq-cat__ico">{TICKET_KIND[k].icon}</span><span class="rq-cat__nome">{TICKET_KIND[k].label}</span><b>{perCategoria[k]}</b></a>
+	{/each}
 </div>
 
 {#if list.length === 0}
