@@ -282,3 +282,20 @@ in italiano, si traduce solo la visualizzazione. Una frase nuova nel motore va a
 nelle cinque lingue (chiave = testo italiano trimmato); se contiene numeri, usare `{n}`. Non
 aggiungere una traduzione che sia a sua volta una chiave italiana con traduzione diversa:
 l'osservatore oscillerebbe.
+
+## Sfondo sfumato (30 dicembre 2026)
+
+File LEASECOM: JPG con scritta bianca e tricolore su un blu notte sfumato. In sagomato il motore toglie lo sfondo,
+ma su una sfumatura la tinta più frequente copre poco (lì il 14%, la soglia è il 25%): il fondo tolto non veniva
+riconosciuto e il pezzo finiva in «tratto su trasparente → corpo bianco». Risultato: scritte bianche su adesivo
+bianco, e la fascia verde del tricolore sparita con lo sfondo.
+
+In `computeMask`:
+
+- se almeno il 90% di ciò che è stato tolto sta entro 64 dal suo colore mediano, è un fondo solo, sfumato
+  (`S.bgSfumato`); il corpo prende quel colore **al posto del bianco**. Le regole della placca non cambiano;
+- un fondo chiaro (mediano con tutti i canali da 215 in su) non conta: lì il corpo bianco è giusto;
+- la regola «la grafica del cliente non si elimina» vale anche qui, con una soglia sopra la sfumatura
+  (il doppio della distanza entro cui cade il 90% del fondo, mai meno di 72).
+
+Controprove fatte: fondo piatto scuro, fondo bianco, sfumatura chiara, PNG trasparente restano come prima.
