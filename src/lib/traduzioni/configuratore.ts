@@ -125,6 +125,7 @@ const it = {
 		attimo: 'Un attimo…',
 		continua: 'Continua la configurazione →',
 		caricaContinua: 'Carica il file per continuare',
+		esempio: 'Esempio', esempioTesto: 'Cambia sagoma e materiale: l’anteprima si aggiorna subito.', carica: 'Carica il tuo file', caricaSotto: 'o trascinalo qui · PNG, JPG, SVG, PDF', scegli: 'Scegli file', rilascia: 'Rilascia qui il file', tuo: 'Il tuo file', adesivo: 'Il tuo adesivo', sposta: 'Sposta la linea per confrontare il file e l’adesivo', punto1: 'Anteprima gratuita', punto2: 'Linea di taglio automatica', punto3: 'Un umano controlla il file',
 		nota: 'Anteprima gratuita e senza impegno. Prima della stampa un umano controlla il file.' },
 	riordina: {
 		titolo: 'Riordina · ordine {numero}',
@@ -258,6 +259,7 @@ const en: Configuratore = {
 		attimo: 'One moment…',
 		continua: 'Continue setup →',
 		caricaContinua: 'Upload your file to continue',
+		esempio: 'Example', esempioTesto: 'Change shape and material: the preview updates right away.', carica: 'Upload your file', caricaSotto: 'or drag it here · PNG, JPG, SVG, PDF', scegli: 'Choose file', rilascia: 'Drop your file here', tuo: 'Your file', adesivo: 'Your sticker', sposta: 'Move the line to compare the file and the sticker', punto1: 'Free preview', punto2: 'Automatic cut line', punto3: 'A human checks your file',
 		nota: 'Free preview, no strings attached. A human checks your file before printing.' },
 	riordina: {
 		titolo: 'Reorder · order {numero}',
@@ -390,6 +392,7 @@ const es: Configuratore = {
 		attimo: 'Un momento…',
 		continua: 'Continuar la configuración →',
 		caricaContinua: 'Sube el archivo para continuar',
+		esempio: 'Ejemplo', esempioTesto: 'Cambia la forma y el material: la vista previa se actualiza al momento.', carica: 'Sube tu archivo', caricaSotto: 'o arrástralo aquí · PNG, JPG, SVG, PDF', scegli: 'Elegir archivo', rilascia: 'Suelta aquí el archivo', tuo: 'Tu archivo', adesivo: 'Tu pegatina', sposta: 'Mueve la línea para comparar el archivo y la pegatina', punto1: 'Vista previa gratis', punto2: 'Línea de corte automática', punto3: 'Una persona revisa el archivo',
 		nota: 'Vista previa gratis y sin compromiso. Antes de imprimir, una persona revisa el archivo.' },
 	riordina: {
 		titolo: 'Volver a pedir · pedido {numero}',
@@ -522,6 +525,7 @@ const fr: Configuratore = {
 		attimo: 'Un instant…',
 		continua: 'Continuer la configuration →',
 		caricaContinua: 'Chargez le fichier pour continuer',
+		esempio: 'Exemple', esempioTesto: 'Changez la forme et la matière : l’aperçu se met à jour tout de suite.', carica: 'Importez votre fichier', caricaSotto: 'ou glissez-le ici · PNG, JPG, SVG, PDF', scegli: 'Choisir un fichier', rilascia: 'Déposez le fichier ici', tuo: 'Votre fichier', adesivo: 'Votre sticker', sposta: 'Déplacez la ligne pour comparer le fichier et le sticker', punto1: 'Aperçu gratuit', punto2: 'Ligne de découpe automatique', punto3: 'Un humain vérifie votre fichier',
 		nota: 'Aperçu gratuit et sans engagement. Avant l’impression, un humain vérifie votre fichier.' },
 	riordina: {
 		titolo: 'Recommander · commande {numero}',
@@ -654,6 +658,7 @@ const de: Configuratore = {
 		attimo: 'Einen Moment…',
 		continua: 'Weiter zur Konfiguration →',
 		caricaContinua: 'Lade die Datei hoch, um weiterzumachen',
+		esempio: 'Beispiel', esempioTesto: 'Ändere Form und Material: Die Vorschau passt sich sofort an.', carica: 'Lade deine Datei hoch', caricaSotto: 'oder zieh sie hierher · PNG, JPG, SVG, PDF', scegli: 'Datei wählen', rilascia: 'Datei hier ablegen', tuo: 'Deine Datei', adesivo: 'Dein Aufkleber', sposta: 'Verschiebe die Linie, um Datei und Aufkleber zu vergleichen', punto1: 'Vorschau gratis', punto2: 'Automatische Schnittlinie', punto3: 'Ein Mensch prüft deine Datei',
 		nota: 'Vorschau gratis und unverbindlich. Vor dem Druck prüft ein Mensch deine Datei.' },
 	riordina: {
 		titolo: 'Nachbestellen · Bestellung {numero}',
@@ -786,6 +791,7 @@ const nl: Configuratore = {
 		attimo: 'Momentje…',
 		continua: 'Verder met instellen →',
 		caricaContinua: 'Upload je bestand om verder te gaan',
+		esempio: 'Voorbeeld', esempioTesto: 'Verander vorm en materiaal: het voorbeeld past zich meteen aan.', carica: 'Upload je bestand', caricaSotto: 'of sleep het hierheen · PNG, JPG, SVG, PDF', scegli: 'Bestand kiezen', rilascia: 'Laat het bestand hier los', tuo: 'Je bestand', adesivo: 'Je sticker', sposta: 'Verschuif de lijn om bestand en sticker te vergelijken', punto1: 'Gratis voorbeeld', punto2: 'Automatische snijlijn', punto3: 'Een mens controleert je bestand',
 		nota: 'Gratis voorbeeld, zonder verplichtingen. Voor het drukken controleert een mens je bestand.' },
 	riordina: {
 		titolo: 'Opnieuw bestellen · bestelling {numero}',
