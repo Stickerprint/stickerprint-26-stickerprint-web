@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { groupOrders, type OrderGroup, type OrderRow } from '$lib/dashboard/orders';
 import { computeTerms, scadenzeFattura, type PaymentMethod, type PaymentTerm } from '$lib/dashboard/payments';
 import { chiaveClienteOrdine, nonFatturabile, righeDaOrdini, totaliFattura } from '$lib/dashboard/fattura-ordini';
-import { buildInvoicePdf } from './invoice';
+import { buildInvoicePdf, percorsoPdfFattura } from './invoice';
 import { linguaDaPaese } from './fatture';
 import { leggiTutto } from './leggi-tutto';
 import { metodoDelCliente } from './metodo-cliente';
@@ -92,7 +92,7 @@ export async function fatturaDaOrdini(db: Db, keys: string[]): Promise<EsitoFatt
 	let pdfPath: string | null = null;
 	try {
 		const bytes = await buildInvoicePdf(inv as never);
-		const path = `staff/${number}.pdf`;
+		const path = percorsoPdfFattura('staff', number, issued);
 		const { error } = await db.storage.from('invoices').upload(path, bytes, { contentType: 'application/pdf', upsert: true });
 		if (!error) pdfPath = path;
 	} catch (e) { console.error('[ordini→fattura] pdf', e); }

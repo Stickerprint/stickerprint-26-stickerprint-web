@@ -6,7 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PUBLIC_SITE_URL } from '$env/static/public';
 import { klaviyoPlacedOrder } from './klaviyo';
-import { buildInvoicePdf, type InvoiceLine } from './invoice';
+import { buildInvoicePdf, percorsoPdfFattura, type InvoiceLine } from './invoice';
 import { sendEmail } from './email';
 import { pushStaff } from './push';
 import { orderConfirmationEmail, ownerNotifyEmail, OWNER_EMAIL } from './email-templates';
@@ -113,7 +113,7 @@ export async function finalizeCheckout(db: DB, group: string, o: { provider: str
 	try {
 		const bytes = await buildInvoicePdf(invoice);
 		pdfB64 = toBase64(bytes);
-		const path = `${p.userId ?? 'guest'}/${invoice.number}.pdf`;
+		const path = percorsoPdfFattura(p.userId ?? 'guest', invoice.number, invoice.issued_at);
 		const { error } = await db.storage.from('invoices').upload(path, bytes, { contentType: 'application/pdf', upsert: true });
 		if (!error) pdfPath = path;
 	} catch (e) {
@@ -123,7 +123,10 @@ export async function finalizeCheckout(db: DB, group: string, o: { provider: str
 	/* lingua/valuta della fattura (migrazione 0059): fuori UE niente IVA, natura N3.1 (esportazione). Senza le colonne si registra come prima. */
 	const fiscale = { vat_rate: p.vatRate ?? 0.22, natura: naturaInv, currency: p.currency ?? 'EUR' };
 	const invRow = { user_id: p.userId, order_id: firstOrder?.id ?? null, number: invoice.number, issued_at: invoice.issued_at, amount_gross: p.toPay, pdf_path: pdfPath, email: p.email, billing: p.bill, lines: p.invoiceLines, payment_terms: payTerms, order_numbers: p.numbers, subtotal_net: p.productsNet, discount_net: p.discount, express_net: p.expressNet, credit_used: p.creditUsed, vat_amount: p.vatAmount, payment_method: p.payment, paid_at: paidAt, checkout_group: group, sent_at: null };
-	{ let { error } = await db.from('invoices').insert({ ...invRow, ...fiscale }); if (error && /vat_rate|natura|currency/.test(error.message)) ({ error } = await db.from('invoices').insert(invRow)); if (error) console.error('[invoice] insert', error.message); }
+	/* se la fattura non si registra l'ordine si chiude lo stesso, ma lo staff deve saperlo subito: prima finiva solo nei log */
+	let fatturaErrore: string | null = null;
+	{ let { error } = await db.from('invoices').insert({ ...invRow, ...fiscale }); if (error && /vat_rate|natura|currency/.test(error.message)) ({ error } = await db.from('invoices').insert(invRow)); if (error) { fatturaErrore = error.message; console.error('[invoice] insert', error.message); } }
+	if (fatturaErrore) pushStaff({ title: `Fattura NON registrata · ordine ${p.numbers[0]}`, body: `${invoice.number}: ${fatturaErrore}`.slice(0, 180), url: `/dashboard/fatturazione/ordini/${group}`, tag: `fattura-ko-${group}` }).catch((e) => console.error('[push]', e));
 
 	// pianificazione della produzione: lavorazioni con scadenze a ritroso dalla data promessa
 	try { const { data: prows } = await db.from('orders').select('*').eq('checkout_group', group); await ensurePlan(db, (prows ?? []) as OrderRow[]); } catch (e) { console.error('pianificazione produzione', e); }
@@ -133,10 +136,10 @@ export async function finalizeCheckout(db: DB, group: string, o: { provider: str
 	const totaleCliente = formatAmount(p.currency === 'USD' && p.toPayCurrency != null ? p.toPayCurrency : p.toPay, LOCALES[p.locale ?? (p.currency === 'USD' ? 'us' : 'it')]);
 	const mail = orderConfirmationEmail({ name: p.firstName, numbers: p.numbers, invoiceNumber: invoice.number, total: totaleCliente, lines: (p.customerLines ?? p.emailLines).map((l, i) => ({ name: l.description, qty: l.qty, preview: p.items[i]?.previewUrl ?? null })), shipDate: dataIn(LOCALES[p.locale ?? 'it'], estimatedShipDate(p.express ? 3 : 5), true), accountUrl: p.userId ? `${origin}${localizePath('/account/ordini', p.locale ?? 'it')}` : null }, LOCALES[p.locale ?? 'it'].lang);
 	sendEmail({ to: p.email, ...mail, attachments: pdfB64 ? [{ name: `${invoice.number}.pdf`, content: pdfB64, contentType: 'application/pdf' }] : undefined })
-		.then((r) => { if (r.ok && !r.skipped) db.from('invoices').update({ sent_at: new Date().toISOString() }).eq('number', invoice.number).then(() => {}); })
+		.then((r) => { if (r.ok && !r.skipped) db.from('invoices').update({ sent_at: new Date().toISOString() }).eq('number', invoice.number).eq('issued_at', invoice.issued_at).then(() => {}); })
 		.catch((e) => console.error('[checkout] email', e));
 	/* avviso interno via email (oltre alla notifica push): chi ha ordinato, cosa, quanto, e il link alla scheda in dashboard */
-	sendEmail({ to: OWNER_EMAIL, ...ownerNotifyEmail({ title: `Nuovo ordine ${p.numbers[0]} · ${eur(p.toPay)}`, lines: [`Cliente: ${p.firstName} ${p.lastName} (${p.email})`, ...p.emailLines.map((l) => `${l.qty} × ${l.description}`), `Pagamento: ${p.payment}${p.express ? ' · express' : ''}`, `Totale incassato: ${eur(p.toPay)}${p.currency === 'USD' && p.toPayCurrency != null ? ` (${totaleCliente} USD, ${p.locale})` : ''} · fattura ${invoice.number}`], href: `${origin}/dashboard/fatturazione/ordini/${encodeURIComponent(group)}` }) }).catch((e) => console.error('[checkout] avviso interno', e));
+	sendEmail({ to: OWNER_EMAIL, ...ownerNotifyEmail({ title: `Nuovo ordine ${p.numbers[0]} · ${eur(p.toPay)}`, lines: [`Cliente: ${p.firstName} ${p.lastName} (${p.email})`, ...p.emailLines.map((l) => `${l.qty} × ${l.description}`), `Pagamento: ${p.payment}${p.express ? ' · express' : ''}`, `Totale incassato: ${eur(p.toPay)}${p.currency === 'USD' && p.toPayCurrency != null ? ` (${totaleCliente} USD, ${p.locale})` : ''} · fattura ${invoice.number}`, ...(fatturaErrore ? [`ATTENZIONE: la fattura ${invoice.number} NON è stata registrata (${fatturaErrore}). Va inserita a mano.`] : [])], href: `${origin}/dashboard/fatturazione/ordini/${encodeURIComponent(group)}` }) }).catch((e) => console.error('[checkout] avviso interno', e));
 	pushStaff({ title: `Nuovo ordine ${p.numbers[0]}`, body: `${p.firstName} ${p.lastName} · ${p.emailLines.length} ${p.emailLines.length === 1 ? 'articolo' : 'articoli'} · ${eur(p.toPay)}${o.provider === 'stripe' ? ' · pagato con carta' : o.provider === 'paypal' ? ' · pagato con PayPal' : ''}`, url: `/dashboard/fatturazione/ordini/${group}`, tag: p.numbers[0] }).catch((e) => console.error('[push]', e));
 	return { done: true, payload: p, invoice: invoice.number };
 }

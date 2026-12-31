@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { buildInvoicePdf, type InvoiceLine } from '$lib/server/invoice';
+import { buildInvoicePdf, percorsoPdfFattura, type InvoiceLine } from '$lib/server/invoice';
 import { linguaDaPaese } from '$lib/server/fatture';
 import { computeTerms, scadenzeFattura, type PaymentMethod, type PaymentTerm } from '$lib/dashboard/payments';
 import { metodoDelCliente } from '$lib/server/metodo-cliente';
@@ -55,7 +55,7 @@ export const actions: Actions = {
 		let pdfPath: string | null = null;
 		try {
 			const bytes = await buildInvoicePdf(inv);
-			const path = `staff/${number}.pdf`;
+			const path = percorsoPdfFattura('staff', number, issued);
 			const { error } = await supabase.storage.from('invoices').upload(path, bytes, { contentType: 'application/pdf', upsert: true });
 			if (!error) pdfPath = path;
 		} catch (e) { console.error('[ddt→fattura] pdf', e); }
