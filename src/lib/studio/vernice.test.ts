@@ -52,3 +52,14 @@ describe('verniciatura UV: la sagoma di taglio allargata di 1 mm per lato', () =
 		expect(r.max).toBeLessThan(1.13);
 	});
 });
+
+describe('file singolo con la verniciatura UV', () => {
+	it('la pagina si allarga quanto la vernice, senza vernice resta solo l\'abbondanza', async () => {
+		const { singleStrip } = await import('./pdf');
+		const base = { cutW: 30, cutH: 20, bleed: 1, pathD: 'M0 0 L30 0 L30 20 L0 20 Z' };
+		expect(singleStrip(base).w).toBe(32);
+		const p = singleStrip({ ...base, verniceMm: 1.5 });
+		expect(p.w).toBe(34);
+		expect(p.pieces[0].x).toBe(2);
+	});
+});
