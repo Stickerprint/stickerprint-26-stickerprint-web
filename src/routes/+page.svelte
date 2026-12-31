@@ -1,5 +1,5 @@
 <script lang="ts">
-	import UploadPreview from '$lib/components/UploadPreview.svelte';
+	import AnteprimaPoster from '$lib/components/AnteprimaPoster.svelte';
 	/* i tre livelli del credito si animano quando entrano nello schermo (una volta sola) */
 	let credIn = $state(false);
 	function credObserve(el: HTMLElement) {
@@ -123,12 +123,7 @@
 </section>
 <!-- ANTEPRIMA AUTOMATICA -->
 <section class="section container" id="anteprima">
-	<div class="center">
-		<span class="tag tag--blue">{t('home.anteprima.tag')}</span>
-		<h2 style="margin-top:14px">{t('home.anteprima.titolo')} <span class="hl hl--blue">{t('home.anteprima.evidenza')}</span></h2>
-		<p class="lead" style="margin-top:14px;max-width:640px;margin-inline:auto">{@html t('home.anteprima.testo')}</p>
-	</div>
-	<UploadPreview />
+	<AnteprimaPoster />
 </section>
 
 <!-- SOCIAL PROOF -->
