@@ -4003,6 +4003,21 @@ function computeMask(){
   let mc=borderOpaque>=0.4?modeColor(rem):null;
   S.bgUnif=mc?mc[3]:0;
   if(mc&&mc[3]>0.25){S.bgCol=[mc[0],mc[1],mc[2]];S.bgSrc=tr('colore dello sfondo eliminato');}
+  /* SFONDO SFUMATO (30/12/2026, LEASECOM: scritta bianca su blu notte sfumato, JPG). Su una sfumatura la tinta piu'
+     frequente copre poco (li' il 14%), il fondo tolto non veniva riconosciuto e il pezzo finiva in "tratto su trasparente
+     → corpo bianco": scritte bianche su adesivo bianco. Se quasi tutto cio' che ho tolto sta vicino al suo colore
+     mediano e' UN fondo solo, sfumato. Qui lo misuro soltanto; lo uso piu' sotto, e solo AL POSTO del corpo bianco:
+     le regole della placca restano com'erano. Un fondo chiaro (carta fotografata, grigio chiarissimo) non conta:
+     li' il corpo bianco e' giusto. */
+  S.bgSfumato=null;let sfum=null;
+  if(mc&&mc[3]<=0.25&&rem.length>200){
+    const med=k=>{const a=rem.map(c=>c[k]).sort((x,y)=>x-y);return a[a.length>>1];};
+    const c=[med(0),med(1),med(2)];
+    const dist=rem.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2])).sort((x,y)=>x-y);
+    let vicini=0;while(vicini<dist.length&&dist[vicini]<=64)vicini++;
+    if(vicini/dist.length>=0.9&&Math.min(c[0],c[1],c[2])<215)
+      sfum={c,quota:+(vicini/dist.length).toFixed(3),p90:+dist[Math.floor(dist.length*0.9)].toFixed(1)};
+  }
   /* SPESSORE della sagoma tenuta, in frazione della diagonale del suo
      ingombro. È la misura che distingue una PLACCA — una campitura piena che
      fa da fondo al disegno — da un LETTERING, che riempie il riquadro ma è
@@ -4069,6 +4084,7 @@ function computeMask(){
       const dc=modeColor(dp);
       if(dc){S.bgCol=[dc[0],dc[1],dc[2]];
         S.bgSrc=tr('placca del design ({a}% pieno, {b}% del colore)',{a:Math.round(dens*100),b:Math.round(dc[3]*100)});}
+    }else if(sfum){S.bgCol=sfum.c;S.bgSfumato=sfum;S.bgSrc=tr('colore dello sfondo eliminato')+' · sfumato';   /* "eliminat" serve a buildPalette (fondoTolto) */
     }else{S.bgCol=[255,255,255];S.bgSrc=tr('tratto su trasparente ({n}% pieno) → corpo bianco',{n:Math.round(dens*100)});}}
   if(S.rimuoviSfondo&&S.bgForzato){
     S.bgCol=[Math.round(S.bgForzato[0]),Math.round(S.bgForzato[1]),Math.round(S.bgForzato[2])];
@@ -4096,8 +4112,10 @@ function computeMask(){
      Vale solo se lo sfondo è una tinta piatta — se il colore dominante ne
      copre almeno il 60%. Su uno sfondo fotografico ogni pixel è diverso dal
      dominante e questo controllo terrebbe tutto: lì non si applica. */
-  if(S.bgOpaque&&S.bgCol&&S.bgUnif>=0.60){
-    const lim=72*72; let add=0;
+  /* Sfondo sfumato: stessa regola, con una soglia che sta sopra la sfumatura (il doppio della distanza entro cui cade
+     il 90% del fondo tolto, mai meno di quella delle tinte piatte). Su LEASECOM spariva la fascia verde del tricolore. */
+  if(S.bgOpaque&&S.bgCol&&(S.bgUnif>=0.60||S.bgSfumato)){
+    const lim=S.bgSfumato?Math.pow(Math.max(72,S.bgSfumato.p90*2),2):72*72; let add=0;
     for(let i=0,p=0;i<w*h;i++,p+=4){
       if(m[i]||d[p+3]<128)continue;
       const dr=d[p]-S.bgCol[0],dg=d[p+1]-S.bgCol[1],db=d[p+2]-S.bgCol[2];
